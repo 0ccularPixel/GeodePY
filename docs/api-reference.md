@@ -150,3 +150,31 @@ to the existing `bottom-menu` CCMenu. It appends the button to that menu and
 calls `updateLayout()`, so the menu's own row layout places it beside the
 existing Geode button. The callback must be a top-level `@geodepy.on_click`
 handler.
+
+
+## 3.14 UI parents and positioning
+
+All declarative UI elements accept `parent`, `parent_id`, and `relative`.
+
+- `parent="center"` (default for ordinary UI) preserves the existing centered menu and center-relative pixel coordinates.
+- `parent="main-menu"` attaches directly to MenuLayer. Pixel positions use Cocos2d's bottom-left origin; normalized positions use screen fractions.
+- `parent="bottom-menu"` attaches to the existing bottom menu. The default parent for `info_button` remains `bottom-menu`.
+- `parent="custom"` attaches to a node found by `parent_id="node-id"`.
+
+Set `relative=True` to interpret position components as fractions from 0.0 to 1.0 of the selected parent's content dimensions (for `main-menu`, window dimensions).
+
+~~~python
+@geodepy.on_menu
+def menu():
+    geodepy.button("Settings", parent="main-menu",
+                   position=(0.96, 0.94), relative=True,
+                   on_click=open_settings)
+    geodepy.label("Corner label", parent="main-menu",
+                  position=(0.04, 0.94), relative=True)
+    geodepy.info_button(text="Quote", parent="bottom-menu",
+                        on_click=show_quote)
+    geodepy.button("Custom", parent="custom", parent_id="my-container",
+                   position=(20, 20), on_click=custom_action)
+~~~
+
+For backwards compatibility, ordinary UI elements default to `parent="center"` and `relative=False`.
