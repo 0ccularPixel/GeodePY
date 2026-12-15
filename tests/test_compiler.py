@@ -129,3 +129,14 @@ def test_file_scope_cpp_can_define_native_hooks():
     result = compile_source(source, "hook.py")
     assert "class $modify(MyMenuLayer, MenuLayer) {};" in result["cpp"]
     assert any(entry["python_file"] == "hook.py" for entry in result["source_map"])
+
+
+def test_use_supports_public_headers_for_unregistered_index_mods():
+    source = VALID_SOURCE.replace(
+        "deps = geodepy.Deps",
+        'geodepy.use("author.some-api", headers=["include/SomeAPI.hpp"])\ndeps = geodepy.Deps',
+    )
+    result = compile_source(source, "custom_api.py")
+    assert any(dep["id"] == "author.some-api" for dep in result["dependencies"])
+    assert "include/SomeAPI.hpp" in result["includes"]
+    assert "#include <include/SomeAPI.hpp>" in result["cpp"]
