@@ -99,6 +99,36 @@ def _decorated(function: ast.FunctionDef | ast.AsyncFunctionDef, event: str) -> 
     return False
 
 
+def _has_hook_decorator(function: ast.FunctionDef) -> bool:
+    return any(isinstance(decorator, ast.Call) and _is_geodepy_call(decorator, "hook")
+               for decorator in function.decorator_list)
+
+
+def _hook_configuration(function: ast.FunctionDef, filename: str) -> dict[str, Any]:
+    decorator = next(item for item in function.decorator_list
+                     if isinstance(item, ast.Call) and _is_geodepy_call(item, "hook"))
+    if len(decorator.args) != 2:
+        raise GeodePyError("@geodepy.hook expects a class name and method name.",
+                           filename=filename, line=decorator.lineno, code="GPY1300")
+    class_name, method_name = (_literal(value, filename, decorator.lineno)
+                               for value in decorator.args)
+    if not all(isinstance(value, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value)
+               for value in (class_name, method_name)):
+        raise GeodePyError("Hook class and method names must be C++ identifiers.",
+                           filename=filename, line=decorator.lineno, code="GPY1300")
+    options = {}
+    for option in decorator.keywords:
+        if option.arg != "call_original":
+            raise GeodePyError(f"Unknown hook option: {option.arg}",
+                               filename=filename, line=decorator.lineno, code="GPY1300")
+        options[option.arg] = _literal(option.value, filename, decorator.lineno)
+    call_original = options.get("call_original", True)
+    if not isinstance(call_original, bool):
+        raise GeodePyError("call_original must be a boolean.",
+                           filename=filename, line=decorator.lineno, code="GPY1300")
+    return {"class_name": class_name, "method_name": method_name,
+            "call_original": call_original}
+
 def _extract_configuration(tree: ast.Module, filename: str):
     metadata: dict[str, Any] = {}
     dependencies: list[dict[str, Any]] = []
