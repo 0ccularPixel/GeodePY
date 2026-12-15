@@ -1,0 +1,31 @@
+import json
+import pytest
+from geodepy.project import init_project
+
+
+def test_init_project_creates_native_geode_project(tmp_path):
+    project = init_project(tmp_path / "new-mod", mod_id="example.my-mod",
+                           name="My Mod", developer="Example")
+    manifest = json.loads((project / "mod.json").read_text(encoding="utf-8"))
+    assert manifest["id"] == "example.my-mod"
+    assert manifest["name"] == "My Mod"
+    assert manifest["gd"]["win"] == "2.2091"
+    assert (project / "CMakeLists.txt").is_file()
+    assert (project / "main.py").is_file()
+    assert (project / "src").is_dir()
+    assert "setup_geode_mod" in (project / "CMakeLists.txt").read_text(encoding="utf-8")
+
+
+def test_init_project_refuses_to_overwrite_existing_files(tmp_path):
+    project = tmp_path / "existing"
+    project.mkdir()
+    (project / "main.py").write_text("# keep me", encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        init_project(project, mod_id="example.mod", name="Example", developer="Dev")
+    assert (project / "main.py").read_text(encoding="utf-8") == "# keep me"
+
+
+def test_init_project_validates_semver(tmp_path):
+    with pytest.raises(ValueError):
+        init_project(tmp_path / "bad", mod_id="example.mod", name="Example",
+                     developer="Dev", version="release")
