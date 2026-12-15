@@ -29,13 +29,21 @@ def _doctor() -> int:
 
 
 def _progress(label: str, state: str = "running", detail: str = "") -> None:
-    """Print a compact, consistent build-stage status."""
+    """Render a staged build progress bar and a readable step status."""
     _enable_ansi()
     symbols = {"running": ("…", _UI.BLUE), "done": ("✓", _UI.GREEN),
                "failed": ("✖", "\x1b[38;5;196m")}
     symbol, color = symbols.get(state, ("•", _UI.MUTED))
+    stage = {"Resolve project dependencies": 1, "Compile Python → C++": 2,
+             "Native Geode build": 3}.get(label, 0)
+    percent = (25, 60, 100)[stage - 1] if stage else 0
+    if state == "failed":
+        percent = max(0, percent - 5)
+    filled = round(percent / 5)
+    bar = f"{_UI.BLUE}{'━' * filled}{_UI.MUTED}{'─' * (20 - filled)}{_UI.RESET}"
     suffix = f"  {_UI.MUTED}{detail}{_UI.RESET}" if detail else ""
-    print(f"  {color}{symbol} {_UI.WHITE}{label}{_UI.RESET}{suffix}", flush=True)
+    print(f"  {bar} {percent:3d}%  {color}{symbol} {_UI.WHITE}{label}{_UI.RESET}{suffix}",
+          flush=True)
 
 
 def _run_geode(args: list[str], project: Path) -> int:
@@ -492,8 +500,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.ninja or shutil.which("ninja"):
         command.append("--ninja")
     result = _run_geode(command, project)
-    if result or args.command == "build":
+    if result:
         return result
+    if args.command == "build":
+        print(f"\n  {_UI.GREEN}✓ Build completed in {time.perf_counter() - started:.2f}s{_UI.RESET}")
+        return 0
     return _run_geode(["run"], project)
 
 
