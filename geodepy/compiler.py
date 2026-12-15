@@ -7,13 +7,13 @@ from typing import Any
 from geodepy.diagnostics import GeodePyError
 from geodepy.builtins.dependencies import find_dependency
 
-METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer", "developers", "geode", "gd", "repository", "issues", "tags", "settings", "resources", "early-load", "api", "links"}
+METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer", "developers", "geode", "gd", "repository", "issues", "tags", "settings", "resources", "early_load", "api", "links"}
 
 
 def _literal(node: ast.expr, filename: str, line: int):
     if isinstance(node, ast.Constant) and isinstance(node.value, (str, int, float, bool, type(None))):
         return node.value
-    if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+    if isinstance(node, (ast.List, ast.Tuple)):
         return [_literal(item, filename, line) for item in node.elts]
     if isinstance(node, ast.Dict):
         result = {}
