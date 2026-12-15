@@ -462,8 +462,9 @@ class FunctionTranspiler:
             if call.keywords:
                 self.fail("Node handle methods do not accept keyword arguments.", node)
             expected = {"set_position": 2, "set_scale_xy": 2, "set_anchor": 2,
-                        "set_content_size": 2, "set_color": 3}.get(method, 1)
-            if method == "remove":
+                        "set_content_size": 2, "set_color": 3, "move_to": 3,
+                        "move_by": 3, "fade_to": 2}.get(method, 1)
+            if method in {"remove", "stop_actions", "fade_in", "fade_out"}:
                 expected = 0
             if len(args) != expected:
                 self.fail(f"node.{method}() expects {expected} argument(s).", node)
@@ -496,6 +497,26 @@ class FunctionTranspiler:
                 elif self.infer_type(call.args[0]) == "std::string":
                     value += ".c_str()"
                 code = f"static_cast<CCLabelBMFont*>({variable})->setString({value});"
+            elif method == "move_to":
+                code = f"{variable}->runAction(CCMoveTo::create({args[0]}, CCPointMake({args[1]}, {args[2]})));"
+            elif method == "move_by":
+                code = f"{variable}->runAction(CCMoveBy::create({args[0]}, CCPointMake({args[1]}, {args[2]})));"
+            elif method == "scale_to":
+                code = f"{variable}->runAction(CCScaleTo::create({args[0]}, {args[1]}));"
+            elif method == "scale_by":
+                code = f"{variable}->runAction(CCScaleBy::create({args[0]}, {args[1]}));"
+            elif method == "rotate_to":
+                code = f"{variable}->runAction(CCRotateTo::create({args[0]}, {args[1]}));"
+            elif method == "rotate_by":
+                code = f"{variable}->runAction(CCRotateBy::create({args[0]}, {args[1]}));"
+            elif method == "fade_to":
+                code = f"{variable}->runAction(CCFadeTo::create({args[0]}, static_cast<GLubyte>({args[1]})));"
+            elif method == "fade_in":
+                code = f"{variable}->runAction(CCFadeIn::create({args[0]}));"
+            elif method == "fade_out":
+                code = f"{variable}->runAction(CCFadeOut::create({args[0]}));"
+            elif method == "stop_actions":
+                code = f"{variable}->stopAllActions();"
             elif method == "remove":
                 code = f"{variable}->removeFromParentAndCleanup(true);"
             else:
