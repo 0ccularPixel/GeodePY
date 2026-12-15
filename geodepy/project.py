@@ -77,6 +77,7 @@ def menu():
 
 @geodepy.on_click
 def on_button():
+    geodepy.set_text("geodepy-greeting", "Button clicked!")
     geodepy.alert("Hello!", "Your first native GeodePy button works.")
 
 @geodepy.on_load
