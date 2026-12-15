@@ -78,6 +78,8 @@ class FunctionTranspiler:
                 if len(statement.targets) != 1 or not isinstance(statement.targets[0], ast.Name):
                     self.fail("Only simple local-variable assignments are supported.", statement)
                 name = statement.targets[0].id
+                if not name.isidentifier() or keyword.iskeyword(name) or name in _CPP_RESERVED:
+                    self.fail(f"Local name {name!r} cannot be represented safely in C++.", statement)
                 if name not in self.locals:
                     cpp_type = self.infer_type(statement.value)
                     self.locals[name] = "gpy_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
@@ -87,6 +89,8 @@ class FunctionTranspiler:
                 if not isinstance(statement.target, ast.Name) or statement.value is None:
                     self.fail("Annotated assignments must initialize a simple local variable.", statement)
                 name = statement.target.id
+                if not name.isidentifier() or keyword.iskeyword(name) or name in _CPP_RESERVED:
+                    self.fail(f"Local name {name!r} cannot be represented safely in C++.", statement)
                 if name not in self.locals:
                     cpp_type = self.infer_type(statement.value)
                     self.locals[name] = "gpy_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
@@ -208,7 +212,7 @@ class FunctionTranspiler:
                 self.fail("geodepy.alert expects title, message and optional button text.", node)
             values = [self.expression(value) for value in call.args]
             for index, argument in enumerate(call.args):
-                if self.infer_type(argument) == "std::string":
+                if not (isinstance(argument, ast.Constant) and isinstance(argument.value, str)) and self.infer_type(argument) == "std::string":
                     values[index] += ".c_str()"
             if len(values) == 2:
                 values.append(_cpp_string("OK"))
@@ -255,10 +259,15 @@ class FunctionTranspiler:
                 args = [self.expression(arg) for arg in statement.iter.args]
                 if not 1 <= len(args) <= 3:
                     self.fail("range() requires one, two or three arguments.", statement)
-                start, stop, step = ("0", args[0], "1") if len(args) == 1 else (
-                    args[0], args[1], args[2] if len(args) == 3 else "1")
-                comparator = ">" if step.startswith("-") else "<"
-                increment = " -= " + step[1:] if step.startswith("-") else " += " + step
+                start, stop = ("0", args[0]) if len(args) == 1 else (args[0], args[1])
+                step_node = statement.iter.args[2] if len(args) == 3 else ast.Constant(1)
+                negative_step = isinstance(step_node, ast.UnaryOp) and isinstance(step_node.op, ast.USub) and isinstance(step_node.operand, ast.Constant) and isinstance(step_node.operand.value, int)
+                positive_step = isinstance(step_node, ast.Constant) and isinstance(step_node.value, int) and step_node.value > 0
+                if not (negative_step or positive_step):
+                    self.fail("range() step must currently be a non-zero integer literal.", statement)
+                step_value = abs(step_node.operand.value) if negative_step else step_node.value
+                comparator = ">" if negative_step else "<"
+                increment = (" -= " if negative_step else " += ") + str(step_value)
                 target = self.cpp_name(statement.target.id)
                 lines.append(indent + f"for ({target} = {start}; {target} {comparator} {stop}; {target}{increment}) {{")
                 lines.extend(self.statements(statement.body, level + 1))
