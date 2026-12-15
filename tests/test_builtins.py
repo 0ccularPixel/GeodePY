@@ -4,6 +4,7 @@ from geodepy.dependencies import add_dependency
 
 def test_common_api_catalog_contains_core_types():
     assert get_api("cocos2d.CCNode")["cpp"] == "cocos2d::CCNode"
+    assert get_api("api.hjfod.gmd_api")["mod_id"] == "hjfod.gmd-api"
     assert "geode.log" in BUILTIN_APIS
 
 
@@ -19,3 +20,14 @@ def test_add_dependency_preserves_existing_manifest(tmp_path):
     result = add_dependency(manifest, {"id": "geode.node-ids", "version": ">=v1.25.1"})
     assert result["id"] == "example.mod"
     assert result["dependencies"]["geode.node-ids"] == ">=v1.25.1"
+
+
+def test_optional_dependency_uses_geode_manifest_object(tmp_path):
+    manifest = tmp_path / "mod.json"
+    manifest.write_text('{"id":"example.mod"}', encoding="utf-8")
+    result = add_dependency(manifest, {
+        "id": "optional.mod", "version": ">=v2.0.0", "required": False
+    })
+    assert result["dependencies"]["optional.mod"] == {
+        "version": ">=v2.0.0", "required": False
+    }
