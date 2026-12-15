@@ -85,7 +85,7 @@ def _extract_configuration(tree: ast.Module, filename: str):
                                 dependency = _dependency_node(value, filename, node.lineno, required)
                                 dependencies.append(dependency)
                                 builtin = find_dependency(dependency["id"])
-                                if builtin and builtin.get("header"):
+                                if dependency["required"] and builtin and builtin.get("header"):
                                     includes.append(builtin["header"])
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             call = node.value
