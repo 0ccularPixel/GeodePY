@@ -63,6 +63,8 @@ def test_clang_scanner_records_public_methods_signatures_and_enums(tmp_path, mon
     assert method.kind == "CXXMethodDecl"
     assert method.signature == "void (const char *) const"
     assert method.parameters == ("const char *",)
+    assert method.parameter_names == ("text",)
+    assert method.return_type == "void"
     assert method.is_virtual
     assert method.is_const
     assert "sample::Widget::m_value" in by_name
