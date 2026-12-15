@@ -181,3 +181,13 @@ def on_load():
     assert "CCDirector::sharedDirector()->getWinSize().height" in cpp
     assert "std::rand()" in cpp
     assert "FMODAudioEngine::sharedEngine()->playEffect(\"click\");" in cpp
+
+
+def test_gameplay_basics_example_compiles():
+    from pathlib import Path
+    example = Path(__file__).parents[1] / "examples" / "gameplay_basics" / "main.py"
+    cpp = compile_source(example.read_text(encoding="utf-8"))["cpp"]
+    assert "PlayLayer::postUpdate(dt);" in cpp
+    assert "FMODAudioEngine" not in cpp
+    assert "getSavedValue<long long>" in cpp
+    assert "CCDirector::sharedDirector()->getWinSize().width" in cpp
