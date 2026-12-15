@@ -99,3 +99,37 @@ Node handle getter methods include is_visible(), is_toggled(), position_x(), pos
 
 Node handles also support move_to/move_by, scale_to/scale_by, rotate_to/rotate_by, fade_to/fade_in/fade_out and stop_actions. Durations are expressed in seconds.
 The Cocos2d action surface also includes tint_to(), blink(), jump_to() and jump_by().
+
+## 3.10 Legacy Mod declaration
+
+The compatibility form is still supported:
+
+~~~python
+mod = geodepy.Mod(id="author.example", name="Example", version="v1.0.0")
+
+@mod.on_load
+def on_load():
+    geodepy.log("Loaded")
+~~~
+
+For new projects, prefer module-level geodepy metadata fields and @geodepy.on_load.
+
+## 3.11 Direct dependency shorthand
+
+~~~python
+geodepy.use("author.mod-id")
+geodepy.use("author.public-api", headers=["include/API.hpp"])
+~~~
+
+use() declares a required dependency and can add explicit public header includes. For version constraints and optional dependencies, prefer Deps with dependency.load declarations.
+
+## 3.12 NodeIDs catalog
+
+~~~python
+geodepy.node_ids.PauseLayer.play_button
+geodepy.node_ids.get("PauseLayer", "play-button")
+geodepy.node_ids.find("checkpoint")
+geodepy.node_ids.layers()
+~~~
+
+NodeIDs values are versioned data. Check the catalog version/source when targeting a different Geometry Dash or NodeIDs release.
