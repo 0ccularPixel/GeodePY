@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-TEMPLATES = {"empty": "Empty project", "structured": "Structured project", "button": "Bottom-bar button example"}
+TEMPLATES = {"empty": "Empty project", "structured": "Structured project", "button": "Random-message button example"}
 
 def _cpp_project_name(mod_id: str) -> str:
     value = re.sub(r"[^A-Za-z0-9_]", "_", mod_id)
@@ -55,7 +55,7 @@ def menu():
     geodepy.button(
         "Random Message",
         on_click=show_random_message,
-        position=(0, -200),
+        position=(0, -110),
         id="random-message-button",
     )
 
