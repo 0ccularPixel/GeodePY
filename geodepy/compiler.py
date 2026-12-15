@@ -135,10 +135,9 @@ def _hook_configuration(function: ast.FunctionDef, filename: str) -> dict[str, A
     if return_type not in supported_types | {"void"}:
         raise GeodePyError("Hook return type must be void, bool, int, float, double or std::string.",
                            filename=filename, line=decorator.lineno, code="GPY1302")
-    if return_type == "std::string":
-        raise GeodePyError("std::string hook returns are not supported yet.", filename=filename, line=decorator.lineno, code="GPY1302")
-    if return_type == "void" and "returns" in options and return_type != "void":
-        raise GeodePyError("Invalid hook return type.", filename=filename, line=decorator.lineno, code="GPY1302")
+    if return_type != "void" and not call_original:
+        raise GeodePyError("Non-void hooks must call the original method so GeodePy can provide a fallback return value.",
+                           filename=filename, line=decorator.lineno, code="GPY1302")
     return {"class_name": class_name, "method_name": method_name,
             "call_original": call_original, "parameters": parameters,
             "returns": return_type}
@@ -454,10 +453,15 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             append_mapped(f"    {spec['returns']} {method_name}({signature_args}) {{", function.lineno)
             if spec["call_original"]:
                 original_args = ", ".join(argument.arg for argument in function.args.args)
-                append_mapped(f"        {class_name}::{method_name}({original_args});")
+                if spec["returns"] == "void":
+                    append_mapped(f"        {class_name}::{method_name}({original_args});")
+                else:
+                    append_mapped(f"        auto gpyOriginalResult = {class_name}::{method_name}({original_args});")
             for line in compile_function_body(function, filename, base_indent=2,
                                               parameters=parameters, return_type=spec["returns"]):
                 append_mapped(line, function.lineno)
+            if spec["returns"] != "void":
+                append_mapped("        return gpyOriginalResult;")
             append_mapped("    }")
         append_mapped("};")
         append_mapped("")
