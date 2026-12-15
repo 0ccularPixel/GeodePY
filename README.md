@@ -85,7 +85,7 @@ def on_load():
     geodepy.log("Button Example loaded")
 ```
 
-GeodePy lowers this into a native `MenuLayer` hook, a `CCMenuItemSpriteExtra` button, a bitmap-font label and a C++ callback. UI positions are Cocos2d coordinates relative to the menu/layer. The currently supported callback body is `geodepy.log()`, `geodepy.alert()`, `geodepy.cpp()`, or `pass`; unsupported Python statements produce source-located compiler diagnostics instead of being silently ignored.
+GeodePy lowers this into a native `MenuLayer` hook, a `CCMenuItemSpriteExtra` button, a bitmap-font label and a C++ callback. UI positions are Cocos2d coordinates relative to the menu/layer. Callbacks support local scalar variables, arithmetic, comparisons, boolean expressions, if/else, while, range-based for loops, break/continue/return, logging levels, alerts, UI state operations, Geode settings, saved values and native C++ escape blocks. Unsupported statements produce source-located diagnostics.
 
 ## Built-in node IDs
 
@@ -198,7 +198,7 @@ The target for compile/build must currently be a Geode CLI project with mod.json
 
 The compiler supports literal mod metadata, arbitrary required/optional dependency IDs, lazy dependency.load declarations, dependency source/API-header discovery, header includes, one @geodepy.on_load handler, one @geodepy.on_menu handler, buttons, labels, decorated click callbacks, logging, and native C++ escape blocks. It is a Python DSL compiler, not an implementation of the full Python language. Unsupported Python is reported with its source filename and line rather than silently producing incorrect C++.
 
-The SDK scanner is for discovery; the optional Clang AST scanner parses individual headers. GeodePy does not yet synthesize Python-callable wrappers for arbitrary C++ APIs; the cached symbol index is discovery data, not an automatic Python binding. The current route for calling a discovered dependency API is to include its public header and use a native C++ escape block. Broader native UI controls, scene/layer/gameplay/editor lifecycle hooks, classes, arbitrary Python imports, collections, exceptions, async functions and automatic C++ API-to-Python binding generation remain future compiler work.
+The SDK scanner is for discovery; the optional Clang AST scanner parses individual headers. GeodePy does not yet synthesize Python-callable wrappers for arbitrary C++ APIs; the cached symbol index is discovery data, not an automatic Python binding. The current route for calling a discovered dependency API is to include its public header and use a native C++ escape block. Broader native UI controls, high-level scene/layer/gameplay/editor event helpers, classes, arbitrary Python imports, collections, exceptions, async functions and automatic C++ API-to-Python binding generation remain future compiler work.
 
 ## Geode references
 
@@ -273,7 +273,7 @@ def replace_reset():
     geodepy.log("Original reset skipped")
 ~~~
 
-This initial hook form intentionally supports only no-argument void methods. It validates C++ identifiers and includes the corresponding Geode modify header automatically. It does not infer method signatures from names; use a method whose signature is confirmed in the selected SDK/bindings. See examples/gameplay_hook/main.py for a complete example.
+Hook signatures can include explicit C++ parameter and return types. The compiler validates identifiers, safe type syntax and the Python function's parameter count, then includes the corresponding Geode modify header automatically. It does not infer method signatures from names; use a method whose signature is confirmed in the selected SDK/bindings. See examples/gameplay_hook/main.py for a complete example.
 
 Parameterized methods can declare C++ argument types explicitly. The Python function's positional parameter names are used in the generated C++ method:
 
