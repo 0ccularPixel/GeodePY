@@ -79,8 +79,51 @@ class FunctionTranspiler:
             return "bool"
         if isinstance(node, ast.JoinedStr):
             return "std::string"
+        if isinstance(node, ast.IfExp):
+            return "(" + self.expression(node.test) + " ? " + self.expression(node.body) + " : " + self.expression(node.orelse) + ")"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            name = node.func.id
+            if node.keywords:
+                self.fail("Keyword arguments are not supported for native built-in functions.", node)
+            args = [self.expression(arg) for arg in node.args]
+            if name == "abs" and len(args) == 1:
+                return "std::abs(" + args[0] + ")"
+            if name in {"min", "max"} and len(args) == 2:
+                return "std::" + name + "(" + ", ".join(args) + ")"
+            if name == "round" and len(args) == 1:
+                return "std::round(" + args[0] + ")"
+            if name == "pow" and len(args) == 2:
+                return "std::pow(" + ", ".join(args) + ")"
+            if name == "int" and len(args) == 1:
+                return "static_cast<long long>(" + args[0] + ")"
+            if name == "float" and len(args) == 1:
+                return "static_cast<double>(" + args[0] + ")"
+            if name == "bool" and len(args) == 1:
+                return "static_cast<bool>(" + args[0] + ")"
+            if name == "str" and len(args) == 1:
+                if self.infer_type(node.args[0]) == "std::string":
+                    return args[0]
+                return "std::to_string(" + args[0] + ")"
+            if name == "len" and len(args) == 1 and self.infer_type(node.args[0]) == "std::string":
+                value = args[0]
+                if isinstance(node.args[0], ast.Constant):
+                    value = "std::string(" + value + ")"
+                return "static_cast<long long>(" + value + ".size())"
+            self.fail(f"Unsupported native built-in function: {name}().", node)
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id in {"abs", "min", "max", "int", "len"}:
+                return "long long"
+            if node.func.id in {"float", "round", "pow"}:
+                return "double"
+            if node.func.id == "str":
+                return "std::string"
+            if node.func.id == "bool":
+                return "bool"
+        if isinstance(node, ast.IfExp):
+            left, right = self.infer_type(node.body), self.infer_type(node.orelse)
+            return "std::string" if "std::string" in {left, right} else ("double" if "double" in {left, right} else left)
         if isinstance(node, ast.Name) and node.id in self.locals:
             return self.locals[node.id + "__type"]
         return "long long"
@@ -160,11 +203,22 @@ class FunctionTranspiler:
             self.fail(f"Unknown local variable {node.id!r}.", node)
         if isinstance(node, ast.BinOp):
             operators = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/",
-                         ast.FloorDiv: "/", ast.Mod: "%"}
+                         ast.Mod: "%", ast.BitAnd: "&", ast.BitOr: "|",
+                         ast.BitXor: "^", ast.LShift: "<<", ast.RShift: ">>"}
             op = operators.get(type(node.op))
+            left, right = self.expression(node.left), self.expression(node.right)
+            if isinstance(node.op, ast.Pow):
+                return "std::pow(" + left + ", " + right + ")"
+            if isinstance(node.op, ast.FloorDiv):
+                return "static_cast<long long>(std::floor(static_cast<double>(" + left + ") / static_cast<double>(" + right + ")))"
             if op is None:
                 self.fail("This arithmetic operator is not supported yet.", node)
-            left, right = self.expression(node.left), self.expression(node.right)
+            if isinstance(node.op, ast.Add) and (
+                self.infer_type(node.left) == "std::string" or self.infer_type(node.right) == "std::string"
+            ) and not (self.infer_type(node.left) == self.infer_type(node.right) == "std::string"):
+                self.fail("String concatenation requires two string values.", node)
+            if isinstance(node.op, ast.Div):
+                return "(static_cast<double>(" + left + ") / static_cast<double>(" + right + "))"
             if isinstance(node.op, ast.Add) and (
                 self.infer_type(node.left) == "std::string" or self.infer_type(node.right) == "std::string"
             ):
