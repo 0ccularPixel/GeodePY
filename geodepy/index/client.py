@@ -18,7 +18,18 @@ class IndexMod:
     version: str | None = None
     developer: str | None = None
     description: str | None = None
+    api: dict | None = None
     raw: dict | None = None
+
+    @property
+    def api_headers(self) -> tuple[str, ...]:
+        """Public headers declared by this mod's Geode API metadata."""
+        if not isinstance(self.api, dict):
+            return ()
+        headers = self.api.get("headers", [])
+        if not isinstance(headers, list):
+            return ()
+        return tuple(header for header in headers if isinstance(header, str))
 
     @classmethod
     def from_payload(cls, payload: dict) -> "IndexMod":
@@ -34,9 +45,11 @@ class IndexMod:
             info = info[0]
         if not isinstance(info, dict) or not info.get("id"):
             raise GeodeIndexError("Geode Index response did not contain mod metadata.")
+        api = info.get("api")
         return cls(id=str(info["id"]), name=str(info.get("name", info["id"])),
                    version=info.get("version"), developer=info.get("developer"),
-                   description=info.get("description"), raw=info)
+                   description=info.get("description"), api=api if isinstance(api, dict) else None,
+                   raw=info)
 
 
 class IndexClient:
