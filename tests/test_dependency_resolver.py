@@ -108,3 +108,33 @@ def test_resolver_uses_geode_website_source_link_when_index_has_none(tmp_path, m
     result = resolver.resolve(DependencySpec("author.website-api"))
     assert result.source_url == "https://github.com/author/website-api"
     assert result.discovered_headers == ["include/API.hpp"]
+
+
+def test_resolver_retries_geode_website_link_after_index_source_checkout_fails(tmp_path, monkeypatch):
+    source = tmp_path / "working-source"
+    source.mkdir()
+    mod = IndexMod.from_payload({
+        "id": "author.retry-api",
+        "version": "v1.0.0",
+        "links": {"source": "https://github.com/author/broken-repository"},
+    })
+    website = SimpleNamespace(get_source_url=lambda mod_id: "https://github.com/author/working-repository")
+    resolver = DependencyResolver(tmp_path / "cache",
+        index=SimpleNamespace(get_mod=lambda mod_id: mod), website=website)
+    attempts = []
+
+    def checkout(url, destination, version=None):
+        attempts.append(url)
+        if "broken-repository" in url:
+            return None, "repository unavailable"
+        return source, None
+
+    monkeypatch.setattr(resolver, "_checkout_source", checkout)
+    result = resolver.resolve(DependencySpec("author.retry-api"))
+    assert attempts == [
+        "https://github.com/author/broken-repository",
+        "https://github.com/author/working-repository",
+    ]
+    assert result.source_url == "https://github.com/author/working-repository"
+    assert result.source_path == str(source)
+    assert result.warning is None
