@@ -221,6 +221,19 @@ class FunctionTranspiler:
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("geodepy.cpp expects one literal C++ string.", node)
             return [indent + line for line in call.args[0].value.splitlines()]
+        if name in {"set_visible", "set_scale", "set_text"}:
+            if len(call.args) != 2 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail(f"geodepy.{name} expects a literal UI ID and a value.", node)
+            element_id = _cpp_string(call.args[0].value)
+            value_node = call.args[1]
+            value = self.expression(value_node)
+            if name == "set_visible":
+                return [indent + f'if (auto* gpyNode = this->getChildByID({element_id})) gpyNode->setVisible({value});']
+            if name == "set_scale":
+                return [indent + f'if (auto* gpyNode = this->getChildByID({element_id})) gpyNode->setScale({value});']
+            if self.infer_type(value_node) == "std::string" and not (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)):
+                value += ".c_str()"
+            return [indent + f'if (auto* gpyLabel = static_cast<CCLabelBMFont*>(this->getChildByID({element_id}))) gpyLabel->setString({value});']
         self.fail(f"geodepy.{name}() is not supported in callbacks.", node)
 
     def statements(self, body: list[ast.stmt], level: int = 0) -> list[str]:
