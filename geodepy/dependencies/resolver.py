@@ -88,7 +88,10 @@ class DependencyResolver:
         clang = shutil.which("clang++") or shutil.which("clang")
         if source_path and discovered and clang:
             extra_args = ["-I", str(source_path)]
-            sdk = Path(os.environ["GEODE_SDK"]) if os.environ.get("GEODE_SDK") else None
+            sdk_value = os.environ.get("GEODE_SDK")
+            if not sdk_value and Path("C:/GeodeSDK").is_dir():
+                sdk_value = "C:/GeodeSDK"
+            sdk = Path(sdk_value) if sdk_value else None
             if sdk:
                 for include_dir in (sdk / "loader" / "include", sdk / "bindings" / "bindings"):
                     if include_dir.is_dir():
