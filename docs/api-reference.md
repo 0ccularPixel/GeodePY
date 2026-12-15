@@ -69,7 +69,15 @@ active = geodepy.is_toggled("feature")
 
 The ID must be a literal string and refer to a declared UI node in the menu layer.
 
-## 3.7 Dependencies and native declarations
+## 3.7 Image buttons
+
+~~~python
+geodepy.image_button("icons/action.png", on_click=callback, position=(0, 0), id="action")
+~~~
+
+The image path must be a literal relative resource path. The callback must be a top-level on_click handler.
+
+## 3.8 Dependencies and native declarations
 
 - Deps groups lazy dependency declarations.
 - dependency.load("author.mod-id") declares any Geode mod by ID.
