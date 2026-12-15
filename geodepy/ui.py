@@ -28,3 +28,10 @@ def sprite(image: str, *, position=(0, 0), id: str | None = None,
            scale: float = 1.0) -> None:
     """Add a native CCSprite using an image in the mod's resources directory."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
+
+
+def toggle(text: str, *, on_click: Callable | str, position=(0, 0),
+           id: str | None = None, scale: float = 1.0,
+           default: bool = False) -> None:
+    """Declare a native Geometry Dash checkbox/toggler in the main menu."""
+    raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
