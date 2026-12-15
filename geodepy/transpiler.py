@@ -555,12 +555,39 @@ class FunctionTranspiler:
                 return [indent + "log::" + level + "(" + self.expression(value) + ");"]
             return [indent + "log::" + level + "(\"{}\", " + self.expression(value) + ");"]
         if name == "alert":
-            if len(call.args) not in {2, 3} or call.keywords:
-                self.fail("geodepy.alert expects title, message and optional button text.", node)
-            values = [self.expression(value) for value in call.args]
-            for index, argument in enumerate(call.args):
+            # Accept both ordinary positional calls and idiomatic Python keyword
+            # arguments. Keep the native Geode signature in title/message/button
+            # order regardless of how the call was authored.
+            if len(call.args) > 3:
+                self.fail("geodepy.alert accepts title, message and optional button text.", node)
+            keyword_values = {}
+            for keyword in call.keywords:
+                if keyword.arg not in {"title", "message", "button", "button_text"} or keyword.arg is None:
+                    self.fail("geodepy.alert keyword arguments must be title, message, or button/button_text.", node)
+                key = "button" if keyword.arg == "button_text" else keyword.arg
+                if key in keyword_values:
+                    self.fail(f"geodepy.alert received {key!r} more than once.", node)
+                keyword_values[key] = keyword.value
+
+            ordered = {}
+            for key, argument in zip(("title", "message", "button"), call.args):
+                ordered[key] = argument
+            for key, argument in keyword_values.items():
+                if key in ordered:
+                    self.fail(f"geodepy.alert received {key!r} both positionally and by keyword.", node)
+                ordered[key] = argument
+            if "title" not in ordered or "message" not in ordered:
+                self.fail("geodepy.alert requires title and message.", node)
+
+            values = []
+            for key in ("title", "message", "button"):
+                argument = ordered.get(key)
+                if argument is None:
+                    continue
+                value = self.expression(argument)
                 if not (isinstance(argument, ast.Constant) and isinstance(argument.value, str)) and self.infer_type(argument) == "std::string":
-                    values[index] += ".c_str()"
+                    value += ".c_str()"
+                values.append(value)
             if len(values) == 2:
                 values.append(_cpp_string("OK"))
             return [indent + "FLAlertLayer::create(" + ", ".join(values) + ")->show();"]
