@@ -7,7 +7,7 @@ from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES, NODE_IDS_DEPENDE
 from geodepy.index import GeodeIndexError, IndexClient, IndexMod
 from geodepy.sdk import ClangASTScanner, SDKScanner
 from geodepy.project import init_project
-from geodepy.node_ids import NODE_ID_CATALOG, NODE_IDS_VERSION, NodeIDCatalog, NodeIDLayer, render_cpp_header
+from geodepy.node_ids import NODE_ID_CATALOG, NODE_ID_SOURCES, NODE_IDS_VERSION, NodeIDCatalog, NodeIDLayer, render_cpp_header
 import geodepy.node_ids as node_ids
 
 __version__ = "0.5.0"
@@ -32,7 +32,7 @@ api: dict | None = None
 __all__ = [
     "API_CATALOG", "BUILTIN_APIS", "COMMON_DEPENDENCIES", "ClangASTScanner",
     "Deps", "DependencySpec", "find_dependency", "get_api", "GeodeIndexError", "GeodePyError", "IndexClient",
-    "IndexMod", "Mod", "NODE_IDS_DEPENDENCY", "NODE_ID_CATALOG", "NODE_IDS_VERSION", "NodeIDCatalog", "NodeIDLayer", "NodeIDsIntegration", "render_cpp_header", "SDKScanner",
+    "IndexMod", "Mod", "NODE_IDS_DEPENDENCY", "NODE_ID_CATALOG", "NODE_ID_SOURCES", "NODE_IDS_VERSION", "NodeIDCatalog", "NodeIDLayer", "NodeIDsIntegration", "render_cpp_header", "SDKScanner",
     "compile_project", "compile_source", "cpp", "include", "use", "developer", "developers", "desc",
     "early_load", "geode", "gd", "id", "issues", "incompatibilities", "init_project", "log",
     "name", "node_ids", "on_load", "repository", "resources", "settings", "tags", "api", "version",
