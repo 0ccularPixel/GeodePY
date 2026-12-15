@@ -45,7 +45,16 @@ geodepy.label("Current status", position=(0, 80), id="status", scale=0.8)
 
 Labels use CCLabelBMFont with bigFont.fnt. set_text changes the string.
 
-## 4.5 Sprites and resources
+## 4.5 Image buttons
+
+~~~python
+geodepy.image_button("icons/action.png", on_click=run_action,
+                     position=(100, 0), id="action-icon", scale=0.75)
+~~~
+
+An image button wraps a project sprite in a native CCMenuItemSpriteExtra and invokes an on_click callback. The image is loaded from resources/.
+
+## 4.6 Sprites and resources
 
 ~~~python
 geodepy.sprite("icons/status.png", position=(100, 50), id="status-icon", scale=0.5)
@@ -53,10 +62,10 @@ geodepy.sprite("icons/status.png", position=(100, 50), id="status-icon", scale=0
 
 Paths are relative to resources/. PNG, JPG and JPEG are supported. Absolute paths, parent traversal and files outside resources are rejected. The asset must exist when compiling the project.
 
-## 4.6 State manipulation
+## 4.7 State manipulation
 
 set_visible, set_scale, set_text, set_position, set_rotation, set_opacity, set_color, set_enabled, set_toggled and is_toggled target declared IDs. They are not yet a general arbitrary Cocos2d node API.
 
-## 4.7 Current UI limitations
+## 4.8 Current UI limitations
 
 The current declarative UI backend does not yet expose arbitrary nested layouts, touch listeners, text fields, scroll views, table views, custom drawing, general animations or complete event propagation. Those require additional native wrappers and lifecycle/ownership rules.
