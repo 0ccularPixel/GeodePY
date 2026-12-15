@@ -3,7 +3,7 @@ from geodepy.compiler import compile_project, compile_source
 from geodepy.diagnostics import GeodePyError
 from geodepy.dsl import Mod, cpp, include, log, on_load, use
 from geodepy.dependencies import Deps, DependencySpec
-from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES, NODE_IDS_DEPENDENCY, NodeIDsIntegration
+from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES, NODE_IDS_DEPENDENCY, NodeIDsIntegration, find_dependency, get_api
 from geodepy.index import GeodeIndexError, IndexClient, IndexMod
 from geodepy.sdk import ClangASTScanner, SDKScanner
 from geodepy.project import init_project
@@ -28,7 +28,7 @@ api: dict | None = None
 
 __all__ = [
     "API_CATALOG", "BUILTIN_APIS", "COMMON_DEPENDENCIES", "ClangASTScanner",
-    "Deps", "DependencySpec", "GeodeIndexError", "GeodePyError", "IndexClient",
+    "Deps", "DependencySpec", "find_dependency", "get_api", "GeodeIndexError", "GeodePyError", "IndexClient",
     "IndexMod", "Mod", "NODE_IDS_DEPENDENCY", "NodeIDsIntegration", "SDKScanner",
     "compile_project", "compile_source", "cpp", "include", "use", "developer", "developers", "desc",
     "early_load", "geode", "gd", "id", "issues", "init_project", "log",
