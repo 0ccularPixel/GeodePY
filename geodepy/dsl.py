@@ -120,3 +120,24 @@ def get_saved(key: str, default: bool | int | float | str):
 def set_saved(key: str, value: bool | int | float | str) -> None:
     """Persist a value in the Geode mod save container."""
     raise RuntimeError("GeodePy saved values are compiled into native Geode code.")
+
+
+def set_position(id: str, x: float, y: float) -> None:
+    """Set a declared UI node's Cocos2d position."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_rotation(id: str, degrees: float) -> None:
+    """Set a declared UI node's rotation in degrees."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_opacity(id: str, opacity: int) -> None:
+    """Set a declared UI node's opacity from 0 to 255."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_color(id: str, red: int, green: int, blue: int) -> None:
+    """Set a declared UI node's RGB tint."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_enabled(id: str, enabled: bool) -> None:
+    """Enable or disable a declared menu button or toggle."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
