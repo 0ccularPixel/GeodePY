@@ -24,6 +24,7 @@ def test_compile_source_reads_package_metadata_and_dependencies():
     assert result["metadata"]["name"] == "Mod Name"
     assert result["metadata"]["description"] == "Example Desc"
     assert result["metadata"]["gd"] == {"win": "2.2091", "android": "2.2091"}
+    assert "Geode/modify/EditorUI.hpp" in result["includes"]
     assert result["dependencies"] == [
         {"id": "geode.node-ids", "version": ">=v1.25.1", "required": True},
         {"id": "someone.cool-api", "version": "*", "required": False},
@@ -98,3 +99,13 @@ def test_dependency_spec_positional_syntax_is_compiled():
     result = compile_source(source, "spec.py")
     assert result["dependencies"][0]["id"] == "geode.node-ids"
     assert result["dependencies"][0]["version"] == ">=v1.25.0"
+
+
+def test_custom_include_is_added_to_generated_cpp():
+    source = VALID_SOURCE.replace(
+        "deps = geodepy.Deps",
+        'geodepy.include("my_api/Custom.hpp")\ndeps = geodepy.Deps',
+    )
+    result = compile_source(source, "include.py")
+    assert "my_api/Custom.hpp" in result["includes"]
+    assert "#include <my_api/Custom.hpp>" in result["cpp"]
