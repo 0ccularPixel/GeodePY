@@ -1,61 +1,107 @@
 # GeodePy architecture
 
-GeodePy is a Python authoring library and compiler toolchain, not a Python runtime embedded in Geometry Dash. Supported Python DSL constructs are lowered to a conventional native Geode C++ project. The output mod has no Python runtime dependency.
+GeodePy is a Python authoring layer and compiler toolchain for native Geometry Dash Geode mods. It does not embed Python in Geometry Dash. Supported Python constructs are lowered to ordinary C++ and built by the official Geode CLI; released .geode files do not need a Python runtime.
 
-## Execution model
+## End-to-end pipeline
 
 1. A developer authors a mod in a Python entrypoint.
-2. The compiler parses the Python AST and validates metadata, dependency declarations, lifecycle handlers and UI declarations.
-3. Dependency IDs are written into the standard Geode mod.json dependency map.
-4. The optional/automatic resolver queries the official Geode Index, follows the listing's source link, checks out the advertised repository and inspects the API header patterns.
-5. When Clang is available, advertised headers are parsed into a cached C++ declaration index.
-6. The compiler emits native C++ and a Python-to-C++ source map.
-7. The official Geode CLI resolves and links dependency packages, configures, builds, packages and can launch the native mod.
+2. The AST compiler reads module metadata, dependency declarations, UI declarations, lifecycle handlers and generic C++ hook declarations.
+3. The compiler lowers the supported Python subset to native C++ and emits a Python-to-C++ source map.
+4. Dependency declarations are merged into the standard Geode mod.json dependency map.
+5. Dependency resolution queries the official Geode Index. If Index metadata does not expose a source URL, the resolver fetches the public Geode mod page and extracts its explicit Source Code/Repository link.
+6. The resolver checks out the advertised repository, reads public API header patterns, matches concrete headers and caches metadata/source.
+7. When Clang is available, public headers are parsed into a structured C++ declaration index.
+8. The official Geode CLI resolves and links dependency packages, configures, builds, packages, installs and launches the native mod.
 
-The resolver's source checkout is for inspection and API discovery. It does not copy another mod's implementation into the generated mod. Geode CLI remains responsible for downloading the actual dependency package and linking its public headers/libraries.
+The source checkout is for inspection and API discovery only. GeodePy does not copy a dependency's implementation into the generated mod. The Geode CLI remains responsible for installing the actual dependency package and supplying its public include/library paths.
 
 ## Python authoring surface
 
-- Module-level metadata fields mirror mod.json.
+### Module metadata
+
+Module-level fields mirror mod.json, including name, id, desc, version, developer, developers, geode, gd, repository, links, issues, incompatibilities, tags, settings, resources, early_load and api. Structured fields must be literal Python lists/dictionaries.
+
+### Dependencies
+
 - Deps accepts positional dependency declarations; legacy loaddep and optional keywords remain supported.
 - dependency.load("author.mod-id") declares any valid Geode mod ID without network activity during Python import.
-- DependencySpec allows explicit version constraints.
+- DependencySpec supports explicit version constraints.
 - use("mod-id", headers=[...]) declares a dependency and explicit public headers.
-- include("header") inserts a native header.
-- cpp("...") inserts literal C++ at file scope or inside supported callbacks.
-- on_load marks the native mod-load callback.
-- on_menu declares native controls attached through a MenuLayer hook.
-- on_click marks a native menu-button callback.
-- button(), label() and alert() lower into native Cocos2d/Geode UI code.
+- Dependency declarations are universal; curated aliases are convenience only.
 
-The supported callback subset currently includes logging, alert popups and native C++ escape blocks. Unsupported Python constructs fail with source diagnostics rather than being silently miscompiled.
+### Native UI
 
-## Dependency discovery and source inspection
+The current main-menu UI compiler supports:
+- button(): native CCMenuItemSpriteExtra and ButtonSprite;
+- toggle(): native CCMenuItemToggler using Geometry Dash checkbox sprites;
+- label(): native CCLabelBMFont;
+- sprite(): native CCSprite loaded from the project's resources directory;
+- set_visible(), set_scale(), set_text(), is_toggled() and set_toggled() for stateful callbacks;
+- alert() for native FLAlertLayer popups.
 
-Dependency declarations are universal: there is no per-mod integration allowlist. Curated aliases for frequently used IDs remain optional conveniences, but arbitrary IDs use the same resolver.
+UI node IDs are validated for uniqueness and state operations are checked against declared element types. Sprite assets must exist under resources/ and cannot escape that directory through path traversal or symlinks.
 
-For each dependency, the resolver records the Geode website listing URL, source URL, version, API header patterns, concrete matching source headers and (when Clang can parse them) C++ declarations. The cache lives under .geodepy/dependencies/<mod-id>. A version change invalidates the previous source checkout so the resolver can prefer a matching repository tag.
+### Lifecycle and hooks
 
-Public API metadata and public headers are the supported interface. Private implementation details, undocumented symbols and source that cannot be accessed are not treated as usable APIs. A dependency may still be declared even when its source cannot be inspected.
+- on_load marks the native Geode mod-load callback.
+- on_menu declares controls attached through a MenuLayer modification.
+- on_click marks a native menu-item callback.
+- hook("ClassName", "methodName", ...) generates a native $modify class for a method whose signature the developer explicitly supplies.
 
-The current symbol index is discovery data. GeodePy does not yet generate general Python-callable wrappers for arbitrary C++ functions. Until such bindings exist, dependency APIs can be included and called through native C++ escape blocks.
+Generic hooks support C++ parameter and return type strings. The Python function's positional arguments are mapped to the generated C++ parameters. Non-void hooks must call the original method; its return value is the fallback unless the Python-authored body returns an override. GeodePy does not guess a method signature from its name.
 
-## Built-ins versus external mods
+### Native settings and saved data
 
-The built-in SDK catalog describes commonly used Geode and Cocos2d concepts. It is metadata for discovery and authoring, not a guarantee that every listed API has a Python binding today.
+get_setting()/set_setting() lower to Mod::get()->getSettingValue/setSettingValue. get_saved()/set_saved() lower to Geode's persistent mod save-container API. Supported scalar values are bool, integer, float and string. User-facing settings still need to be declared in mod.json or module-level geodepy.settings metadata.
+
+### Native function subset
+
+Lifecycle, click and hook bodies support:
+- local scalar variables and assignments;
+- augmented assignments;
+- numeric and string expressions;
+- comparisons and boolean expressions;
+- f-strings, including literal format specifications;
+- if/else, while and range-based for loops;
+- break, continue and return;
+- logging levels, alerts, settings/saved values and UI state operations;
+- literal C++ escape blocks.
+
+Common numeric helpers include abs, min, max, round, pow, int, float, bool, str and len for strings. Unsupported statements and expressions produce source-located diagnostics rather than being silently omitted.
+
+This is a defined Python subset, not a full Python compiler. Arbitrary Python imports, classes, collections, exceptions, async functions, closures and general runtime semantics are not currently translated.
+
+## Dependency source discovery
+
+The resolver first uses Index source metadata. When it is absent, GeodeWebsiteClient reads https://geode-sdk.org/mods/<mod-id> and prefers an explicit Source Code link over author or README links. Supported hosting providers include GitHub, GitLab, Codeberg, Bitbucket and SourceHut.
+
+For each dependency, the resolver records:
+- Geode listing URL and source repository URL;
+- version and raw Index metadata;
+- advertised API header patterns;
+- concrete matching public headers;
+- Clang declarations when parsing is available.
+
+The cache lives under .geodepy/dependencies/<mod-id>. Source checkouts are invalidated when the resolved version or repository URL changes. Source inspection is optional: a dependency can remain declared even when its repository is private or unavailable.
+
+Header discovery reads Index api.headers/api.include metadata and falls back to the source repository's mod.json API declarations. It supports common C/C++ header extensions and ignores symlinks that resolve outside the checkout.
+
+## Clang API discovery
+
+ClangASTScanner invokes Clang's JSON AST parser and records namespaces, classes, enums, free functions, public methods, constructors, fields, aliases, signatures, return types, parameter types/names, access, static/virtual/const flags and source lines.
+
+The API symbol cache is discovery data, not an automatic Python binding. GeodePy does not yet synthesize general Python-callable wrappers for arbitrary C++ APIs. Until those bindings exist, dependency APIs can be included and called through native C++ escape blocks.
+
+SDKScanner remains a lightweight regex-based discovery tool. Neither scanner alone is a complete C++ semantic model or Python binding generator.
+
+## Geode CLI integration
+
+GeodePy invokes the official Geode CLI for build, test and run. The sdk, profile and config commands are passed through to the official CLI, and the generic geode command forwards any other CLI operation. SDK installation, profile setup and native packaging therefore retain Geode's official behavior.
+
+## Built-ins and provenance
+
+The built-in SDK catalog describes commonly used Geode and Cocos2d concepts. It is metadata for discovery and authoring, not a guarantee that every listed API has a Python binding.
 
 NodeIDs is an external Geode mod. The legacy alias geode.node_ids resolves to geode.node-ids, adds the dependency and includes the SDK's NodeIDs header. A curated, versioned Python catalog exposes commonly used layer IDs through geodepy.node_ids, and the compiler generates a matching C++ header for native escape blocks.
 
-## SDK discovery
-
-SDKScanner is a lightweight regex-based declaration discovery tool. ClangASTScanner invokes Clang's real C++ parser for an individual header when a compatible compiler and correct SDK flags are available. Neither scanner alone is a complete Python binding generator.
-
-## Compatibility and provenance
-
-Generated or discovered API information should retain:
-- source repository and source header;
-- dependency version used for discovery;
-- Geode SDK and Geometry Dash target versions;
-- whether the symbol was parsed, advertised, inferred or manually curated.
-
-Unverified metadata must never silently become generated C++.
+Generated or discovered API information should retain its source repository/header, dependency version, Geode SDK and Geometry Dash target versions, and whether a symbol was parsed, advertised, inferred or manually curated. Unverified metadata must never silently become generated C++.
