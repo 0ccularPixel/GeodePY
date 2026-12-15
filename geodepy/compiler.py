@@ -118,7 +118,7 @@ def _hook_configuration(function: ast.FunctionDef, filename: str) -> dict[str, A
                            filename=filename, line=decorator.lineno, code="GPY1300")
     options = {}
     for option in decorator.keywords:
-        if option.arg != "call_original":
+        if option.arg not in {"call_original", "parameters", "returns"}:
             raise GeodePyError(f"Unknown hook option: {option.arg}",
                                filename=filename, line=decorator.lineno, code="GPY1300")
         options[option.arg] = _literal(option.value, filename, decorator.lineno)
@@ -126,8 +126,22 @@ def _hook_configuration(function: ast.FunctionDef, filename: str) -> dict[str, A
     if not isinstance(call_original, bool):
         raise GeodePyError("call_original must be a boolean.",
                            filename=filename, line=decorator.lineno, code="GPY1300")
+    parameters = options.get("parameters", [])
+    supported_types = {"bool", "int", "float", "double", "std::string"}
+    if not isinstance(parameters, list) or any(value not in supported_types for value in parameters):
+        raise GeodePyError("Hook parameters must be a list of supported C++ types: bool, int, float, double, std::string.",
+                           filename=filename, line=decorator.lineno, code="GPY1302")
+    return_type = options.get("returns", "void")
+    if return_type not in supported_types | {"void"}:
+        raise GeodePyError("Hook return type must be void, bool, int, float, double or std::string.",
+                           filename=filename, line=decorator.lineno, code="GPY1302")
+    if return_type == "std::string":
+        raise GeodePyError("std::string hook returns are not supported yet.", filename=filename, line=decorator.lineno, code="GPY1302")
+    if return_type == "void" and "returns" in options and return_type != "void":
+        raise GeodePyError("Invalid hook return type.", filename=filename, line=decorator.lineno, code="GPY1302")
     return {"class_name": class_name, "method_name": method_name,
-            "call_original": call_original}
+            "call_original": call_original, "parameters": parameters,
+            "returns": return_type}
 
 def _extract_configuration(tree: ast.Module, filename: str):
     metadata: dict[str, Any] = {}
