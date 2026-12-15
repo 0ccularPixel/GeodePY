@@ -1,33 +1,47 @@
 # GeodePy architecture
 
-GeodePy is a Python library and toolchain, not a Python runtime embedded in Geometry Dash.
+GeodePy is a Python library and compiler toolchain, not a Python runtime embedded in Geometry Dash.
 
 ## Execution model
 
-1. A developer writes a GeodePy Python source file.
-2. The parser builds a Python AST and validates the supported GeodePy DSL.
-3. SDK metadata and built-in integrations resolve symbols and dependencies.
-4. The generator emits C++ and source maps.
-5. Project tooling writes/updates Geode metadata and CMake project files.
-6. The official Geode toolchain compiles a conventional native mod.
+1. A developer authors a mod in a Python entrypoint.
+2. The compiler parses the Python AST and validates GeodePy declarations.
+3. Built-in dependency aliases resolve to real Geode mod IDs and registered public headers.
+4. Metadata and dependencies are merged into the normal Geode mod.json.
+5. The generator emits native C++ and a Python-to-C++ source map.
+6. The official Geode CLI configures, builds, packages, and can launch the native mod.
 
-Arbitrary Python execution is not part of this model. Python constructs need explicit native lowering rules or a deliberate C++ escape hatch.
+Players do not need Python installed. Unsupported Python constructs fail with a source diagnostic instead of being silently miscompiled.
+
+## Python authoring surface
+
+- Module-level metadata fields mirror mod.json.
+- Deps(loaddep=...) declares required mods; optional= declares optional mods.
+- DependencySpec allows explicit version constraints.
+- use("alias") activates a registered dependency and its public header.
+- include("header") inserts a native header.
+- cpp("...") inserts literal C++ at file scope or inside the generated load handler.
+- on_load marks the current supported lifecycle callback.
+
+The C++ escape hatch is intentional. It allows hook classes and SDK/dependency calls before equivalent Python-native lowering exists.
 
 ## Built-ins versus external mods
 
-GeodePy's built-in API catalog describes common SDK concepts and Cocos2d types. The installed SDK remains authoritative; metadata must be checked against headers before generation.
+The built-in SDK catalog describes commonly used Geode and Cocos2d concepts. It is metadata for discovery and authoring, not a guarantee that every listed API has a Python binding today.
 
-NodeIDs is an external Geode mod. GeodePy provides a first-party integration that can add the official `geode.node-ids` dependency and expose its documented setup pattern. It does not reimplement NodeIDs.
+NodeIDs is an external Geode mod. GeodePy resolves the alias geode.node_ids to geode.node-ids, adds the dependency, and includes the documented SDK header needed for the NodeIDs setup call.
 
-Other Geode Index mods should be represented as opt-in dependency packages with version, repository, license, API metadata, and generated binding information. Do not assume every mod exposes a stable public API.
+GMD API (hjfod.gmd-api) is included as another documented dependency example. The Geode documentation demonstrates its dependency ID and public header. More Index mods should only be added when their IDs, versions, and public headers are verified.
 
-## SDK introspection
+## Index and SDK discovery
 
-The initial scanner is a lightweight declaration index for discovery. It is not a complete C++ parser and must not be used as the sole source for overload resolution or code generation. The planned semantic backend is Clang/LibClang using the selected SDK's compile configuration.
+The IndexClient performs read-only lookups by exact mod ID using the official Geode Index API. It does not guess undocumented routes.
+
+SDKScanner is a lightweight regex-based declaration discovery tool. ClangASTScanner invokes Clang's real C++ parser for an individual header when a compatible compiler and correct SDK flags are available. Neither scanner alone is a complete Python binding generator.
 
 ## Compatibility and provenance
 
-Every generated binding should record:
+Every generated binding should eventually record:
 - source header and declaration location;
 - SDK revision/version used to generate it;
 - target game/platform metadata where applicable;
