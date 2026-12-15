@@ -4,6 +4,8 @@ from geodepy.dependencies import add_dependency
 
 def test_common_api_catalog_contains_core_types():
     assert get_api("cocos2d.CCNode")["cpp"] == "cocos2d::CCNode"
+    assert get_api("geode.node_ids")["cpp"] == "geode::node_ids"
+    assert get_api("geodepy.node_ids")["kind"] == "catalog"
     assert get_api("api.hjfod.gmd_api")["mod_id"] == "hjfod.gmd-api"
     assert get_api("api.geode.texture_loader")["mod_id"] == "geode.texture-loader"
     assert "geode.log" in BUILTIN_APIS
