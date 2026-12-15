@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-TEMPLATES = {"empty": "Empty project", "structured": "Structured project", "button": "Button example"}
+TEMPLATES = {"empty": "Empty project", "structured": "Structured project", "button": "Quote button example"}
 
 def _cpp_project_name(mod_id: str) -> str:
     value = re.sub(r"[^A-Za-z0-9_]", "_", mod_id)
@@ -49,15 +49,60 @@ def on_button():
 '''
     if template == "button":
         return metadata + """
-# Add your own button here. Nothing is spawned automatically.
 @geodepy.on_menu
-def menu():
-    pass
+def main_menu():
+    # Adds the Quote button to the main menu's existing bottom button row.
+    geodepy.info_button(
+        text="Quote",
+        id="quotes-main-menu-button",
+        parent="bottom-menu",
+        on_click=show_quote,
+    )
+
+
+@geodepy.on_menu
+def pause_menu():
+    # Adds the same Quote button to PauseLayer's existing right-side button menu.
+    geodepy.info_button(
+        text="Quote",
+        id="quotes-pause-menu-button",
+        parent="custom",
+        parent_id="right-button-menu",
+        page_layer_class="PauseLayer",
+        on_click=show_quote,
+    )
+
+
+@geodepy.on_click
+def show_quote():
+    quote_index = geodepy.random_int(0, 9)
+    quote = "Keep building cool mods!"
+
+    if quote_index == 1:
+        quote = "Geometry Dash never gets easier."
+    elif quote_index == 2:
+        quote = "One more attempt."
+    elif quote_index == 3:
+        quote = "Practice makes progress."
+    elif quote_index == 4:
+        quote = "You found the secret quote button!"
+    elif quote_index == 5:
+        quote = "Stay determined."
+    elif quote_index == 6:
+        quote = "Don't let the spikes win."
+    elif quote_index == 7:
+        quote = "Another day, another level."
+    elif quote_index == 8:
+        quote = "GeodePy makes modding easier."
+    elif quote_index == 9:
+        quote = "Never give up!"
+
+    geodepy.alert("Random Quote", quote, "Nice!")
 
 
 @geodepy.on_load
 def on_load():
-    geodepy.log("GeodePy button project loaded.")
+    geodepy.log("Quote mod loaded successfully!")
 """
     raise ValueError(f"Unknown project template: {template}")
 
