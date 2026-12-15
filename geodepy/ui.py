@@ -12,37 +12,50 @@ class UIElement:
     callback: str | None = None
     element_id: str | None = None
     scale: float = 1.0
+    parent: str = "center"
+    parent_id: str | None = None
+    relative: bool = False
+
 
 def button(text: str, *, on_click: Callable | str, position=(0, 0),
-           id: str | None = None, scale: float = 1.0, parent: str = "center",\n           parent_id: str | None = None, relative: bool = False) -> None:
-    """Declare a native Geode menu button inside an on_menu handler."""
+           id: str | None = None, scale: float = 1.0, parent: str = "center",
+           parent_id: str | None = None, relative: bool = False) -> None:
+    """Declare a native button in the selected UI parent."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
 
+
 def label(text: str, *, position=(0, 0), id: str | None = None,
-          scale: float = 1.0) -> None:
-    """Declare a native bitmap-font label inside an on_menu handler."""
+          scale: float = 1.0, parent: str = "center",
+          parent_id: str | None = None, relative: bool = False) -> None:
+    """Declare a native bitmap-font label in the selected UI parent."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
 
 
 def sprite(image: str, *, position=(0, 0), id: str | None = None,
-           scale: float = 1.0) -> None:
-    """Add a native CCSprite using an image in the mod's resources directory."""
+           scale: float = 1.0, parent: str = "center",
+           parent_id: str | None = None, relative: bool = False) -> None:
+    """Add a native CCSprite to the selected UI parent."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
 
 
 def toggle(text: str, *, on_click: Callable | str, position=(0, 0),
            id: str | None = None, scale: float = 1.0,
-           default: bool = False, parent: str = "center",\n           parent_id: str | None = None, relative: bool = False) -> None:
-    """Declare a native Geometry Dash checkbox/toggler in the main menu."""
+           default: bool = False, parent: str = "center",
+           parent_id: str | None = None, relative: bool = False) -> None:
+    """Declare a native Geometry Dash checkbox/toggler in the selected parent."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
 
+
 def image_button(image: str, *, on_click: Callable | str, position=(0, 0),
-                 id: str | None = None, scale: float = 1.0) -> None:
-    """Declare a native sprite-backed menu button using a project resource image."""
+                 id: str | None = None, scale: float = 1.0, parent: str = "center",
+                 parent_id: str | None = None, relative: bool = False) -> None:
+    """Declare a sprite-backed menu button in the selected UI parent."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
 
 
 def info_button(*, on_click: Callable | str, text: str = "Quote",
-                id: str | None = None, scale: float = 1.0) -> None:
-    """Add a labeled circular button to the existing bottom-menu beside the Geode button."""
+                id: str | None = None, scale: float = 1.0,
+                parent: str = "bottom-menu", parent_id: str | None = None,
+                relative: bool = False) -> None:
+    """Add a labeled circular button to a selected menu parent."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
