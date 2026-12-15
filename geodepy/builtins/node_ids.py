@@ -7,10 +7,12 @@ NODE_IDS_DEPENDENCY = {
     "version": ">=v1.25.1",
     "repository": "https://github.com/geode-sdk/NodeIDs",
     "documentation": "https://docs.geode-sdk.org/tutorials/nodetree",
+    "header": "Geode/utils/NodeIDs.hpp",
 }
 
 @dataclass(frozen=True, slots=True)
 class NodeIDsIntegration:
+    """Metadata and public SDK header for the NodeIDs dependency."""
     dependency_id: str = NODE_IDS_DEPENDENCY["id"]
     version: str = NODE_IDS_DEPENDENCY["version"]
 
@@ -20,9 +22,3 @@ class NodeIDsIntegration:
     @staticmethod
     def cpp_include() -> str:
         return "#include <Geode/utils/NodeIDs.hpp>"
-
-    @staticmethod
-    def provide_for_snippet(variable: str = "this") -> str:
-        if not variable.isidentifier():
-            raise ValueError("variable must be a valid C++ identifier")
-        return f"NodeIDs::provideFor({variable});"
