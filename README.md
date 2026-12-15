@@ -40,6 +40,7 @@ Use geodepy.Deps to declare external Geode mods:
 - Values can be a single ID or a list of IDs.
 - geode.node_ids resolves to the real mod ID geode.node-ids.
 - geode.gmd_api resolves to hjfod.gmd-api, a documented Geode dependency API.
+- geode.texture_loader resolves to geode.texture-loader, the Geode Team Texture Loader API.
 - geodepy.DependencySpec("some.mod", ">=v1.2.0") sets a specific version constraint.
 
 Registered required API dependencies automatically add their known public header. You can also write geodepy.use("geode.gmd_api") to activate a registered dependency and its header in one declaration.
@@ -50,7 +51,7 @@ For other Index API mods, specify their public headers:
 geodepy.use("author.some-api", headers=["include/API.hpp"])
 ~~~
 
-The IndexClient exposes the public headers a mod advertises through its API metadata. Copy the header strings into literal source declarations. Use geodepy.include("path/to/header.hpp") to add a custom native header without activating a dependency.
+The IndexClient exposes public header/include patterns a mod advertises through its API metadata. Some entries are wildcard patterns; choose a concrete header from the mod source before adding it to a C++ include declaration. Use geodepy.include("path/to/header.hpp") to add a custom native header without activating a dependency.
 
 GeodePy writes dependencies into Geode's mod.json dependency map. Geode CLI resolves and downloads dependencies and provides their headers/libraries to the native build. Importing Python's geodepy package does not download external mods.
 
