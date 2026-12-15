@@ -1,0 +1,22 @@
+site_name: GeodePy Documentation
+site_description: Python-first native Geometry Dash Geode mod development
+repo_url: https://github.com/OccularPixel-zac/GeodePY
+edit_uri: edit/main/docs/
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.expand
+    - content.code.copy
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Authoring Language: authoring-language.md
+  - Python API Reference: api-reference.md
+  - Native UI: ui.md
+  - Hooks and Lifecycle: hooks.md
+  - Dependencies and API Discovery: dependencies.md
+  - Compiler Internals: compiler.md
+  - CLI Reference: cli.md
+  - Limitations and Roadmap: limitations.md
+  - Architecture: architecture.md
