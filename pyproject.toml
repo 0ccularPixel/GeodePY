@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geodepy"
-version = "0.7.0"
+version = "0.8.0"
 description = "Python-first framework for generating native Geometry Dash Geode mods"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,7 +21,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6"]\ndocs = ["mkdocs-material>=9.5"]
 
 [project.scripts]
 geodepy = "geodepy.cli:main"
