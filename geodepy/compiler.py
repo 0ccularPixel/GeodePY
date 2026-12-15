@@ -272,22 +272,22 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if isinstance(statement, ast.Pass):
             continue
         if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
-            raise GeodePyError("An @geodepy.on_menu function may contain only button() and label() declarations.", filename=filename, line=statement.lineno, code="GPY1101")
+            raise GeodePyError("An @geodepy.on_menu function may contain only UI declarations.", filename=filename, line=statement.lineno, code="GPY1101")
         call = statement.value
-        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite", "toggle", "image_button"}:
+        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite", "toggle", "image_button", "info_button"}:
             raise GeodePyError("Menu declarations must use geodepy.button() or geodepy.label().", filename=filename, line=statement.lineno, code="GPY1101")
-        if len(call.args) != 1:
-            raise GeodePyError("UI elements require exactly one text argument.", filename=filename, line=statement.lineno, code="GPY1102")
+        if (call.func.attr == "info_button" and call.args) or (call.func.attr != "info_button" and len(call.args) != 1):
+            raise GeodePyError("info_button() takes no positional arguments; other UI elements require one text argument.", filename=filename, line=statement.lineno, code="GPY1102")
         if any(keyword.arg is None for keyword in call.keywords):
             raise GeodePyError("Unpacked UI keyword arguments are not supported.", filename=filename, line=statement.lineno, code="GPY1102")
-        text_value = _literal(call.args[0], filename, statement.lineno)
+        text_value = "" if call.func.attr == "info_button" else _literal(call.args[0], filename, statement.lineno)
         if not isinstance(text_value, str):
             raise GeodePyError("UI text or sprite path must be a literal string.", filename=filename, line=statement.lineno, code="GPY1102")
         if call.func.attr in {"sprite", "image_button"} and (text_value.startswith("/") or "\\" in text_value or any(part == ".." for part in text_value.split("/")) or Path(text_value).suffix.lower() not in {".png", ".jpg", ".jpeg"}):
             raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
         allowed = {"position", "id", "scale"}
-        if call.func.attr in {"button", "toggle", "image_button"}:
+        if call.func.attr in {"button", "toggle", "image_button", "info_button"}:
             allowed.add("on_click")
         if call.func.attr == "toggle":
             allowed.add("default")
@@ -304,7 +304,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if not isinstance(scale, (int, float)) or scale <= 0:
             raise GeodePyError("UI scale must be a positive number.", filename=filename, line=statement.lineno, code="GPY1102")
         callback = None
-        if call.func.attr in {"button", "toggle", "image_button"}:
+        if call.func.attr in {"button", "toggle", "image_button", "info_button"}:
             if "on_click" not in kwargs:
                 raise GeodePyError("Buttons require on_click=callback_function.", filename=filename, line=statement.lineno, code="GPY1103")
             value = kwargs["on_click"]
@@ -450,13 +450,40 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         append_mapped("class $modify(GeodePyMenuLayer, MenuLayer) {")
         append_mapped("    bool init() {")
         append_mapped("        if (!MenuLayer::init()) return false;")
-        append_mapped("        auto gpyWinSize = CCDirector::sharedDirector()->getWinSize();")
-        append_mapped("        auto gpyMenu = CCMenu::create();")
-        append_mapped('        gpyMenu->setID("geodepy-menu");')
-        append_mapped("        gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));")
-        append_mapped("        this->addChild(gpyMenu);")
+        if any(element["kind"] != "info_button" for element in ui_elements):
+            append_mapped("        auto gpyWinSize = CCDirector::sharedDirector()->getWinSize();")
+            append_mapped("        auto gpyMenu = CCMenu::create();")
+            append_mapped('        gpyMenu->setID("geodepy-menu");')
+            append_mapped("        gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));")
+            append_mapped("        this->addChild(gpyMenu);")
         for index, element in enumerate(ui_elements):
-            if element["kind"] == "image_button":
+            if element["kind"] == "info_button":
+                callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
+                append_mapped('        auto gpyBottomMenu = typeinfo_cast<CCMenu*>(this->getChildByID("bottom-menu"));', element["line"])
+                append_mapped("        if (gpyBottomMenu) {")
+                append_mapped('            auto gpyInfoSprite = CCSprite::createWithSpriteFrameName("GJ_infoBtn_001.png");')
+                append_mapped("            if (gpyInfoSprite) {")
+                append_mapped("                auto gpyInfoButton = CCMenuItemSpriteExtra::create(gpyInfoSprite, this, menu_selector(GeodePyMenuLayer::" + callback_method + "));")
+                if element["id"]:
+                    append_mapped("                gpyInfoButton->setID(" + json.dumps(element["id"]) + ");")
+                if element["scale"] != 1:
+                    append_mapped("                gpyInfoButton->setScale(" + _cpp_number(element["scale"]) + ");")
+                append_mapped("                float gpyRightEdge = -100000.f;")
+                append_mapped("                float gpyAnchorY = 0.f;")
+                append_mapped("                CCARRAY_FOREACH(gpyBottomMenu->getChildren(), gpyObject) {")
+                append_mapped("                    auto gpyExisting = typeinfo_cast<CCNode*>(gpyObject);")
+                append_mapped("                    if (gpyExisting) {")
+                append_mapped("                        float gpyEdge = gpyExisting->getPositionX() + gpyExisting->getContentSize().width * gpyExisting->getScaleX() / 2.f;")
+                append_mapped("                        if (gpyEdge > gpyRightEdge) { gpyRightEdge = gpyEdge; gpyAnchorY = gpyExisting->getPositionY(); }")
+                append_mapped("                    }")
+                append_mapped("                }")
+                append_mapped("                if (gpyRightEdge < -99999.f) gpyRightEdge = 0.f;")
+                append_mapped("                float gpyInfoHalfWidth = gpyInfoButton->getContentSize().width * gpyInfoButton->getScaleX() / 2.f;")
+                append_mapped("                gpyInfoButton->setPosition(CCPointMake(gpyRightEdge + gpyInfoHalfWidth + 8.f, gpyAnchorY));")
+                append_mapped("                gpyBottomMenu->addChild(gpyInfoButton);")
+                append_mapped("            }")
+                append_mapped("        }")
+            elif element["kind"] == "image_button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
                 append_mapped("        auto gpyImageButtonSprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
                 append_mapped("        if (gpyImageButtonSprite" + str(index) + ") {")
