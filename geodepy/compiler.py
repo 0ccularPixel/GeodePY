@@ -360,6 +360,14 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
     if not source_path.is_file() or project not in source_path.parents:
         raise GeodePyError(f"Python source file not found inside project: {python_file}", filename=str(project), code="GPY2002")
     result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name)
+    for element in result["ui"]:
+        if element["kind"] == "sprite":
+            asset = (project / "resources" / element["text"]).resolve()
+            resources_root = (project / "resources").resolve()
+            if resources_root not in asset.parents or not asset.is_file():
+                raise GeodePyError(
+                    f"Sprite resource not found: resources/{element['text']}",
+                    filename=source_path.name, line=element["line"], code="GPY1107")
     if resolved_dependencies:
         for resolved in resolved_dependencies:
             for header in resolved.discovered_headers:
