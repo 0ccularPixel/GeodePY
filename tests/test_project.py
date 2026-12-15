@@ -16,9 +16,14 @@ def test_init_project_creates_native_geode_project(tmp_path):
     assert (project / "main.py").is_file()
     entrypoint = (project / "main.py").read_text(encoding="utf-8")
     assert "@geodepy.on_menu" in entrypoint
-    assert "geodepy.button(" in entrypoint
+    assert "geodepy.info_button(" in entrypoint
     assert "geodepy.alert(" in entrypoint
-    assert len(compile_source(entrypoint)["ui"]) == 3
+    compiled = compile_source(entrypoint)
+    assert len(compiled["ui"]) == 1
+    assert compiled["ui"][0]["kind"] == "info_button"
+    assert 'getChildByID("bottom-menu")' in compiled["cpp"]
+    assert 'createWithSpriteFrameName("GJ_infoBtn_001.png")' in compiled["cpp"]
+    assert "gpyFoundGeodeIcon" in compiled["cpp"]
     assert (project / "src").is_dir()
     cmake = (project / "CMakeLists.txt").read_text(encoding="utf-8")
     assert "setup_geode_mod" in cmake
@@ -66,5 +71,6 @@ def test_random_message_template_compiles_to_native_ui(tmp_path):
     source = (project / "main.py").read_text(encoding="utf-8")
     compiled = compile_source(source)
     assert len(compiled["ui"]) == 1
+    assert compiled["ui"][0]["kind"] == "info_button"
     assert "geodepy.random_int(1, 5)" in source
     assert source.count('geodepy.alert("GeodePy"') == 5
