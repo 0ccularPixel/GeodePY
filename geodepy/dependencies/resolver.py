@@ -3,11 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass, asdict
 import fnmatch
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 from typing import Any
 from geodepy.dependencies.declarations import DependencySpec
 from geodepy.index import IndexClient, IndexMod
+from geodepy.sdk import ClangASTScanner
 
 @dataclass(slots=True)
 class ResolvedDependency:
@@ -20,6 +23,7 @@ class ResolvedDependency:
     api_headers: list[str]
     discovered_headers: list[str]
     warning: str | None = None
+    api_symbols: list[dict[str, str]] | None = None
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
@@ -68,9 +72,33 @@ class DependencyResolver:
                 warning = "Source was retrieved, but no files matched the advertised API header patterns."
         elif headers:
             warning = (warning or "") + " Public API header patterns are known, but source could not be inspected."
+        symbols: list[dict[str, str]] = []
+        clang = shutil.which("clang++") or shutil.which("clang")
+        if source_path and discovered and clang:
+            extra_args = ["-I", str(source_path)]
+            sdk = Path(os.environ["GEODE_SDK"]) if os.environ.get("GEODE_SDK") else None
+            if sdk:
+                for include_dir in (sdk / "loader" / "include", sdk / "bindings" / "bindings"):
+                    if include_dir.is_dir():
+                        extra_args.extend(["-I", str(include_dir)])
+            scanner = ClangASTScanner(clang=clang, extra_args=extra_args)
+            scan_errors = []
+            for header in discovered:
+                try:
+                    declarations = scanner.scan_header(source_path / header)
+                    symbols.extend({"name": item.name, "kind": item.kind,
+                                    "qualified_name": item.qualified_name, "header": header}
+                                   for item in declarations)
+                except (OSError, RuntimeError) as error:
+                    scan_errors.append(f"{header}: {error}")
+            symbols = list({(item["kind"], item["qualified_name"], item["header"]): item
+                            for item in symbols}.values())
+            (root / "api-symbols.json").write_text(json.dumps(symbols, indent=2), encoding="utf-8")
+            if scan_errors and not symbols:
+                warning = (warning + " " if warning else "") + "Clang could not parse the advertised headers."
         return ResolvedDependency(mod.id, mod.version, spec.required,
             f"https://geode-sdk.org/mods/{mod.id}", source_url,
-            str(source_path) if source_path else None, headers, discovered, warning)
+            str(source_path) if source_path else None, headers, discovered, warning, symbols)
 
     @staticmethod
     def _checkout_source(url: str, destination: Path):
@@ -96,5 +124,5 @@ class DependencyResolver:
                 results.append(self.resolve(spec))
             except Exception as error:
                 results.append(ResolvedDependency(spec.id, None, spec.required,
-                    f"https://geode-sdk.org/mods/{spec.id}", None, None, [], [], str(error)))
+                    f"https://geode-sdk.org/mods/{spec.id}", None, None, [], [], str(error), []))
         return results
