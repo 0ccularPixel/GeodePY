@@ -140,3 +140,14 @@ def on_load():
         assert error.code == "GPY1302"
     else:
         raise AssertionError("Expected hook parameter mismatch to be rejected")
+
+
+def test_gameplay_hook_example_compiles():
+    from pathlib import Path
+    example = Path(__file__).parents[1] / "examples" / "gameplay_hook" / "main.py"
+    result = compile_source(example.read_text(encoding="utf-8"))
+    cpp = result["cpp"]
+    assert "void resetLevel() {" in cpp
+    assert "void postUpdate(float dt) {" in cpp
+    assert "PlayLayer::postUpdate(dt);" in cpp
+    assert "fmt::format" in cpp
