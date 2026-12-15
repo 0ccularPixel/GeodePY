@@ -20,8 +20,8 @@ geodepy.geode = "6.1.0"
 geodepy.gd = {"win": "2.2091", "android": "2.2091"}
 
 deps = geodepy.Deps(
-    loaddep=["geode.node_ids", "geode.gmd_api"],
-    optional="someone.cool-api",
+    geodepy.dependency.load("geode.node-ids"),
+    geodepy.dependency.load("jouca.badgesapi", ">=v1.0.0"),
 )
 
 @geodepy.on_load
