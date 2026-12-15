@@ -401,6 +401,9 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
                     result["cpp"] = result["cpp"].replace(
                         '#include "geodepy_node_ids.hpp"',
                         '#include "geodepy_node_ids.hpp"\\n#include <' + include + '>', 1)
+                    for mapping in result["source_map"]:
+                        if mapping["cpp_line"] > 4:
+                            mapping["cpp_line"] += 1
     manifest_path = project / "mod.json"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
