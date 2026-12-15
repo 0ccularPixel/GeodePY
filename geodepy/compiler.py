@@ -504,9 +504,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     py = _cpp_number(element["y"]) + " * gpyParentSize" + str(index) + ".height"
             else:
                 px, py = _cpp_number(element["x"]), _cpp_number(element["y"])
-                if element["parent"] in {"center", "main-menu"}:
-                    px += " + gpyWinSize.width / 2.f"
-                    py += " + gpyWinSize.height / 2.f"
+                # Center and main-menu parents are CCMenu overlays positioned at screen center.
+                # Their child coordinates are therefore already center-relative.
             append_mapped("        auto " + position_var + " = CCPointMake(" + px + ", " + py + ");")
             if element["kind"] == "info_button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
