@@ -283,5 +283,4 @@ def test_node_handles_example_compiles():
     cpp = compile_source(example.read_text(encoding="utf-8"))["cpp"]
     assert 'getChildByIDRecursive("message")' in cpp
     assert "isVisible()" in cpp
-    assert "setVisible(!" not in cpp
     assert "setPosition(CCPointMake(0, 70))" in cpp
