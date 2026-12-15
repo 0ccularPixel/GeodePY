@@ -434,9 +434,10 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         append_mapped("class $modify(GeodePyMenuLayer, MenuLayer) {")
         append_mapped("    bool init() {")
         append_mapped("        if (!MenuLayer::init()) return false;")
+        append_mapped("        auto gpyWinSize = CCDirector::sharedDirector()->getWinSize();")
         append_mapped("        auto gpyMenu = CCMenu::create();")
         append_mapped('        gpyMenu->setID("geodepy-menu");')
-        append_mapped("        gpyMenu->setPosition(CCPointZero);")
+        append_mapped("        gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));")
         append_mapped("        this->addChild(gpyMenu);")
         for index, element in enumerate(ui_elements):
             if element["kind"] == "image_button":
@@ -449,7 +450,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 if element["scale"] != 1:
                     append_mapped("            gpyImageButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
                 append_mapped("            gpyMenu->addChild(gpyImageButton" + str(index) + ");")
-                append_mapped("            gpyImageButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("            gpyImageButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " + gpyWinSize.width / 2.f, " + _cpp_number(element["y"]) + " + gpyWinSize.height / 2.f));")
                 append_mapped("        }")
             elif element["kind"] == "button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
@@ -477,7 +478,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 append_mapped("        auto gpyToggleLabel" + str(index) + " = CCLabelBMFont::create(" + json.dumps(element["text"], ensure_ascii=True) + ', "bigFont.fnt");')
                 append_mapped("        this->addChild(gpyToggleLabel" + str(index) + ");")
                 append_mapped("        gpyToggleLabel" + str(index) + "->setAnchorPoint(CCPointMake(0.f, 0.5f));")
-                append_mapped("        gpyToggleLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"] + 24) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("        gpyToggleLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"] + 24) + " + gpyWinSize.width / 2.f, " + _cpp_number(element["y"]) + " + gpyWinSize.height / 2.f));")
             elif element["kind"] in {"sprite", "image_button"}:
                 append_mapped("        auto gpySprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
                 append_mapped("        if (gpySprite" + str(index) + ") {")
@@ -485,7 +486,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("            gpySprite" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
                     append_mapped("            gpySprite" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
-                append_mapped("            gpySprite" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("            gpySprite" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " + gpyWinSize.width / 2.f, " + _cpp_number(element["y"]) + " + gpyWinSize.height / 2.f));")
                 append_mapped("            this->addChild(gpySprite" + str(index) + ");")
                 append_mapped("        }")
             else:
@@ -496,7 +497,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 if element["scale"] != 1:
                     append_mapped("        gpyLabel" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
                 append_mapped("        this->addChild(gpyLabel" + str(index) + ");")
-                append_mapped("        gpyLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("        gpyLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " + gpyWinSize.width / 2.f, " + _cpp_number(element["y"]) + " + gpyWinSize.height / 2.f));")
         append_mapped("        return true;")
         append_mapped("    }")
         for callback_name, callback in callbacks.items():
