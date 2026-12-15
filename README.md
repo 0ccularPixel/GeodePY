@@ -76,23 +76,24 @@ The catalog includes common IDs from MenuLayer, PauseLayer, EditorUI, PlayLayer,
 The compiler also generates src/geodepy_node_ids.hpp automatically. Native C++ escape blocks can use constants such as geodepy::node_ids::PauseLayer::play_button instead of hard-coded strings.
 
 ~~~python
-geodepy.use("geode.node_ids")
-geodepy.include("Geode/modify/PauseLayer.hpp")
+geodepy.include("Geode/modify/MenuLayer.hpp")
 
 geodepy.cpp("""
-class $modify(MyPauseLayer, PauseLayer) {
-    void customSetup() {
-        PauseLayer::customSetup();
-        auto playButton = this->getChildByID(
-            geodepy::node_ids::PauseLayer::play_button
+class $modify(MyMenuLayer, MenuLayer) {
+    bool init() {
+        if (!MenuLayer::init()) return false;
+        auto menu = this->getChildByID(geodepy::node_ids::MenuLayer::main_menu);
+        auto iconKitButton = menu->getChildByID(
+            geodepy::node_ids::MenuLayer::icon_kit_button
         );
+        return true;
     }
 };
 """)
 
 @geodepy.on_load
 def on_load():
-    geodepy.log("Pause menu node ID hook registered.")
+    geodepy.log("Node ID hook registered.")
 ~~~
 
 You can browse the catalog with geodepy.node_ids.PauseLayer.all(), search it with geodepy.node_ids.find("checkpoint"), or use the CLI commands below.
