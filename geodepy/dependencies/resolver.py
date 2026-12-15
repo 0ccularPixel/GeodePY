@@ -62,7 +62,6 @@ class DependencyResolver:
         previous_version = version_file.read_text(encoding="utf-8").strip() if version_file.exists() else None
         source_dir = root / "source"
         if previous_version != mod.version and source_dir.exists():
-            import shutil
             shutil.rmtree(source_dir)
         version_file.write_text(mod.version or "", encoding="utf-8")
         source_path = None
