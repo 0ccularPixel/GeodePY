@@ -96,3 +96,39 @@ def on_load():
         assert error.code == "GPY1400"
     else:
         raise AssertionError("Expected unknown NodeID to be rejected")
+
+
+def test_node_id_get_function_lowers_to_native_string_literal():
+    from geodepy.compiler import compile_source
+
+    source = '''
+import geodepy
+geodepy.name = "Node ID Get"
+geodepy.id = "test.node-id-get"
+@geodepy.on_load
+def on_load():
+    node = geodepy.node_ids.get("MenuLayer", "main-menu")
+    geodepy.log(node)
+'''
+    cpp = compile_source(source)["cpp"]
+    assert 'gpy_node = "main-menu";' in cpp
+
+
+def test_node_id_get_rejects_unknown_values():
+    from geodepy.compiler import compile_source
+    from geodepy.diagnostics import GeodePyError
+
+    source = '''
+import geodepy
+geodepy.name = "Unknown Node ID"
+geodepy.id = "test.unknown-node-id"
+@geodepy.on_load
+def on_load():
+    node = geodepy.node_ids.get("MenuLayer", "not-real")
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert error.code == "GPY1400"
+    else:
+        raise AssertionError("Expected unknown NodeID get() value to be rejected")
