@@ -58,10 +58,17 @@ class DependencyResolver:
         root.mkdir(parents=True, exist_ok=True)
         (root / "index-metadata.json").write_text(
             json.dumps(mod.raw or {}, indent=2), encoding="utf-8")
+        version_file = root / "resolved-version.txt"
+        previous_version = version_file.read_text(encoding="utf-8").strip() if version_file.exists() else None
+        source_dir = root / "source"
+        if previous_version != mod.version and source_dir.exists():
+            import shutil
+            shutil.rmtree(source_dir)
+        version_file.write_text(mod.version or "", encoding="utf-8")
         source_path = None
         warning = None
         if source_url:
-            source_path, warning = self._checkout_source(source_url, root / "source")
+            source_path, warning = self._checkout_source(source_url, source_dir, mod.version)
         else:
             warning = "The Geode listing does not advertise a public source repository."
         headers = list(mod.api_headers)
@@ -107,21 +114,29 @@ class DependencyResolver:
             str(source_path) if source_path else None, headers, discovered, warning, symbols)
 
     @staticmethod
-    def _checkout_source(url: str, destination: Path):
+    def _checkout_source(url: str, destination: Path, version: str | None = None):
         if destination.is_dir() and any(destination.iterdir()):
             return destination, None
         if destination.exists():
             import shutil
             shutil.rmtree(destination)
         destination.parent.mkdir(parents=True, exist_ok=True)
+        refs = [version, "v" + version.lstrip("v")] if version else []
+        refs = list(dict.fromkeys(ref for ref in refs if ref))
+        attempts = [(["--branch", ref], ref) for ref in refs] + [([], None)]
         try:
-            result = subprocess.run(["git", "clone", "--depth", "1", "--filter=blob:none",
-                url, str(destination)], text=True, capture_output=True, timeout=180, check=False)
+            for branch_args, _ in attempts:
+                result = subprocess.run(["git", "clone", "--depth", "1", "--filter=blob:none",
+                    *branch_args, url, str(destination)], text=True, capture_output=True,
+                    timeout=180, check=False)
+                if result.returncode == 0:
+                    return destination, None
+                if destination.exists():
+                    import shutil
+                    shutil.rmtree(destination)
         except (OSError, subprocess.TimeoutExpired) as error:
             return None, f"Could not retrieve source repository: {error}"
-        if result.returncode:
-            return None, "Source checkout failed: " + (result.stderr.strip()[-600:] or "git clone failed")
-        return destination, None
+        return None, "Source checkout failed: " + (result.stderr.strip()[-600:] or "git clone failed")
 
     def resolve_all(self, specs: list[DependencySpec]) -> list[ResolvedDependency]:
         results = []
