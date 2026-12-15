@@ -8,6 +8,7 @@ from geodepy.builtins.node_ids_catalog import (
     NODE_ID_CATALOG,
     NODE_ID_GAME_VERSION,
     NODE_ID_REPOSITORY,
+    NODE_ID_SOURCES,
     NODE_IDS_VERSION,
     NodeIDCatalog,
     NodeIDLayer,
@@ -31,7 +32,7 @@ def __dir__():
     return sorted(set(globals()) | set(node_ids.layers()))
 
 __all__ = [
-    "NODE_ID_CATALOG", "NODE_ID_GAME_VERSION", "NODE_ID_REPOSITORY",
+    "NODE_ID_CATALOG", "NODE_ID_GAME_VERSION", "NODE_ID_REPOSITORY", "NODE_ID_SOURCES",
     "NODE_IDS_VERSION", "NodeIDCatalog", "NodeIDLayer", "find", "get",
     "layers", "node_ids", "render_cpp_header",
 ]
