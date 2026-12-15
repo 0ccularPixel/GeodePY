@@ -7,6 +7,7 @@ COMMON_DEPENDENCIES = {
         "description": "Standard node IDs for Geode layers.",
         "repository": "https://github.com/geode-sdk/NodeIDs",
         "documentation": "https://docs.geode-sdk.org/tutorials/nodetree",
+        "header": "Geode/modify/EditorUI.hpp",
         "kind": "integration",
     },
     "geode.node-ids": {
@@ -19,7 +20,6 @@ COMMON_DEPENDENCIES = {
     "geode.gmd_api": {
         "id": "hjfod.gmd-api", "name": "GMD API", "version": ">=v1.0.0",
         "description": "API for working with Geometry Dash .GMD files.",
-        "repository": "https://github.com/HJfod/gmd-api",
         "header": "hjfod.gmd-api/include/GMD.hpp",
         "documentation": "https://docs.geode-sdk.org/mods/dependencies/",
         "kind": "api",
