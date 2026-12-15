@@ -14,6 +14,7 @@ from geodepy.diagnostics import GeodePyError
 from geodepy.index import GeodeIndexError, IndexClient
 from geodepy.project import init_project
 from geodepy.sdk import SDKScanner, ClangASTScanner
+from geodepy.node_ids import node_ids
 
 
 def _doctor() -> int:
@@ -92,6 +93,9 @@ def main(argv: list[str] | None = None) -> int:
     header_parser.add_argument("--arg", action="append", default=[], help="Extra Clang argument; repeat as needed.")
     commands.add_parser("apis", help="List GeodePy's built-in API catalog.")
     commands.add_parser("deps", help="List built-in Geode mod dependencies.")
+    node_parser = commands.add_parser("node-ids", help="List or search built-in Geometry Dash node IDs.")
+    node_parser.add_argument("layer", nargs="?")
+    node_parser.add_argument("--search", default=None, help="Search node IDs and layer names.")
     index_parser = commands.add_parser("index-mod", help="Look up a mod by its exact Geode Index ID.")
     index_parser.add_argument("mod_id")
     args = parser.parse_args(argv)
@@ -118,6 +122,26 @@ def main(argv: list[str] | None = None) -> int:
             if alias == info["id"]:
                 continue
             print(f"{alias:24} -> {info['id']} ({info['version']})")
+        return 0
+    if args.command == "node-ids":
+        if args.search:
+            matches = node_ids.find(args.search)
+            for layer_name, node_id in matches:
+                print(f"{layer_name:24} {node_id}")
+            print(f"{len(matches)} matching IDs.")
+        elif args.layer:
+            try:
+                layer = node_ids[args.layer]
+            except AttributeError as error:
+                print(f"Unknown node-ID layer: {error}", file=sys.stderr)
+                return 1
+            for node_id in layer.all():
+                print(node_id)
+            print(f"{len(layer.all())} IDs in {layer.name}.")
+        else:
+            for layer_name in node_ids.layers():
+                print(f"{layer_name:24} {len(node_ids[layer_name].all())} IDs")
+            print(f"{len(node_ids.layers())} layers in the built-in catalog.")
         return 0
     if args.command == "index-mod":
         try:
