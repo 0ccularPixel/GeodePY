@@ -161,3 +161,13 @@ enabled = True
 geodepy.cpp(f'if ({enabled}) {{ log::info("Count: {{}}", {count}); }}')
 """)
     assert "if (gpy_enabled) { log::info(\"Count: {}\", gpy_count); }" in cpp
+
+
+def test_is_toggled_reports_new_state_inside_click_callback():
+    cpp = _compile('''
+if geodepy.is_toggled("enabled-toggle"):
+    geodepy.log("Feature enabled")
+else:
+    geodepy.log("Feature disabled")
+''')
+    assert '!static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive("enabled-toggle"))->isToggled()' in cpp
