@@ -36,3 +36,11 @@ def test_index_client_requests_official_mod_id_route(tmp_path, monkeypatch):
     assert mod.id == "geode.node-ids"
     assert requested["url"] == "https://api.geode-sdk.org/v1/mods/geode.node-ids"
     assert requested["timeout"] == 3
+
+
+def test_index_mod_reads_geode_mod_json_api_include_patterns():
+    mod = IndexMod.from_payload({
+        "id": "geode.texture-loader",
+        "api": {"include": ["include/*.hpp"]},
+    })
+    assert mod.api_headers == ("include/*.hpp",)
