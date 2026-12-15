@@ -123,8 +123,14 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and self._is_node_id_get(node):
             return "std::string"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "node":
+            if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                self.fail("geodepy.node expects one literal node ID.", node)
+            return "this->getChildByIDRecursive(" + _cpp_string(node.args[0].value) + ")"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "node":
+            return "CCNode*"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
             return self.infer_type(node.args[1])
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -412,8 +418,51 @@ class FunctionTranspiler:
         self.fail(f"Expression {type(node).__name__} is not supported by the native compiler.", node)
 
     def _call(self, call: ast.Call, indent: str, node: ast.AST) -> list[str]:
+        if (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)
+                and call.func.value.id in self.locals
+                and self.locals.get(call.func.value.id + "__type") == "CCNode*"):
+            variable = self.locals[call.func.value.id]
+            method = call.func.attr
+            args = [self.expression(value) for value in call.args]
+            if call.keywords:
+                self.fail("Node handle methods do not accept keyword arguments.", node)
+            expected = {"set_position": 2, "set_scale_xy": 2, "set_anchor": 2,
+                        "set_content_size": 2, "set_color": 3}.get(method, 1)
+            if method == "remove":
+                expected = 0
+            if len(args) != expected:
+                self.fail(f"node.{method}() expects {expected} argument(s).", node)
+            if method == "set_position":
+                code = f"{variable}->setPosition(CCPointMake({args[0]}, {args[1]}));"
+            elif method == "set_scale":
+                code = f"{variable}->setScale({args[0]});"
+            elif method == "set_scale_xy":
+                code = f"{variable}->setScaleX({args[0]}); {variable}->setScaleY({args[1]});"
+            elif method == "set_rotation":
+                code = f"{variable}->setRotation({args[0]});"
+            elif method == "set_visible":
+                code = f"{variable}->setVisible({args[0]});"
+            elif method == "set_anchor":
+                code = f"{variable}->setAnchorPoint(CCPointMake({args[0]}, {args[1]}));"
+            elif method == "set_content_size":
+                code = f"{variable}->setContentSize(CCSizeMake({args[0]}, {args[1]}));"
+            elif method == "set_z_order":
+                code = f"{variable}->setZOrder({args[0]});"
+            elif method == "set_opacity":
+                code = f"static_cast<CCNodeRGBA*>({variable})->setOpacity(static_cast<GLubyte>({args[0]}));"
+            elif method == "set_color":
+                code = f"static_cast<CCNodeRGBA*>({variable})->setColor(ccColor3B{{{args[0]}, {args[1]}, {args[2]}}});"
+            elif method == "set_enabled":
+                code = f"static_cast<CCMenuItem*>({variable})->setEnabled({args[0]});"
+            elif method == "set_text":
+                code = f"static_cast<CCLabelBMFont*>({variable})->setString({args[0]}.c_str());"
+            elif method == "remove":
+                code = f"{variable}->removeFromParentAndCleanup(true);"
+            else:
+                self.fail(f"node.{method}() is not a supported Cocos2d operation.", node)
+            return [indent + f"if ({variable}) {{ {code} }}"]
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
-            self.fail("Only supported geodepy logging, alert and C++ calls are allowed in callbacks.", node, code="GPY1004")
+            self.fail("Only supported GeodePy API calls and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
         if name == "play_sound":
             if len(call.args) != 1 or call.keywords:
