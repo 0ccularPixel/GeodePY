@@ -24,7 +24,12 @@ class IndexMod:
     def from_payload(cls, payload: dict) -> "IndexMod":
         if not isinstance(payload, dict):
             raise GeodeIndexError("Geode Index returned an unexpected response.")
-        info = payload.get("mod", payload.get("data", payload))
+        info = payload
+        for _ in range(3):
+            if isinstance(info, dict) and "id" not in info and ("mod" in info or "data" in info):
+                info = info.get("mod", info.get("data"))
+            else:
+                break
         if isinstance(info, list) and info:
             info = info[0]
         if not isinstance(info, dict) or not info.get("id"):
