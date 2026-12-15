@@ -45,6 +45,9 @@ def test_python_node_id_attribute_lowers_to_native_string_literal():
 import geodepy
 geodepy.name = "Node ID Test"
 geodepy.id = "test.node-id"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Use", on_click=pressed)
 @geodepy.on_click
 def pressed():
     main_menu_id = geodepy.node_ids.MenuLayer.main_menu
