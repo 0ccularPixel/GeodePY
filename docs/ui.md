@@ -102,3 +102,5 @@ def move_status():
 Currently supported methods are set_position, set_scale, set_scale_xy, set_rotation, set_visible, set_anchor, set_content_size, set_z_order, set_opacity, set_color, set_enabled, set_text and remove. Calls are lowered to Cocos2d methods with a null check around the handle.
 
 Node handles are scoped to the currently hooked layer. They cannot be used in the global on_load callback, because that callback has no layer instance. Type-specific methods such as set_text and set_opacity require a compatible runtime node type; choose the handle target accordingly.
+
+Node handles also expose read-only getters: is_visible(), is_toggled(), position_x(), position_y(), scale() and rotation(). These are expressions and can be assigned to local variables or used in if conditions. is_toggled() is intended for CCMenuItemToggler nodes.
