@@ -29,7 +29,7 @@ The C++ escape hatch is intentional. It allows hook classes and SDK/dependency c
 
 The built-in SDK catalog describes commonly used Geode and Cocos2d concepts. It is metadata for discovery and authoring, not a guarantee that every listed API has a Python binding today.
 
-NodeIDs is an external Geode mod. GeodePy resolves the alias geode.node_ids to geode.node-ids, adds the dependency, and includes the documented SDK header needed for the NodeIDs setup call.
+NodeIDs is an external Geode mod. GeodePy resolves the alias geode.node_ids to geode.node-ids, adds the dependency, and includes Geode/utils/NodeIDs.hpp. A curated, versioned Python catalog exposes commonly used layer IDs through geodepy.node_ids.PauseLayer.play_button and lookup/search helpers.
 
 GMD API (hjfod.gmd-api) is included as another documented dependency example. The Geode documentation demonstrates its dependency ID and public header. More Index mods should only be added when their IDs, versions, and public headers are verified.
 
