@@ -313,10 +313,15 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     if len(menu_handlers) > 1:
         raise GeodePyError("Only one @geodepy.on_menu handler is currently supported.", filename=filename, code="GPY1100")
     ui_elements = _ui_declarations(menu_handlers[0], filename) if menu_handlers else []
-    for handler in [*load_handlers, *menu_handlers, *callbacks.values(),
-                    *(function for function, _ in hook_handlers)]:
+    for handler in [*load_handlers, *menu_handlers, *callbacks.values()]:
         if handler.args.args or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg:
             raise GeodePyError("Native lifecycle and click handlers cannot declare Python parameters.", filename=filename, line=handler.lineno, code="GPY1109")
+    for function, spec in hook_handlers:
+        if (len(function.args.args) != len(spec["parameters"]) or function.args.posonlyargs
+                or function.args.vararg or function.args.kwonlyargs or function.args.kwarg
+                or function.args.defaults or function.args.kw_defaults):
+            raise GeodePyError("Hook function parameters must match the parameters=[...] types in @geodepy.hook.",
+                               filename=filename, line=function.lineno, code="GPY1302")
     declared_ui = {}
     for element in ui_elements:
         if element["id"]:
@@ -442,10 +447,16 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         append_mapped(f"class $modify(GeodePy{class_name}Hooks, {class_name}) {{")
         for function, spec in class_hooks:
             method_name = spec["method_name"]
-            append_mapped(f"    void {method_name}() {{", function.lineno)
+            parameters = tuple((argument.arg, cpp_type)
+                               for argument, cpp_type in zip(function.args.args, spec["parameters"]))
+            signature_args = ", ".join(cpp_type + " " + argument.arg
+                                       for argument, cpp_type in zip(function.args.args, spec["parameters"]))
+            append_mapped(f"    {spec['returns']} {method_name}({signature_args}) {{", function.lineno)
             if spec["call_original"]:
-                append_mapped(f"        {class_name}::{method_name}();")
-            for line in compile_function_body(function, filename, base_indent=2):
+                original_args = ", ".join(argument.arg for argument in function.args.args)
+                append_mapped(f"        {class_name}::{method_name}({original_args});")
+            for line in compile_function_body(function, filename, base_indent=2,
+                                              parameters=parameters, return_type=spec["returns"]):
                 append_mapped(line, function.lineno)
             append_mapped("    }")
         append_mapped("};")
