@@ -197,7 +197,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
             raise GeodePyError("An @geodepy.on_menu function may contain only button() and label() declarations.", filename=filename, line=statement.lineno, code="GPY1101")
         call = statement.value
-        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label"}:
+        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite"}:
             raise GeodePyError("Menu declarations must use geodepy.button() or geodepy.label().", filename=filename, line=statement.lineno, code="GPY1101")
         if len(call.args) != 1:
             raise GeodePyError("UI elements require exactly one text argument.", filename=filename, line=statement.lineno, code="GPY1102")
@@ -205,9 +205,14 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
             raise GeodePyError("Unpacked UI keyword arguments are not supported.", filename=filename, line=statement.lineno, code="GPY1102")
         text_value = _literal(call.args[0], filename, statement.lineno)
         if not isinstance(text_value, str):
-            raise GeodePyError("UI text must be a literal string.", filename=filename, line=statement.lineno, code="GPY1102")
+            raise GeodePyError("UI text or sprite path must be a literal string.", filename=filename, line=statement.lineno, code="GPY1102")
+        if call.func.attr == "sprite" and (text_value.startswith("/") or "\\" in text_value or any(part == ".." for part in text_value.split("/")) or Path(text_value).suffix.lower() not in {".png", ".jpg", ".jpeg"}):
+            raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
-        unknown = set(kwargs) - {"on_click", "position", "id", "scale"}
+        allowed = {"position", "id", "scale"}
+        if call.func.attr == "button":
+            allowed.add("on_click")
+        unknown = set(kwargs) - allowed
         if unknown:
             raise GeodePyError("Unknown UI argument: " + ", ".join(sorted(unknown)), filename=filename, line=statement.lineno, code="GPY1102")
         position = _literal(kwargs.get("position", ast.Tuple(elts=[ast.Constant(0), ast.Constant(0)], ctx=ast.Load())), filename, statement.lineno)
@@ -292,6 +297,16 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("        gpyButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
                 append_mapped("        gpyMenu->addChild(gpyButton" + str(index) + ");")
                 append_mapped("        gpyButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+            elif element["kind"] == "sprite":
+                append_mapped("        auto gpySprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
+                append_mapped("        if (gpySprite" + str(index) + ") {")
+                if element["id"]:
+                    append_mapped("            gpySprite" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
+                if element["scale"] != 1:
+                    append_mapped("            gpySprite" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
+                append_mapped("            gpySprite" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("            this->addChild(gpySprite" + str(index) + ");")
+                append_mapped("        }")
             else:
                 append_mapped("        auto gpyLabel" + str(index) + " = CCLabelBMFont::create(" +
                     json.dumps(element["text"], ensure_ascii=True) + ', "bigFont.fnt");', element["line"])
