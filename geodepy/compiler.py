@@ -474,13 +474,18 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             append_mapped('        gpyMenu->setID("geodepy-menu");')
             append_mapped("        gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));")
             append_mapped("        this->addChild(gpyMenu);")
+        if any(element["parent"] == "main-menu" for element in ui_elements):
+            append_mapped("        auto gpyMainMenu = CCMenu::create();")
+            append_mapped('        gpyMainMenu->setID("geodepy-main-menu");')
+            append_mapped("        gpyMainMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));")
+            append_mapped("        this->addChild(gpyMainMenu);")
         for index, element in enumerate(ui_elements):
             parent_var = "gpyParent" + str(index)
             position_var = "gpyPosition" + str(index)
             if element["parent"] == "center":
                 append_mapped("        auto " + parent_var + " = static_cast<CCNode*>(gpyMenu);", element["line"])
             elif element["parent"] == "main-menu":
-                append_mapped("        auto " + parent_var + " = static_cast<CCNode*>(this);", element["line"])
+                append_mapped("        auto " + parent_var + " = static_cast<CCNode*>(gpyMainMenu);", element["line"])
             elif element["parent"] == "bottom-menu":
                 append_mapped('        auto ' + parent_var + ' = static_cast<CCNode*>(this->getChildByID("bottom-menu"));', element["line"])
             else:
@@ -491,15 +496,15 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     px = _cpp_number(element["x"]) + " * gpyWinSize.width - gpyWinSize.width / 2.f"
                     py = _cpp_number(element["y"]) + " * gpyWinSize.height - gpyWinSize.height / 2.f"
                 elif element["parent"] == "main-menu":
-                    px = _cpp_number(element["x"]) + " * gpyWinSize.width"
-                    py = _cpp_number(element["y"]) + " * gpyWinSize.height"
+                    px = _cpp_number(element["x"]) + " * gpyWinSize.width - gpyWinSize.width / 2.f"
+                    py = _cpp_number(element["y"]) + " * gpyWinSize.height - gpyWinSize.height / 2.f"
                 else:
                     append_mapped("        auto gpyParentSize" + str(index) + " = " + parent_var + "->getContentSize();")
                     px = _cpp_number(element["x"]) + " * gpyParentSize" + str(index) + ".width"
                     py = _cpp_number(element["y"]) + " * gpyParentSize" + str(index) + ".height"
             else:
                 px, py = _cpp_number(element["x"]), _cpp_number(element["y"])
-                if element["parent"] == "center":
+                if element["parent"] in {"center", "main-menu"}:
                     px += " + gpyWinSize.width / 2.f"
                     py += " + gpyWinSize.height / 2.f"
             append_mapped("        auto " + position_var + " = CCPointMake(" + px + ", " + py + ");")
