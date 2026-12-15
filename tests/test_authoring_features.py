@@ -108,3 +108,11 @@ def on_load():
     for item in mapping:
         lines = generated.splitlines()
         assert lines[item["cpp_line"] - 1].strip()
+
+
+def test_documented_menu_button_example_compiles():
+    from pathlib import Path
+    example = Path(__file__).parents[1] / "examples" / "menu_buttons" / "main.py"
+    result = compile_source(example.read_text(encoding="utf-8"))
+    assert len(result["ui"]) == 2
+    assert "FLAlertLayer::create" in result["cpp"]
