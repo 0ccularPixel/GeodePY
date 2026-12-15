@@ -19,4 +19,4 @@ nav:
   - Compiler Internals: compiler.md
   - CLI Reference: cli.md
   - Limitations and Roadmap: limitations.md
-  - Architecture: architecture.md
+  - Architecture: architecture.md\n  - Library API: library-api.md
