@@ -19,7 +19,30 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
     "geode.EventListener": {"kind": "class", "cpp": "geode::EventListener", "description": "Geode event listener base type.", "source": "https://docs.geode-sdk.org/"},
     "geode.hooks": {"kind": "concept", "cpp": "Geode $modify / $override", "description": "Compile-time hook and modification system; requires SDK-aware native lowering.", "source": "https://docs.geode-sdk.org/"},
     "geode.events": {"kind": "concept", "cpp": "geode::EventListener", "description": "Event listeners and event propagation.", "source": "https://docs.geode-sdk.org/"},
-    "cocos2d.CCNode": {"kind": "class", "cpp": "cocos2d::CCNode", "description": "Base scene-graph node.", "source": "https://docs.geode-sdk.org/"},
+    "cocos2d.CCNode": {
+        "kind": "class", "cpp": "cocos2d::CCNode",
+        "description": "Base scene-graph node with stable string-ID lookup.",
+        "members": {
+            "getID": {"kind": "method", "signature": "getID() -> std::string"},
+            "setID": {"kind": "method", "signature": "setID(std::string)"},
+            "getChildByID": {"kind": "method", "signature": "getChildByID(id) -> CCNode*"},
+        },
+        "source": "https://docs.geode-sdk.org/tutorials/nodetree/",
+    },
+    "geode.node_ids": {
+        "kind": "namespace", "cpp": "geode::node_ids",
+        "description": "Helpers for assigning stable IDs to nodes in Geode-registered layers.",
+        "members": {
+            "setIDSafe": {"kind": "function", "signature": "setIDSafe(node, index, id)"},
+            "setIDs": {"kind": "function", "signature": "setIDs(node, startIndex, ids...)"},
+        },
+        "source": "https://github.com/geode-sdk/geode/blob/main/loader/include/Geode/utils/NodeIDs.hpp",
+    },
+    "geodepy.node_ids": {
+        "kind": "catalog", "cpp": "geodepy::node_ids",
+        "description": "Versioned Python and generated C++ constants for common Geometry Dash layer IDs.",
+        "source": "https://github.com/geode-sdk/NodeIDs",
+    },
     "cocos2d.CCLayer": {"kind": "class", "cpp": "cocos2d::CCLayer", "description": "Base layer node.", "source": "https://docs.geode-sdk.org/"},
     "cocos2d.CCSprite": {"kind": "class", "cpp": "cocos2d::CCSprite", "description": "2D sprite node.", "source": "https://docs.geode-sdk.org/"},
     "cocos2d.CCLabelBMFont": {"kind": "class", "cpp": "cocos2d::CCLabelBMFont", "description": "Bitmap-font label node.", "source": "https://docs.geode-sdk.org/"},
