@@ -81,7 +81,11 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         if isinstance(statement, ast.Pass):
             continue
         if not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)
-                and isinstance(statement.value.func, ast.Name) and statement.value.func.id == "log"
+                and ((isinstance(statement.value.func, ast.Name) and statement.value.func.id == "log")
+                     or (isinstance(statement.value.func, ast.Attribute)
+                         and statement.value.func.attr == "log"
+                         and isinstance(statement.value.func.value, ast.Name)
+                         and statement.value.func.value.id == "geodepy"))
                 and len(statement.value.args) == 1 and not statement.value.keywords):
             raise GeodePyError("Unsupported statement in load handler; currently use log('text') or pass.",
                                filename=filename, line=statement.lineno, code="GPY1004")
