@@ -81,36 +81,20 @@ class FunctionTranspiler:
         if isinstance(node, ast.JoinedStr):
             return "std::string"
         if isinstance(node, ast.IfExp):
-            return "(" + self.expression(node.test) + " ? " + self.expression(node.body) + " : " + self.expression(node.orelse) + ")"
+            left, right = self.infer_type(node.body), self.infer_type(node.orelse)
+            return "std::string" if "std::string" in {left, right} else ("double" if "double" in {left, right} else left)
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
-            if node.keywords:
-                self.fail("Keyword arguments are not supported for native built-in functions.", node)
-            args = [self.expression(arg) for arg in node.args]
-            if name == "abs" and len(args) == 1:
-                return "std::abs(" + args[0] + ")"
-            if name in {"min", "max"} and len(args) == 2:
-                return "std::" + name + "(" + ", ".join(args) + ")"
-            if name == "round" and len(args) == 1:
-                return "std::round(" + args[0] + ")"
-            if name == "pow" and len(args) == 2:
-                return "std::pow(" + ", ".join(args) + ")"
-            if name == "int" and len(args) == 1:
-                return "static_cast<long long>(" + args[0] + ")"
-            if name == "float" and len(args) == 1:
-                return "static_cast<double>(" + args[0] + ")"
-            if name == "bool" and len(args) == 1:
-                return "static_cast<bool>(" + args[0] + ")"
-            if name == "str" and len(args) == 1:
-                if self.infer_type(node.args[0]) == "std::string":
-                    return args[0]
-                return "std::to_string(" + args[0] + ")"
-            if name == "len" and len(args) == 1 and self.infer_type(node.args[0]) == "std::string":
-                value = args[0]
-                if isinstance(node.args[0], ast.Constant):
-                    value = "std::string(" + value + ")"
-                return "static_cast<long long>(" + value + ".size())"
-            self.fail(f"Unsupported native built-in function: {name}().", node)
+            if name in {"abs", "min", "max"} and node.args:
+                return self.infer_type(node.args[0])
+            if name in {"int", "len"}:
+                return "long long"
+            if name in {"float", "round", "pow"}:
+                return "double"
+            if name == "str":
+                return "std::string"
+            if name == "bool":
+                return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -252,6 +236,37 @@ class FunctionTranspiler:
         if isinstance(node, ast.BoolOp):
             op = " && " if isinstance(node.op, ast.And) else " || "
             return "(" + op.join(self.expression(value) for value in node.values) + ")"
+        if isinstance(node, ast.IfExp):
+            return "(" + self.expression(node.test) + " ? " + self.expression(node.body) + " : " + self.expression(node.orelse) + ")"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            name = node.func.id
+            if node.keywords:
+                self.fail("Keyword arguments are not supported for native built-in functions.", node)
+            args = [self.expression(arg) for arg in node.args]
+            if name == "abs" and len(args) == 1:
+                return "std::abs(" + args[0] + ")"
+            if name in {"min", "max"} and len(args) == 2:
+                return "std::" + name + "(" + ", ".join(args) + ")"
+            if name == "round" and len(args) == 1:
+                return "std::round(" + args[0] + ")"
+            if name == "pow" and len(args) == 2:
+                return "std::pow(" + ", ".join(args) + ")"
+            if name == "int" and len(args) == 1:
+                return "static_cast<long long>(" + args[0] + ")"
+            if name == "float" and len(args) == 1:
+                return "static_cast<double>(" + args[0] + ")"
+            if name == "bool" and len(args) == 1:
+                return "static_cast<bool>(" + args[0] + ")"
+            if name == "str" and len(args) == 1:
+                if self.infer_type(node.args[0]) == "std::string":
+                    return args[0]
+                return "std::to_string(" + args[0] + ")"
+            if name == "len" and len(args) == 1 and self.infer_type(node.args[0]) == "std::string":
+                value = args[0]
+                if isinstance(node.args[0], ast.Constant):
+                    value = "std::string(" + value + ")"
+                return "static_cast<long long>(" + value + ".size())"
+            self.fail(f"Unsupported native built-in function: {name}().", node)
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                 self.fail("geodepy.is_toggled expects one literal toggle ID.", node)
