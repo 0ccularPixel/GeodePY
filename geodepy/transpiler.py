@@ -37,6 +37,7 @@ class FunctionTranspiler:
 
     def __post_init__(self):
         self.locals: dict[str, str] = {}
+        self.node_handles: set[str] = set()
         self.declarations: list[tuple[str, str]] = []
         type_map = {
             "bool": "bool", "int": "long long", "float": "double",
@@ -147,12 +148,19 @@ class FunctionTranspiler:
             return self.locals[node.id + "__type"]
         return "long long"
 
+    def _is_node_handle_expression(self, node: ast.expr) -> bool:
+        return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "geodepy" and node.func.attr == "node")
+
     def _collect(self, statements: list[ast.stmt]):
         for statement in statements:
             if isinstance(statement, ast.Assign):
                 if len(statement.targets) != 1 or not isinstance(statement.targets[0], ast.Name):
                     self.fail("Only simple local-variable assignments are supported.", statement)
                 name = statement.targets[0].id
+                if self._is_node_handle_expression(statement.value):
+                    self.node_handles.add(name)
                 if not name.isidentifier() or keyword.iskeyword(name) or name in _CPP_RESERVED:
                     self.fail(f"Local name {name!r} cannot be represented safely in C++.", statement)
                 if name not in self.locals:
@@ -164,6 +172,8 @@ class FunctionTranspiler:
                 if not isinstance(statement.target, ast.Name) or statement.value is None:
                     self.fail("Annotated assignments must initialize a simple local variable.", statement)
                 name = statement.target.id
+                if self._is_node_handle_expression(statement.value):
+                    self.node_handles.add(name)
                 if not name.isidentifier() or keyword.iskeyword(name) or name in _CPP_RESERVED:
                     self.fail(f"Local name {name!r} cannot be represented safely in C++.", statement)
                 if name not in self.locals:
@@ -421,8 +431,7 @@ class FunctionTranspiler:
 
     def _call(self, call: ast.Call, indent: str, node: ast.AST) -> list[str]:
         if (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)
-                and call.func.value.id in self.locals
-                and self.locals.get(call.func.value.id + "__type") == "CCNode*"):
+                and call.func.value.id in self.node_handles):
             variable = self.locals[call.func.value.id]
             method = call.func.attr
             args = [self.expression(value) for value in call.args]
