@@ -36,3 +36,25 @@ def test_resolver_reports_missing_source_without_failing_dependency(tmp_path):
     assert result.api_headers == ["include/API.hpp"]
     assert result.source_path is None
     assert "does not advertise" in result.warning
+
+
+def test_resolver_falls_back_to_source_mod_json_api_headers(tmp_path, monkeypatch):
+    import json
+    source = tmp_path / "repo"
+    (source / "include").mkdir(parents=True)
+    (source / "include" / "Public.h").write_text("#pragma once\n", encoding="utf-8")
+    (source / "mod.json").write_text(json.dumps({
+        "id": "author.header-api",
+        "api": {"headers": ["include/*.h"]},
+    }), encoding="utf-8")
+    mod = IndexMod.from_payload({
+        "id": "author.header-api",
+        "links": {"source": "https://github.com/author/header-api"},
+    })
+    resolver = DependencyResolver(tmp_path / "cache",
+        index=SimpleNamespace(get_mod=lambda mod_id: mod))
+    monkeypatch.setattr(resolver, "_checkout_source",
+        lambda url, destination, version=None: (source, None))
+    result = resolver.resolve(DependencySpec("author.header-api"))
+    assert result.api_headers == ["include/*.h"]
+    assert result.discovered_headers == ["include/Public.h"]
