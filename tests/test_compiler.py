@@ -29,6 +29,7 @@ def test_compile_source_reads_package_metadata_and_dependencies():
     assert result["metadata"]["early-load"] is True
     assert result["metadata"]["incompatibilities"] == {"old.broken-mod": ">=v1.0.0"}
     assert "Geode/utils/NodeIDs.hpp" in result["includes"]
+    assert '#include "geodepy_node_ids.hpp"' in result["cpp"]
     assert result["dependencies"] == [
         {"id": "geode.node-ids", "version": ">=v1.25.1", "required": True},
         {"id": "someone.cool-api", "version": "any", "required": False},
@@ -66,6 +67,9 @@ def test_compile_project_updates_manifest_and_generates_cpp(tmp_path):
     output = compile_project(tmp_path)
     manifest = json.loads((tmp_path / "mod.json").read_text(encoding="utf-8"))
     assert output.is_file()
+    generated_ids = tmp_path / "src" / "geodepy_node_ids.hpp"
+    assert generated_ids.is_file()
+    assert 'inline constexpr char play_button[] = "play-button";' in generated_ids.read_text(encoding="utf-8")
     assert manifest["id"] == "username.mod_name"
     assert manifest["description"] == "Example Desc"
     assert manifest["early-load"] is True
