@@ -88,13 +88,16 @@ def set_toggled(id: str, toggled: bool) -> None:
     raise RuntimeError("GeodePy UI state writes are compiled into native C++.")
 
 
-def hook(class_name: str, method_name: str, *, call_original: bool = True):
-    """Declare a no-argument void C++ method hook on a Geode game class."""
+def hook(class_name: str, method_name: str, *, call_original: bool = True,
+         parameters: list[str] | None = None, returns: str = "void"):
+    """Declare a native C++ method hook with an explicitly supplied signature."""
     def decorate(function: F) -> F:
         setattr(function, "__geodepy_hook__", {
             "class_name": class_name,
             "method_name": method_name,
             "call_original": call_original,
+            "parameters": parameters or [],
+            "returns": returns,
         })
         return function
     return decorate
