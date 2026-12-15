@@ -27,10 +27,9 @@ deps = geodepy.Deps(
 @geodepy.on_load
 def on_load():
     geodepy.log("Hello from my native Geode mod!")
-    geodepy.cpp('log::info("Native C++ escape block");')
 ~~~
 
-Module-level metadata fields map to mod.json. Dictionary and list literals are supported for structured metadata, including GD platform versions, tags, settings, resources, and API metadata.
+Module-level metadata fields map to mod.json. Dictionary and list literals are supported for structured metadata, including GD platform versions, tags, settings, resources, incompatibilities, and API metadata.
 
 ## Dependencies and API imports
 
@@ -51,9 +50,51 @@ For other Index API mods, specify their public headers:
 geodepy.use("author.some-api", headers=["include/API.hpp"])
 ~~~
 
-The IndexClient exposes the public headers a mod advertises through its API metadata. Use geodepy.include("path/to/header.hpp") to add a custom native header without activating a dependency.
+The IndexClient exposes the public headers a mod advertises through its API metadata. Copy the header strings into literal source declarations. Use geodepy.include("path/to/header.hpp") to add a custom native header without activating a dependency.
 
 GeodePy writes dependencies into Geode's mod.json dependency map. Geode CLI resolves and downloads dependencies and provides their headers/libraries to the native build. Importing Python's geodepy package does not download external mods.
+
+## Built-in node IDs
+
+The built-in node ID catalog is available through Python:
+
+~~~python
+import geodepy
+
+geodepy.node_ids.PauseLayer.play_button
+# "play-button"
+
+geodepy.node_ids.EditorUI.move_up_button
+# "move-up-button"
+
+geodepy.node_ids.find("checkpoint")
+~~~
+
+The catalog includes common IDs from MenuLayer, PauseLayer, EditorUI, PlayLayer, LevelInfoLayer, LevelSelectLayer, ProfilePage, LevelBrowserLayer, and many other layers. It is based on NodeIDs v1.25.1 for Geometry Dash 2.2091 and Geode 6.1.0.
+
+The compiler also generates src/geodepy_node_ids.hpp automatically. Native C++ escape blocks can use constants such as geodepy::node_ids::PauseLayer::play_button instead of hard-coded strings.
+
+~~~python
+geodepy.use("geode.node_ids")
+geodepy.include("Geode/modify/PauseLayer.hpp")
+
+geodepy.cpp("""
+class $modify(MyPauseLayer, PauseLayer) {
+    void customSetup() {
+        PauseLayer::customSetup();
+        auto playButton = this->getChildByID(
+            geodepy::node_ids::PauseLayer::play_button
+        );
+    }
+};
+""")
+
+@geodepy.on_load
+def on_load():
+    geodepy.log("Pause menu node ID hook registered.")
+~~~
+
+You can browse the catalog with geodepy.node_ids.PauseLayer.all(), search it with geodepy.node_ids.find("checkpoint"), or use the CLI commands below.
 
 ## Native C++ escape hatch
 
@@ -61,9 +102,9 @@ The current Python compiler cannot translate arbitrary Python. geodepy.cpp("..."
 
 This is the bridge to the full Geode SDK and dependency APIs while Python-native lowering grows. C++ escape blocks are passed through as authored and must be valid C++. They are not sandboxed or type-checked by GeodePy before the native compiler sees them.
 
-## Built-in Geode ecosystem tools
+## Geode Index and SDK tools
 
-Importing geodepy exposes the authoring API, curated SDK API catalog, NodeIDs and GMD API integrations, a versioned node-ID catalog, SDK scanners, project generator, and Geode Index client.\n\nNode IDs are available as Python attributes: geodepy.node_ids.PauseLayer.play_button returns the literal ID string "play-button". The catalog includes common IDs from MenuLayer, PauseLayer, EditorUI, PlayLayer, LevelInfoLayer, LevelSelectLayer, ProfilePage, LevelBrowserLayer, and many other layers. It is based on NodeIDs v1.25.1 for Geometry Dash 2.2091 and Geode 6.1.0.
+Importing geodepy exposes the authoring API, curated SDK API catalog, NodeIDs and GMD API integrations, node ID catalog, SDK scanners, project generator, and Geode Index client.
 
 ~~~python
 import geodepy
@@ -93,8 +134,12 @@ Useful commands:
 
 ~~~powershell
 geodepy doctor
+geodepy init C:/Mods/MyMod --id username.my-mod --name MyMod --developer Username
 geodepy apis
 geodepy deps
+geodepy node-ids
+geodepy node-ids PauseLayer
+geodepy node-ids --search checkpoint
 geodepy index-mod geode.node-ids
 geodepy scan-sdk C:/GeodeSDK
 geodepy scan-header C:/GeodeSDK/loader/include/Geode/Geode.hpp
@@ -105,9 +150,10 @@ geodepy run C:/Mods/MyMod
 ~~~
 
 - init creates a native Geode CLI project and Python entrypoint.
+- node-ids lists layers, IDs, or search matches from the built-in catalog.
 - scan-sdk is a best-effort regex discovery index.
 - scan-header invokes Clang's C++ AST parser and may need extra include/define arguments for complex SDK headers.
-- compile translates Python source, updates mod.json, generates src/main.cpp, and writes a Python-to-C++ source map.
+- compile translates Python source, updates mod.json, generates src/main.cpp and geodepy_node_ids.hpp, and writes a Python-to-C++ source map.
 - build compiles Python source, then invokes the official geode build command.
 - test builds and then launches Geometry Dash with geode run.
 - run launches Geometry Dash without rebuilding.
