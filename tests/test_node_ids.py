@@ -1,5 +1,5 @@
 from geodepy import node_ids
-from geodepy.builtins import NODE_ID_CATALOG, NODE_IDS_VERSION
+from geodepy.builtins import NODE_ID_CATALOG, NODE_IDS_VERSION, render_cpp_header
 
 
 def test_node_id_catalog_has_common_menu_and_pause_ids():
@@ -24,3 +24,10 @@ def test_node_id_catalog_lookup_and_search():
 def test_node_id_catalog_records_upstream_version():
     assert NODE_IDS_VERSION == "v1.25.1"
     assert "PauseLayer" in NODE_ID_CATALOG
+
+
+def test_node_id_catalog_generates_native_cpp_constants():
+    header = render_cpp_header()
+    assert "namespace geodepy::node_ids" in header
+    assert 'inline constexpr char play_button[] = "play-button";' in header
+    assert 'inline constexpr char move_up_button[] = "move-up-button";' in header
