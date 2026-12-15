@@ -120,3 +120,64 @@ def test_documented_menu_button_example_compiles():
     assert "FLAlertLayer::create" in result["cpp"]
     assert "CCMenuItemToggler::create" in result["cpp"]
     assert "->isToggled()" in result["cpp"]
+
+
+def test_on_update_is_lowered_to_native_play_layer_hook():
+    source = '''
+import geodepy
+geodepy.name = "Update Example"
+geodepy.id = "test.update-example"
+@geodepy.on_update
+def update(dt):
+    if dt > 0.1:
+        geodepy.warn("Large frame")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "class $modify(GeodePyPlayLayerHooks, PlayLayer)" in cpp
+    assert "void postUpdate(float dt)" in cpp
+    assert "PlayLayer::postUpdate(dt);" in cpp
+    assert 'log::warn("Large frame");' in cpp
+
+
+def test_on_update_requires_dt_parameter():
+    source = '''
+import geodepy
+geodepy.name = "Bad Update"
+geodepy.id = "test.bad-update"
+@geodepy.on_update
+def update(delta):
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    try:
+        compile_source(source)
+    except Exception as error:
+        assert "exactly one parameter named dt" in str(error)
+    else:
+        raise AssertionError("Expected on_update parameter validation")
+
+
+def test_gameplay_helpers_lower_to_native_geode_calls():
+    source = '''
+import geodepy
+geodepy.name = "Native Helpers"
+geodepy.id = "test.native-helpers"
+@geodepy.on_load
+def on_load():
+    width = geodepy.window_width()
+    height = geodepy.window_height()
+    value = geodepy.random_int(1, 10)
+    chance = geodepy.random_float(0.0, 1.0)
+    geodepy.play_sound("click")
+    geodepy.log(f"{width}x{height}: {value}, {chance}")
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "CCDirector::sharedDirector()->getWinSize().width" in cpp
+    assert "CCDirector::sharedDirector()->getWinSize().height" in cpp
+    assert "std::rand()" in cpp
+    assert "FMODAudioEngine::sharedEngine()->playEffect(\"click\");" in cpp
