@@ -9,7 +9,7 @@ name, id, desc, version, developer, developers, geode, gd, repository, links, is
 ## 3.2 Lifecycle decorators
 
 - @geodepy.on_load: exactly one required; no parameters; emitted into $on_mod(Loaded).
-- @geodepy.on_menu: at most one; declares main-menu UI.
+- @geodepy.on_menu: declares UI for one target layer. Multiple handlers are supported when they target different layer classes or page-layer IDs; declarations targeting the same target are combined.
 - @geodepy.on_click: zero-argument native button/toggle callback.
 - @geodepy.on_update: per-frame PlayLayer::postUpdate callback; must accept one parameter named dt.
 - @geodepy.hook(class_name, method_name, ...): explicit typed C++ method hook.
@@ -144,12 +144,7 @@ These entries are API discovery/reference metadata, not automatically generated 
 
 ### Bottom-menu circular button
 
-The example template uses `geodepy.info_button(text="Quote", on_click=callback)`
-to add a circular Geode `CircleButtonSprite` with a centered bitmap-font label
-to the existing `bottom-menu` CCMenu. It appends the button to that menu and
-calls `updateLayout()`, so the menu's own row layout places it beside the
-existing Geode button. The callback must be a top-level `@geodepy.on_click`
-handler.
+The quote example template creates two circular quote buttons that share one callback: one is appended to the main menu's existing `bottom-menu`; the other is appended to PauseLayer's existing `right-button-menu`. The PauseLayer target is hooked through `customSetup()`, after its button menus have been created, and its menu layout is refreshed after insertion. The callback must be a top-level `@geodepy.on_click` handler.
 
 
 ## 3.14 UI parents and positioning
@@ -186,10 +181,16 @@ Every declarative UI element accepts `page_layer_id` and `page_layer_class`. `pa
 
 ~~~python
 @geodepy.on_menu
-def menu():
-    geodepy.button("Open", page_layer_id="my-page-layer",
-                   page_layer_class="MenuLayer", parent="custom",
-                   parent_id="my-button-container", on_click=open_page)
+def main_menu():
+    geodepy.info_button(text="Quote", parent="bottom-menu",
+                        on_click=show_quote)
+
+@geodepy.on_menu
+def pause_menu():
+    geodepy.info_button(text="Quote", parent="custom",
+                        parent_id="right-button-menu",
+                        page_layer_class="PauseLayer",
+                        on_click=show_quote)
 ~~~
 
 All UI declarations in one `@geodepy.on_menu` function must use the same page-layer target because they share one generated C++ hook. The selected class must expose a compatible `init()` method and have a Geode modify header in the SDK.
