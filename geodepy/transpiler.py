@@ -46,9 +46,12 @@ class FunctionTranspiler:
             if not name.isidentifier() or keyword.iskeyword(name) or name in _CPP_RESERVED:
                 raise GeodePyError(f"Hook parameter name {name!r} is not a safe C++ identifier.",
                                    filename=self.filename, code="GPY1302")
-            normalized_type = cpp_type.replace("const", "").replace("volatile", "").strip().rstrip("*&").strip()
+            local_type = cpp_type
+            if "&" in local_type and "*" not in local_type:
+                local_type = local_type.replace("const", "").replace("volatile", "").replace("&", "").strip()
+            normalized_type = local_type.replace("const", "").replace("volatile", "").strip().rstrip("*&").strip()
             self.locals[name] = name
-            self.locals[name + "__type"] = type_map.get(normalized_type, "long long")
+            self.locals[name + "__type"] = type_map.get(normalized_type, local_type)
 
     def fail(self, message: str, node: ast.AST, code: str = "GPY1200"):
         raise GeodePyError(message, filename=self.filename,
