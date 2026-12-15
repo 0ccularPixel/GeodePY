@@ -17,7 +17,7 @@ def test_resolver_follows_index_source_link_and_finds_advertised_headers(tmp_pat
     })
     resolver = DependencyResolver(tmp_path / "cache", index=SimpleNamespace(get_mod=lambda mod_id: mod))
     monkeypatch.setattr(resolver, "_checkout_source",
-        lambda url, destination: (source, None))
+        lambda url, destination, version=None: (source, None))
     result = resolver.resolve(DependencySpec("author.public-api"))
     assert result.website_url == "https://geode-sdk.org/mods/author.public-api"
     assert result.source_url == "https://github.com/author/public-api"
