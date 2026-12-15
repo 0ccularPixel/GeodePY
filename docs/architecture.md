@@ -36,7 +36,7 @@ The current main-menu UI compiler supports:
 - toggle(): native CCMenuItemToggler using Geometry Dash checkbox sprites;
 - label(): native CCLabelBMFont;
 - sprite(): native CCSprite loaded from the project's resources directory;
-- set_visible(), set_scale(), set_text(), is_toggled() and set_toggled() for stateful callbacks;
+- set_visible(), set_scale(), set_position(), set_rotation(), set_opacity(), set_color(), set_enabled(), set_text(), is_toggled() and set_toggled() for stateful callbacks;
 - alert() for native FLAlertLayer popups.
 
 UI node IDs are validated for uniqueness and state operations are checked against declared element types. Sprite assets must exist under resources/ and cannot escape that directory through path traversal or symlinks.
