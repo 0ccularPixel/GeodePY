@@ -236,6 +236,11 @@ def pressed():
     status.set_opacity(200)
     status.set_color(255, 200, 100)
     status.set_text("Hidden")
+    visible = status.is_visible()
+    x = status.position_x()
+    y = status.position_y()
+    scale = status.scale()
+    rotation = status.rotation()
     status.remove()
 @geodepy.on_menu
 def menu():
