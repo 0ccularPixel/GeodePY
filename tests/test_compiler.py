@@ -28,7 +28,7 @@ def test_compile_source_reads_package_metadata_and_dependencies():
     assert result["metadata"]["gd"] == {"win": "2.2091", "android": "2.2091"}
     assert result["metadata"]["early-load"] is True
     assert result["metadata"]["incompatibilities"] == {"old.broken-mod": ">=v1.0.0"}
-    assert "Geode/modify/EditorUI.hpp" in result["includes"]
+    assert "Geode/utils/NodeIDs.hpp" in result["includes"]
     assert result["dependencies"] == [
         {"id": "geode.node-ids", "version": ">=v1.25.1", "required": True},
         {"id": "someone.cool-api", "version": "any", "required": False},
