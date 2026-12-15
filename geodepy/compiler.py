@@ -1,4 +1,3 @@
-"""AST compiler for Python-authored native Geode mods."""
 from __future__ import annotations
 import ast
 import json
