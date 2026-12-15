@@ -285,3 +285,22 @@ def monitor_frame_time(dt):
 ~~~
 
 Supported hook argument and return types are bool, int, float, double and std::string. For non-void hooks, the original method must be called; its result is returned automatically unless the Python-authored body returns an override value. Hook signatures are declarations, not guessed from a method name, so verify them against the target Geode bindings/SDK before compiling.
+
+## Geode settings and persistent data
+
+Settings use Geode's native Mod API and must be declared in mod.json (or with the module-level geodepy.settings metadata):
+
+~~~python
+geodepy.settings = [
+    {"id": "enabled", "type": "bool", "name": "Enabled", "default": True}
+]
+
+@geodepy.on_click
+def toggle_setting():
+    enabled = geodepy.get_setting("enabled", False)
+    geodepy.set_setting("enabled", not enabled)
+~~~
+
+The default argument provides the C++ type and fallback when the setting key is not present. Supported setting values are bool, int, float and string.
+
+For values saved by Geode automatically with the mod's save container, use get_saved(key, default) and set_saved(key, value). These are separate from user-facing mod settings.
