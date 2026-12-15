@@ -98,3 +98,4 @@ Inside a hooked layer callback, obtain a node with geodepy.node("node-id") and c
 Node handle getter methods include is_visible(), is_toggled(), position_x(), position_y(), scale() and rotation().
 
 Node handles also support move_to/move_by, scale_to/scale_by, rotate_to/rotate_by, fade_to/fade_in/fade_out and stop_actions. Durations are expressed in seconds.
+The Cocos2d action surface also includes tint_to(), blink(), jump_to() and jump_by().
