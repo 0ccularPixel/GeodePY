@@ -192,3 +192,29 @@ def on_load():
     with pytest.raises(GeodePyError) as error:
         compile_source(source)
     assert error.value.code == "GPY1010"
+
+
+def test_menu_ui_positions_are_relative_to_screen_center():
+    source = '''
+import geodepy
+geodepy.name = "Centered UI"
+geodepy.id = "test.centered-ui"
+@geodepy.on_menu
+def menu():
+    geodepy.label("Centered label", position=(0, 90))
+    geodepy.button("Centered button", on_click=clicked, position=(0, 0))
+    geodepy.toggle("Centered toggle", on_click=clicked, position=(0, -55))
+@geodepy.on_click
+def clicked():
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "centered.py")["cpp"]
+    assert "auto gpyWinSize = CCDirector::sharedDirector()->getWinSize();" in cpp
+    assert "gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));" in cpp
+    assert 'gpyLabel0->setPosition(CCPointMake(0.0f + gpyWinSize.width / 2.f, 90.0f + gpyWinSize.height / 2.f));' in cpp
+    assert 'gpyButton1->setPosition(CCPointMake(0.0f, 0.0f));' in cpp
+    assert 'gpyToggle2->setPosition(CCPointMake(0.0f, -55.0f));' in cpp
+    assert 'gpyToggleLabel2->setPosition(CCPointMake(24.0f + gpyWinSize.width / 2.f, -55.0f + gpyWinSize.height / 2.f));' in cpp
