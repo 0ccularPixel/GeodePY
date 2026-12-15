@@ -366,7 +366,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             declared_ui[element["id"]] = element["kind"]
     for callback in callbacks.values():
         for node in ast.walk(callback):
-            if not isinstance(node, ast.Call) or not any(_is_geodepy_call(node, name) for name in ("set_visible", "set_scale", "set_text", "set_toggled", "is_toggled")):
+            if not isinstance(node, ast.Call) or not any(_is_geodepy_call(node, name) for name in ("set_visible", "set_scale", "set_text", "set_toggled", "is_toggled", "set_position", "set_rotation", "set_opacity", "set_color", "set_enabled")):
                 continue
             operation = node.func.attr
             if not node.args or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
@@ -378,6 +378,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 raise GeodePyError("geodepy.set_text can only target a label ID.", filename=filename, line=node.lineno, code="GPY1108")
             if operation in {"set_toggled", "is_toggled"} and declared_ui[target_id] != "toggle":
                 raise GeodePyError(f"geodepy.{operation} can only target a toggle ID.", filename=filename, line=node.lineno, code="GPY1108")
+            if operation == "set_enabled" and declared_ui[target_id] not in {"button", "toggle"}:
+                raise GeodePyError("geodepy.set_enabled can only target a button or toggle ID.", filename=filename, line=node.lineno, code="GPY1108")
     for node in ast.walk(load_handlers[0]):
         if isinstance(node, ast.Call) and any(_is_geodepy_call(node, name) for name in ("set_visible", "set_scale", "set_text", "set_toggled", "is_toggled")):
             raise GeodePyError("UI state changes are only available inside @geodepy.on_click callbacks.", filename=filename, line=node.lineno, code="GPY1108")
