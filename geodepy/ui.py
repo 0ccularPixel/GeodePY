@@ -42,7 +42,7 @@ def image_button(image: str, *, on_click: Callable | str, position=(0, 0),
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
 
 
-def info_button(*, on_click: Callable | str, id: str | None = None,
-                scale: float = 1.0) -> None:
-    """Add a circular GJ_infoBtn_001 button to the right of the Geode icon in bottom-menu."""
+def info_button(*, on_click: Callable | str, text: str = "Quote",
+                id: str | None = None, scale: float = 1.0) -> None:
+    """Add a labeled circular button to the existing bottom-menu beside the Geode button."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
