@@ -129,6 +129,9 @@ def main(argv: list[str] | None = None) -> int:
         if mod.version: print(f"Version: {mod.version}")
         if mod.developer: print(f"Developer: {mod.developer}")
         if mod.description: print(mod.description)
+        if mod.api_headers:
+            print("Public API headers:")
+            for header in mod.api_headers: print(f"  {header}")
         return 0
     if args.command == "scan-sdk":
         try:
