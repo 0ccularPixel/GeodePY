@@ -24,7 +24,7 @@ class ResolvedDependency:
     api_headers: list[str]
     discovered_headers: list[str]
     warning: str | None = None
-    api_symbols: list[dict[str, str]] | None = None
+    api_symbols: list[dict[str, Any]] | None = None
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
@@ -102,7 +102,7 @@ class DependencyResolver:
                 warning = "Source was retrieved, but no files matched the advertised API header patterns."
         elif headers:
             warning = (warning or "") + " Public API header patterns are known, but source could not be inspected."
-        symbols: list[dict[str, str]] = []
+        symbols: list[dict[str, Any]] = []
         clang = shutil.which("clang++") or shutil.which("clang")
         if source_path and discovered and clang:
             extra_args = ["-I", str(source_path)]
@@ -119,9 +119,14 @@ class DependencyResolver:
             for header in discovered:
                 try:
                     declarations = scanner.scan_header(source_path / header)
-                    symbols.extend({"name": item.name, "kind": item.kind,
-                                    "qualified_name": item.qualified_name, "header": header}
-                                   for item in declarations)
+                    symbols.extend({
+                        "name": item.name, "kind": item.kind,
+                        "qualified_name": item.qualified_name, "header": header,
+                        "signature": item.signature, "parameters": list(item.parameters),
+                        "access": item.access, "is_static": item.is_static,
+                        "is_virtual": item.is_virtual, "is_const": item.is_const,
+                        "line": item.line,
+                    } for item in declarations)
                 except (OSError, RuntimeError) as error:
                     scan_errors.append(f"{header}: {error}")
             symbols = list({(item["kind"], item["qualified_name"], item["header"]): item
