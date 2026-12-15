@@ -328,15 +328,6 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             else:
                 raise GeodePyError("Only 'from geodepy import node_ids' is supported in compiled Python files.",
                                    filename=filename, line=top_level.lineno, code="GPY1009")
-    for top_level in tree.body:
-        if isinstance(top_level, ast.ImportFrom) and top_level.module == "geodepy":
-            for alias in top_level.names:
-                if alias.name == "node_ids":
-                    node_id_aliases.add(alias.asname or "node_ids")
-        elif isinstance(top_level, ast.Import):
-            for alias in top_level.names:
-                if alias.name == "geodepy.node_ids" and alias.asname:
-                    node_id_aliases.add(alias.asname)
     node_id_aliases = frozenset(node_id_aliases)
     functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
     for node in tree.body:
