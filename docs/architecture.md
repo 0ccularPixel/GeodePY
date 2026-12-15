@@ -5,7 +5,7 @@ GeodePy is a Python authoring layer and compiler toolchain for native Geometry D
 ## End-to-end pipeline
 
 1. A developer authors a mod in a Python entrypoint.
-2. The AST compiler reads module metadata, dependency declarations, UI declarations, lifecycle handlers and generic C++ hook declarations.
+2. The AST compiler reads module metadata, dependency declarations, UI declarations, lifecycle handlers, per-frame update hooks, native utility calls and generic C++ hook declarations.
 3. The compiler lowers the supported Python subset to native C++ and emits a Python-to-C++ source map.
 4. Dependency declarations are merged into the standard Geode mod.json dependency map.
 5. Dependency resolution queries the official Geode Index. If Index metadata does not expose a source URL, the resolver fetches the public Geode mod page and extracts its explicit Source Code/Repository link.
@@ -31,7 +31,7 @@ Module-level fields mirror mod.json, including name, id, desc, version, develope
 
 ### Native UI
 
-The current main-menu UI compiler supports:
+The current lifecycle and native helper compiler supports load, menu, click and PlayLayer update callbacks, plus logging, alerts, settings/saved values, sound playback, window dimensions and pseudo-random helpers. The current main-menu UI compiler supports:
 - button(): native CCMenuItemSpriteExtra and ButtonSprite;
 - toggle(): native CCMenuItemToggler using Geometry Dash checkbox sprites;
 - label(): native CCLabelBMFont;
@@ -69,7 +69,7 @@ Lifecycle, click and hook bodies support:
 
 Common numeric helpers include abs, min, max, round, pow, int, float, bool, str and len for strings. Unsupported statements and expressions produce source-located diagnostics rather than being silently omitted.
 
-This is a defined Python subset, not a full Python compiler. Arbitrary Python imports, classes, collections, exceptions, async functions, closures and general runtime semantics are not currently translated.
+This is a defined Python subset, not a full Python compiler. The update lifecycle sugar maps to PlayLayer::postUpdate(float dt); explicit hooks remain available for other methods. Arbitrary Python imports, classes, collections, exceptions, async functions, closures and general runtime semantics are not currently translated.
 
 ## Dependency source discovery
 
