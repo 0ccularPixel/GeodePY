@@ -31,29 +31,61 @@ def on_load():
 
 Module-level metadata fields map to mod.json. Dictionary and list literals are supported for structured metadata, including GD platform versions, tags, settings, resources, incompatibilities, and API metadata.
 
-## Dependencies and API imports
+## Dependencies and automatic API discovery
 
-Use geodepy.Deps to declare external Geode mods:
+GeodePy accepts arbitrary Geode mod IDs. There is no per-mod integration allowlist.
 
-- loaddep adds required dependencies.
-- optional adds optional dependencies.
-- Values can be a single ID or a list of IDs.
-- geode.node_ids resolves to the real mod ID geode.node-ids.
-- geode.gmd_api resolves to hjfod.gmd-api, a documented Geode dependency API.
-- geode.texture_loader resolves to geode.texture-loader, the Geode Team Texture Loader API.
-- geodepy.DependencySpec("some.mod", ">=v1.2.0") sets a specific version constraint.
+```python
+import geodepy
 
-Registered required API dependencies automatically add their known public header. You can also write geodepy.use("geode.gmd_api") to activate a registered dependency and its header in one declaration.
+deps = geodepy.Deps(
+    geodepy.dependency.load("geode.node-ids"),
+    geodepy.dependency.load("jouca.badgesapi", ">=v1.0.0"),
+)
+```
 
-For other Index API mods, specify their public headers:
+`dependency.load()` is deliberately lazy: importing or evaluating a Python authoring file does not make network requests. The compiler writes the IDs and version constraints into the normal Geode `mod.json` dependency map.
 
-~~~python
-geodepy.use("author.some-api", headers=["include/API.hpp"])
-~~~
+Run `geodepy resolve PROJECT` to discover dependencies. For each ID GeodePy:
 
-The IndexClient exposes public header/include patterns a mod advertises through its API metadata. Some entries are wildcard patterns; choose a concrete header from the mod source before adding it to a C++ include declaration. Use geodepy.include("path/to/header.hpp") to add a custom native header without activating a dependency.
+1. Queries the official Geode Mod Index API and prints the matching Geode website listing.
+2. Reads the listing's source/repository link and public API header declarations.
+3. Checks out an advertised source repository into `.geodepy/dependencies/<mod-id>/source`.
+4. Matches the API header glob patterns against real source files and records the concrete headers.
+5. Caches Index metadata and source for later builds.
 
-GeodePy writes dependencies into Geode's mod.json dependency map. Geode CLI resolves and downloads dependencies and provides their headers/libraries to the native build. Importing Python's geodepy package does not download external mods.
+`geodepy build` and `geodepy test` perform this discovery automatically. Discovered headers are included from the dependency package path; Geode CLI remains responsible for resolving, installing and linking the actual dependency package. Use `geodepy compile PROJECT --resolve-dependencies` to opt into discovery during a compile-only run.
+
+If a mod has no public source link, GeodePy still keeps the dependency declaration and reports that source/API inspection was unavailable. It does not pretend private implementation details are public. The Geode Index listing and source repository may have different availability and licences; source is cached for inspection, not copied into your mod.
+
+The legacy aliases `geode.node_ids`, `geode.gmd_api`, and `geode.texture_loader` remain convenience names. New integrations should use the actual Geode mod ID.
+
+## Basic native UI
+
+The first native UI layer supports main-menu buttons, labels and click callbacks:
+
+```python
+import geodepy
+
+geodepy.name = "Button Example"
+geodepy.id = "username.button-example"
+
+@geodepy.on_menu
+def menu():
+    geodepy.label("My Mod", position=(0, 100), id="my-mod-title")
+    geodepy.button("Press Me", on_click=pressed,
+                   position=(0, 0), id="my-mod-button", scale=1.0)
+
+@geodepy.on_click
+def pressed():
+    geodepy.log("The button was pressed!")
+
+@geodepy.on_load
+def on_load():
+    geodepy.log("Button Example loaded")
+```
+
+GeodePy lowers this into a native `MenuLayer` hook, a `CCMenuItemSpriteExtra` button, a bitmap-font label and a C++ callback. UI positions are Cocos2d coordinates relative to the menu/layer. The currently supported callback body is `geodepy.log()`, `geodepy.cpp()`, or `pass`; unsupported Python statements produce source-located compiler diagnostics instead of being silently ignored.
 
 ## Built-in node IDs
 
@@ -164,9 +196,9 @@ The target for compile/build must currently be a Geode CLI project with mod.json
 
 ## Compiler boundary
 
-The current compiler supports literal metadata, required and optional dependency declarations, registered and custom dependency activation, header includes, one @geodepy.on_load handler, logging, file-scope native C++ blocks, and native C++ inside the load handler. Unsupported Python is reported with its source filename and line rather than silently producing incorrect C++.
+The compiler supports literal mod metadata, arbitrary required/optional dependency IDs, lazy dependency.load declarations, dependency source/API-header discovery, header includes, one @geodepy.on_load handler, one @geodepy.on_menu handler, buttons, labels, decorated click callbacks, logging, and native C++ escape blocks. It is a Python DSL compiler, not an implementation of the full Python language. Unsupported Python is reported with its source filename and line rather than silently producing incorrect C++.
 
-The SDK scanner is for discovery; the optional Clang AST scanner parses individual headers. Neither is yet a complete Python binding generator. Full native hook/event lowering, broad SDK bindings, richer Index API discovery, and complete runtime-to-source diagnostics remain ongoing work.
+The SDK scanner is for discovery; the optional Clang AST scanner parses individual headers. GeodePy does not yet synthesize Python-callable wrappers for arbitrary C++ APIs. The current route for calling a discovered dependency API is to include its public header and use a native C++ escape block. Broader native UI controls, stateful callbacks, scene/layer hooks, general Python control-flow lowering, and automatic C++ API-to-Python binding generation remain future compiler work.
 
 ## Geode references
 
