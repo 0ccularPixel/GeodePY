@@ -425,7 +425,7 @@ class FunctionTranspiler:
             if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                 self.fail("geodepy.is_toggled expects one literal toggle ID.", node)
             toggle_id = _cpp_string(node.args[0].value)
-            return "(static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive(" + toggle_id + ")) && static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive(" + toggle_id + "))->isToggled())"
+            return "(static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive(" + toggle_id + ")) && !static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive(" + toggle_id + "))->isToggled())"
         if isinstance(node, ast.JoinedStr):
             fmt = ""
             args = []
