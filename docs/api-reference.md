@@ -157,11 +157,11 @@ handler.
 All declarative UI elements accept `parent`, `parent_id`, and `relative`.
 
 - `parent="center"` (default for ordinary UI) preserves the existing centered menu and center-relative pixel coordinates.
-- `parent="main-menu"` attaches directly to MenuLayer. Pixel positions use Cocos2d's bottom-left origin; normalized positions use screen fractions.
+- `parent="main-menu"` uses a dedicated interactive CCMenu overlay centered on MenuLayer. Pixel positions are center-relative; normalized positions use screen fractions from the bottom-left corner.
 - `parent="bottom-menu"` attaches to the existing bottom menu. The default parent for `info_button` remains `bottom-menu`.
-- `parent="custom"` attaches to a node found by `parent_id="node-id"`.
+- `parent="custom"` attaches to a node found by `parent_id="node-id"`. For clickable elements, the custom node should be a CCMenu so it can handle menu-item touches.
 
-Set `relative=True` to interpret position components as fractions from 0.0 to 1.0 of the selected parent's content dimensions (for `main-menu`, window dimensions).
+Set `relative=True` to interpret position components as fractions from 0.0 to 1.0 of the selected parent's content dimensions. For `main-menu`, (0, 0) is the bottom-left and (1, 1) is the top-right of the screen.
 
 ~~~python
 @geodepy.on_menu
