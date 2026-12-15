@@ -81,3 +81,62 @@ def on_load():
         assert error.code == "GPY1109"
     else:
         raise AssertionError("Expected Python hook parameters to be rejected")
+
+
+def test_parameterized_void_hook_forwards_typed_arguments():
+    source = '''
+import geodepy
+geodepy.name = "Parameterized Hook"
+geodepy.id = "test.parameterized-hook"
+@geodepy.hook("PlayLayer", "postUpdate", parameters=["float"])
+def after_update(dt):
+    if dt > 1.0:
+        geodepy.warn(f"Large frame delta: {dt}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "void postUpdate(float dt) {" in cpp
+    assert "PlayLayer::postUpdate(dt);" in cpp
+    assert 'log::warn(fmt::format("Large frame delta: {}", dt));' in cpp
+
+
+def test_non_void_hook_can_override_result_and_fall_back_to_original():
+    source = '''
+import geodepy
+geodepy.name = "Return Hook"
+geodepy.id = "test.return-hook"
+@geodepy.hook("PlayLayer", "canPauseGame", returns="bool")
+def can_pause():
+    if False:
+        return False
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "bool canPauseGame() {" in cpp
+    assert "auto gpyOriginalResult = PlayLayer::canPauseGame();" in cpp
+    assert "return false;" in cpp
+    assert "return gpyOriginalResult;" in cpp
+
+
+def test_hook_parameter_count_must_match_declared_cpp_signature():
+    source = '''
+import geodepy
+geodepy.name = "Bad Signature"
+geodepy.id = "test.bad-signature"
+@geodepy.hook("PlayLayer", "postUpdate", parameters=["float"])
+def bad_hook():
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert error.code == "GPY1302"
+    else:
+        raise AssertionError("Expected hook parameter mismatch to be rejected")
