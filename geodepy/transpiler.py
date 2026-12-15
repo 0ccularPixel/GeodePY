@@ -95,8 +95,24 @@ class FunctionTranspiler:
                 return "std::string"
             if name == "bool":
                 return "bool"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"}:
+            name = node.func.attr
+            if len(node.args) != 2 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                self.fail(f"geodepy.{name} expects a literal key and a literal default value.", node)
+            default = node.args[1]
+            if not isinstance(default, ast.Constant) or not isinstance(default.value, (bool, int, float, str)):
+                self.fail(f"geodepy.{name} default must be a literal bool, int, float or string.", node)
+            cpp_type = ("bool" if isinstance(default.value, bool) else
+                        "long long" if isinstance(default.value, int) else
+                        "double" if isinstance(default.value, float) else "std::string")
+            key = _cpp_string(node.args[0].value)
+            if name == "get_setting":
+                return f"Mod::get()->getSettingValue<{cpp_type}>({key})"
+            return f"Mod::get()->getSavedValue<{cpp_type}>({key}, {self.expression(default)})"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
+            return self.infer_type(node.args[1])
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             if node.func.id in {"abs", "min", "max"} and node.args:
                 return self.infer_type(node.args[0])
@@ -316,6 +332,19 @@ class FunctionTranspiler:
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("geodepy.cpp expects one literal C++ string.", node)
             return [indent + line for line in call.args[0].value.splitlines()]
+        if name in {"set_setting", "set_saved"}:
+            if len(call.args) != 2 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail(f"geodepy.{name} expects a literal key and a value.", node)
+            value_node = call.args[1]
+            value_type = self.infer_type(value_node)
+            if value_type not in {"bool", "long long", "double", "std::string"}:
+                self.fail(f"geodepy.{name} supports bool, integer, float and string values.", node)
+            key = _cpp_string(call.args[0].value)
+            value = self.expression(value_node)
+            if value_type == "std::string" and isinstance(value_node, ast.Constant):
+                value = "std::string(" + value + ")"
+            method = "setSettingValue" if name == "set_setting" else "setSavedValue"
+            return [indent + f"Mod::get()->{method}<{value_type}>({key}, {value});"]
         if name == "set_toggled":
             if len(call.args) != 2 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("geodepy.set_toggled expects a literal toggle ID and a boolean.", node)
