@@ -9,6 +9,7 @@ from typing import Any
 from geodepy.diagnostics import GeodePyError
 from geodepy.builtins.dependencies import find_dependency
 from geodepy.builtins.node_ids_catalog import render_cpp_header
+from geodepy.dependencies.resolver import DependencyResolver, ResolvedDependency
 
 METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer",
     "developers", "geode", "gd", "repository", "issues", "incompatibilities",
@@ -357,7 +358,20 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         "ui": ui_elements, "cpp": "\n".join(generated), "source_map": source_map}
 
 
-def compile_project(project_path: str | Path, python_file: str = "main.py") -> Path:
+def resolve_project_dependencies(project_path: str | Path, python_file: str = "main.py") -> list[ResolvedDependency]:
+    """Resolve declared dependencies and inspect their linked source repositories."""
+    project = Path(project_path).resolve()
+    source_path = (project / python_file).resolve()
+    if not source_path.is_file() or project not in source_path.parents:
+        raise GeodePyError(f"Python source file not found inside project: {python_file}", filename=str(project), code="GPY2002")
+    result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name)
+    specs = [__import__("geodepy.dependencies", fromlist=["DependencySpec"]).DependencySpec(
+        item["id"], item["version"], item["required"]) for item in result["dependencies"]]
+    return DependencyResolver(project / ".geodepy" / "dependencies").resolve_all(specs)
+
+
+def compile_project(project_path: str | Path, python_file: str = "main.py",
+                    resolved_dependencies: list[ResolvedDependency] | None = None) -> Path:
     project = Path(project_path).resolve()
     if not project.is_dir():
         raise GeodePyError(f"Project directory does not exist: {project}")
@@ -368,6 +382,15 @@ def compile_project(project_path: str | Path, python_file: str = "main.py") -> P
     if not source_path.is_file() or project not in source_path.parents:
         raise GeodePyError(f"Python source file not found inside project: {python_file}", filename=str(project), code="GPY2002")
     result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name)
+    if resolved_dependencies:
+        for resolved in resolved_dependencies:
+            for header in resolved.discovered_headers:
+                include = f"{resolved.id}/{header}"
+                if include not in result["includes"]:
+                    result["includes"].append(include)
+                    result["cpp"] = result["cpp"].replace(
+                        '#include "geodepy_node_ids.hpp"',
+                        '#include "geodepy_node_ids.hpp"\\n#include <' + include + '>', 1)
     manifest_path = project / "mod.json"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
