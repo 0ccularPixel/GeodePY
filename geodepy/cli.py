@@ -28,6 +28,16 @@ def _doctor() -> int:
     return 0
 
 
+def _progress(label: str, state: str = "running", detail: str = "") -> None:
+    """Print a compact, consistent build-stage status."""
+    _enable_ansi()
+    symbols = {"running": ("…", _UI.BLUE), "done": ("✓", _UI.GREEN),
+               "failed": ("✖", "\x1b[38;5;196m")}
+    symbol, color = symbols.get(state, ("•", _UI.MUTED))
+    suffix = f"  {_UI.MUTED}{detail}{_UI.RESET}" if detail else ""
+    print(f"  {color}{symbol} {_UI.WHITE}{label}{_UI.RESET}{suffix}", flush=True)
+
+
 def _run_geode(args: list[str], project: Path) -> int:
     executable = shutil.which("geode")
     if not executable:
@@ -36,27 +46,38 @@ def _run_geode(args: list[str], project: Path) -> int:
     env = os.environ.copy()
     if not env.get("GEODE_SDK") and Path("C:/GeodeSDK").is_dir():
         env["GEODE_SDK"] = str(Path("C:/GeodeSDK").resolve())
-    result = subprocess.run([executable, *args], cwd=project, env=env, text=True,
-                            capture_output=True, check=False)
-    if result.stdout:
-        print(result.stdout, end="")
-    if result.stderr:
-        print(result.stderr, end="", file=sys.stderr)
-    if result.returncode:
+    _progress("Native Geode build", detail=" ".join(args))
+    output_lines: list[str] = []
+    try:
+        process = subprocess.Popen([executable, *args], cwd=project, env=env, text=True,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   bufsize=1)
+        assert process.stdout is not None
+        for line in process.stdout:
+            output_lines.append(line)
+            print(f"    {line}", end="", flush=True)
+        returncode = process.wait()
+    except OSError as error:
+        _progress("Native Geode build", "failed", str(error))
+        return 1
+    if returncode:
+        _progress("Native Geode build", "failed", f"exit code {returncode}")
+        output = "".join(output_lines)
         map_path = project / ".geodepy-map.json"
         try:
             source_map = json.loads(map_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             source_map = []
-        output = (result.stdout or "") + "\n" + (result.stderr or "")
         reported = set()
         for match in re.finditer(r"main\.cpp:(\d+)(?::\d+)?", output):
             cpp_line = int(match.group(1))
             for entry in source_map:
                 if entry.get("cpp_line") == cpp_line and cpp_line not in reported:
-                    print(f"GeodePy source: {entry['python_file']}:{entry['python_line']}", file=sys.stderr)
+                    print(f"    GeodePy source: {entry['python_file']}:{entry['python_line']}", file=sys.stderr)
                     reported.add(cpp_line)
-    return result.returncode
+        return returncode
+    _progress("Native Geode build", "done")
+    return 0
 
 
 
@@ -434,21 +455,35 @@ def main(argv: list[str] | None = None) -> int:
             print("No dependencies were declared.")
         return 0
     resolved = None
-    if args.command in {"build", "test"} or getattr(args, "resolve_dependencies", False):
+    import time
+    started = time.perf_counter()
+    needs_dependencies = args.command in {"build", "test"} or getattr(args, "resolve_dependencies", False)
+    if needs_dependencies:
+        dependency_started = time.perf_counter()
+        _progress("Resolve project dependencies")
         try:
             resolved = resolve_project_dependencies(project, args.file)
             for item in resolved:
                 if item.warning:
-                    print(f"Dependency {item.id}: {item.warning}", file=sys.stderr)
+                    print(f"    Dependency {item.id}: {item.warning}", file=sys.stderr)
+            _progress("Resolve project dependencies", "done",
+                      f"{len(resolved)} dependencies · {time.perf_counter() - dependency_started:.2f}s")
         except (GeodePyError, OSError) as error:
+            _progress("Resolve project dependencies", "failed", str(error))
             print(f"GeodePy dependency discovery: {error}", file=sys.stderr)
+            return 1
+    compile_started = time.perf_counter()
+    _progress("Compile Python → C++", detail=args.file)
     try:
         output = compile_project(project, args.file, resolved_dependencies=resolved)
     except (GeodePyError, OSError) as error:
+        _progress("Compile Python → C++", "failed", str(error))
         print(f"GeodePy: {error}", file=sys.stderr)
         return 1
-    print(f"Generated: {output}")
+    _progress("Compile Python → C++", "done", f"{time.perf_counter() - compile_started:.2f}s")
+    print(f"    Generated: {output}")
     if args.command == "compile":
+        print(f"\n  {_UI.GREEN}✓ Compile completed in {time.perf_counter() - started:.2f}s{_UI.RESET}")
         return 0
     command = ["build"]
     # Ninja is substantially faster than Makefiles for incremental native builds.
