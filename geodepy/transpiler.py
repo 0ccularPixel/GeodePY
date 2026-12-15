@@ -96,7 +96,7 @@ class FunctionTranspiler:
                 return "bool"
             if node.func.attr == "size":
                 return "long long"
-            return "long long"
+            return "const char*"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
             if name in {"abs", "min", "max"} and node.args:
