@@ -259,7 +259,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
             raise GeodePyError("An @geodepy.on_menu function may contain only button() and label() declarations.", filename=filename, line=statement.lineno, code="GPY1101")
         call = statement.value
-        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite", "toggle"}:
+        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite", "toggle", "image_button"}:
             raise GeodePyError("Menu declarations must use geodepy.button() or geodepy.label().", filename=filename, line=statement.lineno, code="GPY1101")
         if len(call.args) != 1:
             raise GeodePyError("UI elements require exactly one text argument.", filename=filename, line=statement.lineno, code="GPY1102")
@@ -268,7 +268,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         text_value = _literal(call.args[0], filename, statement.lineno)
         if not isinstance(text_value, str):
             raise GeodePyError("UI text or sprite path must be a literal string.", filename=filename, line=statement.lineno, code="GPY1102")
-        if call.func.attr == "sprite" and (text_value.startswith("/") or "\\" in text_value or any(part == ".." for part in text_value.split("/")) or Path(text_value).suffix.lower() not in {".png", ".jpg", ".jpeg"}):
+        if call.func.attr in {"sprite", "image_button"} and (text_value.startswith("/") or "\\" in text_value or any(part == ".." for part in text_value.split("/")) or Path(text_value).suffix.lower() not in {".png", ".jpg", ".jpeg"}):
             raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
         allowed = {"position", "id", "scale"}
@@ -436,7 +436,19 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         append_mapped("        gpyMenu->setPosition(CCPointZero);")
         append_mapped("        this->addChild(gpyMenu);")
         for index, element in enumerate(ui_elements):
-            if element["kind"] == "button":
+            if element["kind"] == "image_button":
+                callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
+                append_mapped("        auto gpyImageButtonSprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
+                append_mapped("        if (gpyImageButtonSprite" + str(index) + ") {")
+                append_mapped("            auto gpyImageButton" + str(index) + " = CCMenuItemSpriteExtra::create(gpyImageButtonSprite" + str(index) + ", this, menu_selector(GeodePyMenuLayer::" + callback_method + "));")
+                if element["id"]:
+                    append_mapped("            gpyImageButton" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
+                if element["scale"] != 1:
+                    append_mapped("            gpyImageButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
+                append_mapped("            gpyMenu->addChild(gpyImageButton" + str(index) + ");")
+                append_mapped("            gpyImageButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("        }")
+            elif element["kind"] == "button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
                 append_mapped("        auto gpyButton" + str(index) + " = CCMenuItemSpriteExtra::create(")
                 append_mapped("            ButtonSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + "),")
@@ -463,7 +475,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 append_mapped("        this->addChild(gpyToggleLabel" + str(index) + ");")
                 append_mapped("        gpyToggleLabel" + str(index) + "->setAnchorPoint(CCPointMake(0.f, 0.5f));")
                 append_mapped("        gpyToggleLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"] + 24) + ", " + _cpp_number(element["y"]) + "));")
-            elif element["kind"] == "sprite":
+            elif element["kind"] in {"sprite", "image_button"}:
                 append_mapped("        auto gpySprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
                 append_mapped("        if (gpySprite" + str(index) + ") {")
                 if element["id"]:
