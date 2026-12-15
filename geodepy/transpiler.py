@@ -378,9 +378,24 @@ class FunctionTranspiler:
                 values.append(_cpp_string("OK"))
             return [indent + "FLAlertLayer::create(" + ", ".join(values) + ")->show();"]
         if name == "cpp":
-            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
-                self.fail("geodepy.cpp expects one literal C++ string.", node)
-            return [indent + line for line in call.args[0].value.splitlines()]
+            if len(call.args) != 1 or call.keywords:
+                self.fail("geodepy.cpp expects one C++ string or f-string.", node)
+            native = call.args[0]
+            if isinstance(native, ast.Constant) and isinstance(native.value, str):
+                code = native.value
+            elif isinstance(native, ast.JoinedStr):
+                parts = []
+                for value in native.values:
+                    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                        parts.append(value.value)
+                    elif isinstance(value, ast.FormattedValue) and value.conversion == -1 and value.format_spec is None:
+                        parts.append(self.expression(value.value))
+                    else:
+                        self.fail("C++ escape f-strings support only plain expression interpolation.", value)
+                code = "".join(parts)
+            else:
+                self.fail("geodepy.cpp expects a literal C++ string or f-string.", node)
+            return [indent + line for line in code.splitlines()]
         if name in {"set_setting", "set_saved"}:
             if len(call.args) != 2 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail(f"geodepy.{name} expects a literal key and a value.", node)
