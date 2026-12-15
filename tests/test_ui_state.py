@@ -1,0 +1,79 @@
+import json
+
+from geodepy.compiler import compile_project, compile_source
+from geodepy.diagnostics import GeodePyError
+
+
+def test_sprite_declaration_and_dynamic_ui_state_compile():
+    source = '''
+import geodepy
+geodepy.name = "UI State"
+geodepy.id = "test.ui-state"
+
+@geodepy.on_menu
+def menu():
+    geodepy.sprite("icons/logo.png", position=(10, 20), id="logo", scale=0.5)
+    geodepy.label("Initial", position=(0, 0), id="status")
+    geodepy.button("Hide", on_click=pressed, id="hide")
+
+@geodepy.on_click
+def pressed():
+    geodepy.set_visible("logo", False)
+    geodepy.set_scale("logo", 1.5)
+    geodepy.set_text("status", "Updated")
+
+@geodepy.on_load
+def on_load():
+    geodepy.log("loaded")
+'''
+    result = compile_source(source)
+    assert [item["kind"] for item in result["ui"]] == ["sprite", "label", "button"]
+    assert 'CCSprite::create("icons/logo.png")' in result["cpp"]
+    assert 'gpySprite0->setID("logo")' in result["cpp"]
+    assert 'gpyNode->setVisible(false)' in result["cpp"]
+    assert 'gpyNode->setScale(1.5)' in result["cpp"]
+    assert 'gpyLabel->setString("Updated")' in result["cpp"]
+
+
+def test_sprite_path_rejects_directory_traversal():
+    source = '''
+import geodepy
+geodepy.name = "Unsafe"
+geodepy.id = "test.unsafe"
+@geodepy.on_menu
+def menu():
+    geodepy.sprite("../outside.png")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert error.code == "GPY1106"
+    else:
+        raise AssertionError("Expected unsafe sprite path to be rejected")
+
+
+def test_compile_project_requires_sprite_asset_inside_resources(tmp_path):
+    (tmp_path / "mod.json").write_text(json.dumps({
+        "id": "test.sprite", "name": "Sprite", "version": "v1.0.0", "dependencies": {}
+    }), encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text("project(Sprite)", encoding="utf-8")
+    (tmp_path / "main.py").write_text('''
+import geodepy
+geodepy.name = "Sprite"
+geodepy.id = "test.sprite"
+@geodepy.on_menu
+def menu():
+    geodepy.sprite("logo.png")
+@geodepy.on_load
+def on_load():
+    pass
+''', encoding="utf-8")
+    try:
+        compile_project(tmp_path)
+    except GeodePyError as error:
+        assert error.code == "GPY1107"
+    else:
+        raise AssertionError("Expected missing sprite asset to be rejected")
