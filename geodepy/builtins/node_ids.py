@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 NODE_IDS_DEPENDENCY = {
     "id": "geode.node-ids",
-    "version": ">=1.10.0",
+    "version": "v1.10.0",
     "importance": "required",
     "repository": "https://github.com/geode-sdk/NodeIDs",
     "documentation": "https://docs.geode-sdk.org/tutorials/nodetree",
@@ -23,19 +23,19 @@ class NodeIDsIntegration:
     """Describe NodeIDs integration for generated mod projects."""
 
     dependency_id: str = NODE_IDS_DEPENDENCY["id"]
-    minimum_version: str = "1.10.0"
+    version: str = NODE_IDS_DEPENDENCY["version"]
 
     def dependency_manifest_entry(self) -> dict[str, str]:
-        """Return a Geode mod.json dependency entry."""
+        """Return the upstream-documented Geode mod.json dependency entry."""
         return {
             "id": self.dependency_id,
-            "version": f">={self.minimum_version}",
+            "version": self.version,
             "importance": "required",
         }
 
     @staticmethod
     def cpp_include() -> str:
-        """Return the documented Geode NodeIDs integration include."""
+        """Return the documented Geode EditorUI modification include."""
         return "#include <Geode/modify/EditorUI.hpp>"
 
     @staticmethod
