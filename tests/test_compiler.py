@@ -341,7 +341,7 @@ def main_menu():
 def pause_menu():
     geodepy.info_button(text="Quote", id="quotes-pause-menu-button",
                          parent="custom", parent_id="right-button-menu",
-                         page_layer_class="PauseLayer", on_click=show_quote)
+                         page_layer_id="mainlayer", page_layer_class="PauseLayer", on_click=show_quote)
 
 @geodepy.on_click
 def show_quote():
