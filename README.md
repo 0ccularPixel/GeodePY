@@ -63,7 +63,7 @@ This is the bridge to the full Geode SDK and dependency APIs while Python-native
 
 ## Built-in Geode ecosystem tools
 
-Importing geodepy exposes the authoring API, curated SDK API catalog, NodeIDs and GMD API integrations, SDK scanners, project generator, and Geode Index client.
+Importing geodepy exposes the authoring API, curated SDK API catalog, NodeIDs and GMD API integrations, a versioned node-ID catalog, SDK scanners, project generator, and Geode Index client.\n\nNode IDs are available as Python attributes: geodepy.node_ids.PauseLayer.play_button returns the literal ID string "play-button". The catalog includes common IDs from MenuLayer, PauseLayer, EditorUI, PlayLayer, LevelInfoLayer, LevelSelectLayer, ProfilePage, LevelBrowserLayer, and many other layers. It is based on NodeIDs v1.25.1 for Geometry Dash 2.2091 and Geode 6.1.0.
 
 ~~~python
 import geodepy
