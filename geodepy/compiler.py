@@ -118,7 +118,7 @@ def _hook_configuration(function: ast.FunctionDef, filename: str) -> dict[str, A
                            filename=filename, line=decorator.lineno, code="GPY1300")
     options = {}
     for option in decorator.keywords:
-        if option.arg not in {"call_original", "parameters", "returns"}:
+        if option.arg not in {"call_original", "parameters", "returns", "const_method"}:
             raise GeodePyError(f"Unknown hook option: {option.arg}",
                                filename=filename, line=decorator.lineno, code="GPY1300")
         options[option.arg] = _literal(option.value, filename, decorator.lineno)
@@ -140,9 +140,12 @@ def _hook_configuration(function: ast.FunctionDef, filename: str) -> dict[str, A
     if return_type != "void" and not call_original:
         raise GeodePyError("Non-void hooks must call the original method so GeodePy can provide a fallback return value.",
                            filename=filename, line=decorator.lineno, code="GPY1302")
+    const_method = options.get("const_method", False)
+    if not isinstance(const_method, bool):
+        raise GeodePyError("const_method must be a boolean.", filename=filename, line=decorator.lineno, code="GPY1302")
     return {"class_name": class_name, "method_name": method_name,
             "call_original": call_original, "parameters": parameters,
-            "returns": return_type}
+            "returns": return_type, "const_method": const_method}
 
 def _extract_configuration(tree: ast.Module, filename: str):
     metadata: dict[str, Any] = {}
@@ -452,7 +455,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                                for argument, cpp_type in zip(function.args.args, spec["parameters"]))
             signature_args = ", ".join(cpp_type + " " + argument.arg
                                        for argument, cpp_type in zip(function.args.args, spec["parameters"]))
-            append_mapped(f"    {spec['returns']} {method_name}({signature_args}) {{", function.lineno)
+            qualifier = " const" if spec["const_method"] else ""
+            append_mapped(f"    {spec['returns']} {method_name}({signature_args}){qualifier} {{", function.lineno)
             if spec["call_original"]:
                 original_args = ", ".join(argument.arg for argument in function.args.args)
                 if spec["returns"] == "void":
