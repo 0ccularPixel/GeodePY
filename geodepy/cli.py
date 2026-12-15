@@ -10,8 +10,9 @@ import sys
 from pathlib import Path
 from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES
 from geodepy.compiler import compile_project, resolve_project_dependencies
+from geodepy.dependencies.resolver import DependencyResolver
 from geodepy.diagnostics import GeodePyError
-from geodepy.index import GeodeIndexError, IndexClient
+from geodepy.index import GeodeIndexError, GeodeWebsiteClient, IndexClient
 from geodepy.project import init_project
 from geodepy.sdk import SDKScanner, ClangASTScanner
 from geodepy.node_ids import node_ids
@@ -100,6 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     header_parser = commands.add_parser("scan-header", help="Parse one C++ header with Clang's AST.")
     header_parser.add_argument("header", type=Path)
     header_parser.add_argument("--arg", action="append", default=[], help="Extra Clang argument; repeat as needed.")
+    header_parser.add_argument("--json", dest="json_output", type=Path, help="Write full declaration metadata to JSON.")
     commands.add_parser("apis", help="List GeodePy's built-in API catalog.")
     commands.add_parser("deps", help="List built-in Geode mod dependencies.")
     node_parser = commands.add_parser("node-ids", help="List or search built-in Geometry Dash node IDs.")
@@ -171,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:
         if mod.version: print(f"Version: {mod.version}")
         if mod.developer: print(f"Developer: {mod.developer}")
         if mod.description: print(mod.description)
+        source_url = DependencyResolver._source_url(mod) or GeodeWebsiteClient().get_source_url(mod.id)
+        if source_url: print(f"Source: {source_url}")
         if mod.api_headers:
             print("Public API headers:")
             for header in mod.api_headers: print(f"  {header}")
@@ -192,8 +196,22 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, RuntimeError) as error:
             print(f"Clang scan failed: {error}", file=sys.stderr)
             return 1
-        for item in declarations:
-            print(f"{item.kind:18} {item.qualified_name}")
+        if args.json_output:
+            args.json_output.parent.mkdir(parents=True, exist_ok=True)
+            args.json_output.write_text(json.dumps([
+                {"name": item.name, "kind": item.kind, "qualified_name": item.qualified_name,
+                 "header": item.header, "signature": item.signature,
+                 "return_type": item.return_type, "parameters": list(item.parameters),
+                 "parameter_names": list(item.parameter_names), "access": item.access,
+                 "is_static": item.is_static, "is_virtual": item.is_virtual,
+                 "is_const": item.is_const, "line": item.line}
+                for item in declarations
+            ], indent=2), encoding="utf-8")
+            print(f"Declaration metadata written to: {args.json_output}")
+        else:
+            for item in declarations:
+                signature = item.signature or ""
+                print(f"{item.kind:20} {item.qualified_name} {signature}")
         print(f"Found {len(declarations)} declarations.")
         return 0
     if args.command == "run":
