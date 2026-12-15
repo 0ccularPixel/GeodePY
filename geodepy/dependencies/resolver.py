@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+from urllib.parse import urlsplit, urlunsplit
 from typing import Any
 from geodepy.dependencies.declarations import DependencySpec
 from geodepy.index import IndexClient, IndexMod
@@ -43,7 +44,12 @@ class DependencyResolver:
             candidate = candidate.get("url")
         if not isinstance(candidate, str) or not candidate.startswith(("https://", "http://")):
             return None
-        return candidate
+        parsed = urlsplit(candidate)
+        if parsed.hostname == "github.com":
+            parts = [part for part in parsed.path.split("/") if part]
+            if len(parts) >= 2:
+                return urlunsplit((parsed.scheme, parsed.netloc, "/" + "/".join(parts[:2]), "", ""))
+        return candidate.rstrip("/")
 
     def resolve(self, spec: DependencySpec) -> ResolvedDependency:
         mod = self.index.get_mod(spec.id)
