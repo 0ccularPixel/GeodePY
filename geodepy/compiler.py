@@ -237,7 +237,16 @@ def _callback_body(function: ast.FunctionDef, filename: str):
         if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
             raise GeodePyError("Click callbacks currently support geodepy.log(), geodepy.cpp(), and pass.", filename=filename, line=statement.lineno, code="GPY1104")
         call = statement.value
-        if _is_geodepy_call(call, "cpp"):
+        if _is_geodepy_call(call, "alert"):
+            if len(call.args) not in {2, 3} or call.keywords:
+                raise GeodePyError("geodepy.alert expects title, message, and optional button text.", filename=filename, line=statement.lineno, code="GPY1105")
+            values = [_literal(arg, filename, statement.lineno) for arg in call.args]
+            if not all(isinstance(value, str) for value in values):
+                raise GeodePyError("geodepy.alert arguments must be literal strings.", filename=filename, line=statement.lineno, code="GPY1105")
+            if len(values) == 2:
+                values.append("OK")
+            lines.append("        FLAlertLayer::create(" + ", ".join(json.dumps(value, ensure_ascii=True) for value in values) + ")->show();")
+        elif _is_geodepy_call(call, "cpp"):
             if len(call.args) != 1 or call.keywords:
                 raise GeodePyError("geodepy.cpp expects one literal C++ string.", filename=filename, line=statement.lineno, code="GPY1008")
             native = _literal(call.args[0], filename, statement.lineno)
@@ -247,7 +256,7 @@ def _callback_body(function: ast.FunctionDef, filename: str):
         else:
             is_log = _is_geodepy_call(call, "log") or (isinstance(call.func, ast.Name) and call.func.id == "log")
             if not is_log or len(call.args) != 1 or call.keywords:
-                raise GeodePyError("Click callbacks currently support only geodepy.log() and geodepy.cpp().", filename=filename, line=statement.lineno, code="GPY1104")
+                raise GeodePyError("Click callbacks support geodepy.log(), geodepy.alert(), and geodepy.cpp().", filename=filename, line=statement.lineno, code="GPY1104")
             message = _literal(call.args[0], filename, statement.lineno)
             if not isinstance(message, str):
                 raise GeodePyError("log() requires a literal string.", filename=filename, line=statement.lineno, code="GPY1002")
