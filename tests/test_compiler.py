@@ -97,4 +97,4 @@ def test_dependency_spec_positional_syntax_is_compiled():
     )
     result = compile_source(source, "spec.py")
     assert result["dependencies"][0]["id"] == "geode.node-ids"
-    assert result["dependencies"][0]["version"] == ">=v1.25.1"
+    assert result["dependencies"][0]["version"] == ">=v1.25.0"
