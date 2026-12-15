@@ -250,6 +250,12 @@ class FunctionTranspiler:
                 return _cpp_string(_NODE_IDS.get(node.args[0].value, node.args[1].value))
             except (AttributeError, KeyError) as error:
                 self.fail(str(error), node, code="GPY1400")
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy"
+                and node.func.attr == "node"):
+            if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                self.fail("geodepy.node expects one literal node ID.", node)
+            return "this->getChildByIDRecursive(" + _cpp_string(node.args[0].value) + ")"
         if isinstance(node, ast.Constant):
             if isinstance(node.value, str):
                 return _cpp_string(node.value)
