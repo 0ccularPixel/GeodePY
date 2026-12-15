@@ -70,12 +70,18 @@ class FunctionTranspiler:
             if isinstance(node.value, str):
                 return "std::string"
         if isinstance(node, ast.UnaryOp):
-            return self.infer_type(node.operand)
+            return "bool" if isinstance(node.op, ast.Not) else self.infer_type(node.operand)
         if isinstance(node, ast.BinOp):
             left, right = self.infer_type(node.left), self.infer_type(node.right)
             if "std::string" in {left, right} and isinstance(node.op, ast.Add):
                 return "std::string"
-            return "double" if "double" in {left, right} or isinstance(node.op, ast.Div) else "long long"
+            if isinstance(node.op, ast.FloorDiv):
+                return "long long"
+            if isinstance(node.op, ast.Pow) or isinstance(node.op, ast.Div):
+                return "double"
+            if isinstance(node.op, ast.Mod) and "double" in {left, right}:
+                return "double"
+            return "double" if "double" in {left, right} else "long long"
         if isinstance(node, ast.BoolOp) or isinstance(node, ast.Compare):
             return "bool"
         if isinstance(node, ast.JoinedStr):
