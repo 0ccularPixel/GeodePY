@@ -64,3 +64,16 @@ def set_scale(id: str, scale: float) -> None:
 def set_text(id: str, text: str) -> None:
     """Change the text of a previously declared bitmap-font label by ID."""
     raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+
+def debug(message: str) -> None:
+    """Emit a native Geode debug log."""
+    raise RuntimeError("GeodePy logging calls are compiled into native Geode code.")
+
+def warn(message: str) -> None:
+    """Emit a native Geode warning log."""
+    raise RuntimeError("GeodePy logging calls are compiled into native Geode code.")
+
+def error(message: str) -> None:
+    """Emit a native Geode error log."""
+    raise RuntimeError("GeodePy logging calls are compiled into native Geode code.")
