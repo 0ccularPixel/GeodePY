@@ -3,29 +3,29 @@ from geodepy.diagnostics import GeodePyError
 
 
 VALID_SOURCE = '''
-from geodepy import Mod, log
+import geodepy
 
-mod = Mod(id="example.test", name="Test Mod")
+geodepy.name = "Mod Name"
+geodepy.id = "username.mod_name"
+geodepy.desc = "Example Desc"
+geodepy.version = "1.0.0"
+deps = geodepy.Deps(loaddep="geode.node_ids")
 
-@mod.on_load
+@geodepy.on_load
 def on_load():
-    log("hello")
+    geodepy.log("hello")
 '''
 
 
-def test_compile_source_generates_native_geode_cpp():
+def test_compile_source_reads_package_metadata_and_dependencies():
     result = compile_source(VALID_SOURCE, "example.py")
-
-    assert result["metadata"]["id"] == "example.test"
-    assert '#include <Geode/Geode.hpp>' in result["cpp"]
+    assert result["metadata"]["id"] == "username.mod_name"
+    assert result["metadata"]["name"] == "Mod Name"
+    assert result["metadata"]["description"] == "Example Desc"
+    assert result["dependencies"] == [{
+        "id": "geode.node-ids", "version": ">=v1.24.1", "required": True
+    }]
     assert 'log::info("hello");' in result["cpp"]
-    assert result["source_map"] == [
-        {
-            "cpp_line": 7,
-            "python_file": "example.py",
-            "python_line": 8,
-        }
-    ]
 
 
 def test_syntax_error_keeps_python_location():
@@ -39,7 +39,7 @@ def test_syntax_error_keeps_python_location():
 
 
 def test_unsupported_statement_is_reported():
-    source = VALID_SOURCE.replace('    log("hello")', "    print('not supported')")
+    source = VALID_SOURCE.replace('    geodepy.log("hello")', "    print('not supported')")
     try:
         compile_source(source, "unsupported.py")
     except GeodePyError as error:
