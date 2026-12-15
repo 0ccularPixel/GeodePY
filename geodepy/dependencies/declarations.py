@@ -27,6 +27,11 @@ class DependencyNamespace:
     @staticmethod
     def load(mod_id: str, version: str = "any", *, required: bool = True) -> DependencySpec:
         """Declare any Geode Index mod by ID; no network access occurs here."""
+        known = find_dependency(mod_id) if isinstance(mod_id, str) else None
+        if known:
+            mod_id = known["id"]
+            if version == "any":
+                version = known.get("version", version)
         return DependencySpec(mod_id, version, required)
 
 dependency = DependencyNamespace()
