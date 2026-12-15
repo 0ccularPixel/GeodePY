@@ -35,3 +35,8 @@ def toggle(text: str, *, on_click: Callable | str, position=(0, 0),
            default: bool = False) -> None:
     """Declare a native Geometry Dash checkbox/toggler in the main menu."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
+
+def image_button(image: str, *, on_click: Callable | str, position=(0, 0),
+                 id: str | None = None, scale: float = 1.0) -> None:
+    """Declare a native sprite-backed menu button using a project resource image."""
+    raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
