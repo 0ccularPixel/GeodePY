@@ -1,7 +1,7 @@
 """GeodePy: a Python-first framework for native Geode mod development."""
 from geodepy.compiler import compile_project, compile_source, resolve_project_dependencies
 from geodepy.diagnostics import GeodePyError
-from geodepy.dsl import Mod, alert, cpp, include, log, on_load, on_menu, on_click, use, set_visible, set_scale, set_text, debug, warn, error, is_toggled, set_toggled, hook, get_setting, set_setting, get_saved, set_saved, set_position, set_rotation, set_opacity, set_color, set_enabled
+from geodepy.dsl import Mod, alert, cpp, include, log, on_load, on_menu, on_click, on_update, use, set_visible, set_scale, set_text, debug, warn, error, is_toggled, set_toggled, hook, get_setting, set_setting, get_saved, set_saved, set_position, set_rotation, set_opacity, set_color, set_enabled, play_sound, window_width, window_height, random_int, random_float
 from geodepy.dependencies import Deps, DependencySpec, dependency, DependencyResolver, ResolvedDependency
 from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES, NODE_IDS_DEPENDENCY, NodeIDsIntegration, find_dependency, get_api
 from geodepy.index import GeodeIndexError, GeodeWebsiteClient, IndexClient, IndexMod, extract_source_repository
@@ -35,7 +35,7 @@ __all__ = [
     "API_CATALOG", "BUILTIN_APIS", "COMMON_DEPENDENCIES", "ClangASTScanner",
     "Deps", "DependencySpec", "dependency", "DependencyResolver", "ResolvedDependency", "find_dependency", "get_api", "GeodeIndexError", "GeodePyError", "IndexClient",
     "IndexMod", "GeodeWebsiteClient", "extract_source_repository", "Mod", "NODE_IDS_DEPENDENCY", "NODE_ID_CATALOG", "NODE_ID_SOURCES", "NODE_IDS_VERSION", "NodeIDCatalog", "NodeIDLayer", "NodeIDsIntegration", "render_cpp_header", "SDKScanner",
-    "compile_project", "compile_source", "resolve_project_dependencies", "alert", "cpp", "include", "use", "on_menu", "on_click", "button", "label", "sprite", "toggle", "hook", "is_toggled", "set_toggled", "get_setting", "set_setting", "get_saved", "set_saved", "set_position", "set_rotation", "set_opacity", "set_color", "set_enabled", "set_visible", "set_scale", "set_text", "debug", "warn", "error", "developer", "developers", "desc",
+    "compile_project", "compile_source", "resolve_project_dependencies", "alert", "cpp", "include", "use", "on_menu", "on_click", "on_update", "button", "label", "sprite", "toggle", "hook", "is_toggled", "set_toggled", "get_setting", "set_setting", "get_saved", "set_saved", "set_position", "set_rotation", "set_opacity", "set_color", "set_enabled", "play_sound", "window_width", "window_height", "random_int", "random_float", "set_visible", "set_scale", "set_text", "debug", "warn", "error", "developer", "developers", "desc",
     "early_load", "geode", "gd", "id", "issues", "incompatibilities", "init_project", "log",
     "name", "node_ids", "on_load", "repository", "links", "resources", "settings", "tags", "api", "version",
 ]
