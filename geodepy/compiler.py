@@ -257,6 +257,30 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     if len(menu_handlers) > 1:
         raise GeodePyError("Only one @geodepy.on_menu handler is currently supported.", filename=filename, code="GPY1100")
     ui_elements = _ui_declarations(menu_handlers[0], filename) if menu_handlers else []
+    for handler in [*load_handlers, *menu_handlers, *callbacks.values()]:
+        if handler.args.args or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg:
+            raise GeodePyError("Native lifecycle and click handlers cannot declare Python parameters.", filename=filename, line=handler.lineno, code="GPY1109")
+    declared_ui = {}
+    for element in ui_elements:
+        if element["id"]:
+            if element["id"] in declared_ui:
+                raise GeodePyError(f"Duplicate UI node ID {element['id']!r}.", filename=filename, line=element["line"], code="GPY1108")
+            declared_ui[element["id"]] = element["kind"]
+    for callback in callbacks.values():
+        for node in ast.walk(callback):
+            if not isinstance(node, ast.Call) or not any(_is_geodepy_call(node, name) for name in ("set_visible", "set_scale", "set_text")):
+                continue
+            operation = node.func.attr
+            if not node.args or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                raise GeodePyError(f"geodepy.{operation} requires a literal UI node ID.", filename=filename, line=node.lineno, code="GPY1108")
+            target_id = node.args[0].value
+            if target_id not in declared_ui:
+                raise GeodePyError(f"UI node ID {target_id!r} is not declared in @geodepy.on_menu.", filename=filename, line=node.lineno, code="GPY1108")
+            if operation == "set_text" and declared_ui[target_id] != "label":
+                raise GeodePyError("geodepy.set_text can only target a label ID.", filename=filename, line=node.lineno, code="GPY1108")
+    for node in ast.walk(load_handlers[0]):
+        if isinstance(node, ast.Call) and any(_is_geodepy_call(node, name) for name in ("set_visible", "set_scale", "set_text")):
+            raise GeodePyError("UI state changes are only available inside @geodepy.on_click callbacks.", filename=filename, line=node.lineno, code="GPY1108")
     for element in ui_elements:
         if element["callback"] and element["callback"] not in callbacks:
             raise GeodePyError(f"Button callback {element['callback']!r} is not decorated with @geodepy.on_click.", filename=filename, line=element["line"], code="GPY1103")
