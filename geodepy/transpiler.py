@@ -68,6 +68,8 @@ class FunctionTranspiler:
             return "bool"
         if isinstance(node, ast.JoinedStr):
             return "std::string"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
+            return "bool"
         if isinstance(node, ast.Name) and node.id in self.locals:
             return self.locals[node.id + "__type"]
         return "long long"
@@ -178,6 +180,11 @@ class FunctionTranspiler:
         if isinstance(node, ast.BoolOp):
             op = " && " if isinstance(node.op, ast.And) else " || "
             return "(" + op.join(self.expression(value) for value in node.values) + ")"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
+            if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                self.fail("geodepy.is_toggled expects one literal toggle ID.", node)
+            toggle_id = _cpp_string(node.args[0].value)
+            return "(static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive(" + toggle_id + ")) && static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive(" + toggle_id + "))->isToggled())"
         if isinstance(node, ast.JoinedStr):
             fmt = ""
             args = []
@@ -222,6 +229,12 @@ class FunctionTranspiler:
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("geodepy.cpp expects one literal C++ string.", node)
             return [indent + line for line in call.args[0].value.splitlines()]
+        if name == "set_toggled":
+            if len(call.args) != 2 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("geodepy.set_toggled expects a literal toggle ID and a boolean.", node)
+            toggle_id = _cpp_string(call.args[0].value)
+            value = self.expression(call.args[1])
+            return [indent + f'if (auto* gpyToggle = static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive({toggle_id}))) gpyToggle->toggle({value});']
         if name in {"set_visible", "set_scale", "set_text"}:
             if len(call.args) != 2 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail(f"geodepy.{name} expects a literal UI ID and a value.", node)
