@@ -126,14 +126,16 @@ def _hook_configuration(function: ast.FunctionDef, filename: str) -> dict[str, A
     if not isinstance(call_original, bool):
         raise GeodePyError("call_original must be a boolean.",
                            filename=filename, line=decorator.lineno, code="GPY1300")
+    def valid_cpp_type(value: Any) -> bool:
+        return (isinstance(value, str) and bool(value.strip())
+                and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_:<> ,*&]*", value.strip()) is not None)
     parameters = options.get("parameters", [])
-    supported_types = {"bool", "int", "float", "double", "std::string"}
-    if not isinstance(parameters, list) or any(value not in supported_types for value in parameters):
-        raise GeodePyError("Hook parameters must be a list of supported C++ types: bool, int, float, double, std::string.",
+    if not isinstance(parameters, list) or any(not valid_cpp_type(value) for value in parameters):
+        raise GeodePyError("Hook parameters must be a list of safe C++ type names.",
                            filename=filename, line=decorator.lineno, code="GPY1302")
     return_type = options.get("returns", "void")
-    if return_type not in supported_types | {"void"}:
-        raise GeodePyError("Hook return type must be void, bool, int, float, double or std::string.",
+    if not valid_cpp_type(return_type):
+        raise GeodePyError("Hook return type must be a safe C++ type name.",
                            filename=filename, line=decorator.lineno, code="GPY1302")
     if return_type != "void" and not call_original:
         raise GeodePyError("Non-void hooks must call the original method so GeodePy can provide a fallback return value.",
