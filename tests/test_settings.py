@@ -26,7 +26,7 @@ def on_load():
 '''
     result = compile_source(source)
     cpp = result["cpp"]
-    assert 'Mod::get()->getSettingValue<bool>("enabled")' in cpp
+    assert '(Mod::get()->hasSetting("enabled") ? Mod::get()->getSettingValue<bool>("enabled") : false)' in cpp
     assert 'Mod::get()->setSettingValue<bool>("enabled", (!gpy_enabled))' in cpp
     assert 'Mod::get()->getSavedValue<long long>("visits", 0)' in cpp
     assert 'Mod::get()->setSavedValue<long long>("visits", (gpy_visits + 1))' in cpp
