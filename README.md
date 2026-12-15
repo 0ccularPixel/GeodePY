@@ -2,11 +2,11 @@
 
 **A Python-first library for authoring native Geometry Dash Geode mods.**
 
-GeodePy is imported into a normal Python project. Its compiler reads supported Python declarations, generates C++ and keeps the finished mod native. Players do not need Python installed.
+GeodePy is a Python package and compiler framework. You author a mod in Python; GeodePy lowers supported declarations into ordinary C++ and updates the normal Geode project files. The finished mod is native: players do not need Python installed.
 
-> Early development: the compiler currently supports a deliberately small DSL. It does not translate arbitrary Python.
+> Early development: the current compiler is a deliberately limited DSL compiler, not a general Python-to-C++ translator.
 
-## Authoring
+## Authoring a mod
 
 ```python
 import geodepy
@@ -14,11 +14,14 @@ import geodepy
 geodepy.name = "Mod Name"
 geodepy.id = "username.mod_name"
 geodepy.desc = "Example Desc"
-geodepy.version = "1.0.0"
+geodepy.version = "v1.0.0"
 geodepy.developer = "Username"
+geodepy.geode = "6.0.0"
+geodepy.gd = {"win": "2.2091", "android": "2.2091"}
 
 deps = geodepy.Deps(
     loaddep="geode.node_ids",
+    optional="someone.cool-api",
 )
 
 @geodepy.on_load
@@ -26,30 +29,68 @@ def on_load():
     geodepy.log("Hello from my native Geode mod!")
 ```
 
-The built-in alias `geode.node_ids` resolves to the real Geode mod ID `geode.node-ids`. You can also pass an actual mod ID directly. Use `optional=` for optional dependencies. GeodePy writes dependencies into the current Geode `mod.json` dependency map; Geode CLI resolves and downloads them.
+Module-level metadata fields map to mod.json. Dictionary and list literals are supported for structured metadata.
 
-## Install for development
+## Dependencies
 
-```powershell
-python -m pip install -e .
-python -m geodepy doctor
-python -m geodepy compile path\to\geode-project
+Use geodepy.Deps to declare external Geode mods:
+
+- loaddep adds required dependencies.
+- optional adds optional dependencies.
+- Values can be a single ID or a list of IDs.
+- geode.node_ids is a built-in alias for the real mod ID geode.node-ids.
+- geodepy.DependencySpec("some.mod", ">=v1.2.0") allows a version constraint.
+
+GeodePy writes declarations into Geode's dependency map. Geode CLI resolves dependencies and provides their headers/libraries to the native build. Python imports do not download mods at import time.
+
+## Built-in Geode ecosystem tools
+
+Importing geodepy exposes its authoring helpers, curated API catalog, NodeIDs integration, SDK scanners, and Geode Index client.
+
+```python
+import geodepy
+
+mod = geodepy.IndexClient().get_mod("geode.node-ids")
+print(mod.name, mod.version)
 ```
 
-The target project must currently be an existing Geode CLI project containing `mod.json` and `CMakeLists.txt`.
+The Index client currently supports lookup by exact mod ID. It does not invent search endpoints or infer undocumented C++ APIs.
 
-## Built-in APIs and integrations
+## Development commands
 
-Importing `geodepy` exposes the built-in API catalog, dependency declarations, and NodeIDs integration. The API catalog describes commonly used Geode and Cocos2d symbols; SDK-aware validation and broad binding generation are still in development.
+Install GeodePy in editable mode:
 
-NodeIDs is an external Geode mod, not part of the SDK. GeodePy declares it as a dependency and can emit the documented NodeIDs C++ include/call pattern.
+```powershell
+python -m pip install -e ".[dev]"
+```
 
-## Important distinction
+Useful commands:
 
-Python imports expose GeodePy's authoring helpers and metadata. They do not download Geode mods at Python import time. Native mod dependencies are written to `mod.json` and resolved by Geode's toolchain.
+```powershell
+geodepy doctor
+geodepy apis
+geodepy deps
+geodepy index-mod geode.node-ids
+geodepy scan-sdk C:\GeodeSDK
+geodepy scan-header C:\GeodeSDK\loader\include\Geode\Geode.hpp
+geodepy compile C:\Path\To\GeodeMod
+geodepy build C:\Path\To\GeodeMod
+geodepy run C:\Path\To\GeodeMod
+```
 
-## Current limitations
+scan-sdk is a best-effort regex discovery index. scan-header invokes Clang's C++ AST parser and may need extra include/define arguments for complex SDK headers. build first compiles Python source and then invokes the official geode build command. run invokes geode run.
 
-- Supported Python DSL is intentionally narrow; arbitrary Python needs explicit native lowering.
-- Build orchestration, full SDK bindings, and one-click game testing are roadmap items.
-- The installed SDK remains the source of truth for C++ declarations.
+The target for compile and build must currently be a normal Geode CLI project with mod.json and CMakeLists.txt.
+
+## Compiler boundary
+
+GeodePy currently supports metadata declarations, required and optional dependency declarations, one @geodepy.on_load handler, and literal-string logging. Unsupported Python is reported with its source filename and line rather than silently producing incorrect C++.
+
+The long-term architecture is broader: SDK-aware bindings, native hook/event lowering, dependency API imports, source maps, diagnostics, and a complete native build/test workflow. Arbitrary Python features require explicit compiler support or a native C++ escape hatch.
+
+## Geode references
+
+- Geode SDK: https://github.com/geode-sdk/geode
+- Geode documentation: https://docs.geode-sdk.org/
+- Geode Mod Index API: https://api.geode-sdk.org/
+- NodeIDs: https://github.com/geode-sdk/NodeIDs
