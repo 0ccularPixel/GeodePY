@@ -81,15 +81,15 @@ def _choose_option(title: str, options: list[tuple[str, str]]) -> str:
             cursor = ">" if index == selected else " "
             print(f" {cursor} {label}")
         key = msvcrt.getwch()
-        if key in {"\\x00", "\\xe0"}:
+        if key in {"\x00", "\xe0"}:
             key = msvcrt.getwch()
             if key == "H":
                 selected = (selected - 1) % len(options)
             elif key == "P":
                 selected = (selected + 1) % len(options)
-        elif key in {"\\r", "\\n"}:
+        elif key in {"\r", "\n"}:
             return options[selected][0]
-        elif key == "\\x1b":
+        elif key == "\x1b":
             raise KeyboardInterrupt
 
 
