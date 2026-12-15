@@ -17,6 +17,8 @@ class ClangDeclaration:
     signature: str | None = None
     access: str | None = None
     parameters: tuple[str, ...] = ()
+    parameter_names: tuple[str, ...] = ()
+    return_type: str | None = None
     is_static: bool = False
     is_virtual: bool = False
     is_const: bool = False
@@ -34,7 +36,7 @@ class ClangASTScanner:
     _RECORD_KINDS = {"CXXRecordDecl", "RecordDecl"}
     _FUNCTION_KINDS = {
         "FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl",
-        "CXXDestructorDecl", "ConversionFunctionDecl",
+        "CXXDestructorDecl", "CXXConversionDecl",
     }
     _TYPE_KINDS = {"EnumDecl", "TypeAliasDecl", "TypedefDecl", "FieldDecl", "VarDecl"}
 
@@ -69,11 +71,13 @@ class ClangASTScanner:
             qualified = "::".join([*scopes, name])
             type_info = node.get("type") if isinstance(node.get("type"), dict) else {}
             signature = type_info.get("qualType")
-            parameters = tuple(
-                child.get("type", {}).get("qualType", "")
-                for child in node.get("inner", [])
+            parameter_nodes = [
+                child for child in node.get("inner", [])
                 if isinstance(child, dict) and child.get("kind") == "ParmVarDecl"
-            )
+            ]
+            parameters = tuple(child.get("type", {}).get("qualType", "") for child in parameter_nodes)
+            parameter_names = tuple(child.get("name", "") for child in parameter_nodes)
+            return_type = signature.split("(", 1)[0].strip() if signature and "(" in signature else None
             location = node.get("loc") or {}
             line = location.get("line")
             declarations.append(ClangDeclaration(
@@ -84,6 +88,8 @@ class ClangASTScanner:
                 signature=signature,
                 access=access,
                 parameters=parameters,
+                parameter_names=parameter_names,
+                return_type=return_type,
                 is_static=node.get("storageClass") == "static",
                 is_virtual=bool(node.get("virtual")),
                 is_const=bool(signature and signature.rstrip().endswith(" const")),
