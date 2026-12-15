@@ -15,6 +15,13 @@ def menu():
         position=(0, 0),
         id="geodepy-popup-button",
     )
+    geodepy.toggle(
+        "Enable feature",
+        on_click=toggle_feature,
+        position=(0, -55),
+        id="feature-toggle",
+        default=True,
+    )
 
 @geodepy.on_click
 def show_popup():
@@ -23,6 +30,13 @@ def show_popup():
         "This popup was opened by a native C++ button callback.",
         "Great!",
     )
+
+@geodepy.on_click
+def toggle_feature():
+    if geodepy.is_toggled("feature-toggle"):
+        geodepy.set_text("geodepy-title", "Feature enabled")
+    else:
+        geodepy.set_text("geodepy-title", "Feature disabled")
 
 @geodepy.on_load
 def on_load():
