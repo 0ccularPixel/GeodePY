@@ -71,6 +71,19 @@ class DependencyResolver:
         else:
             warning = "The Geode listing does not advertise a public source repository."
         headers = list(mod.api_headers)
+        if source_path and not headers:
+            source_manifest = source_path / "mod.json"
+            if source_manifest.is_file():
+                try:
+                    source_metadata = json.loads(source_manifest.read_text(encoding="utf-8-sig"))
+                    api_metadata = source_metadata.get("api", {}) if isinstance(source_metadata, dict) else {}
+                    raw_headers = api_metadata.get("headers", []) if isinstance(api_metadata, dict) else []
+                    if isinstance(raw_headers, str):
+                        raw_headers = [raw_headers]
+                    if isinstance(raw_headers, list):
+                        headers = [item for item in raw_headers if isinstance(item, str)]
+                except (OSError, json.JSONDecodeError):
+                    pass
         discovered = []
         if source_path:
             for pattern in headers:
