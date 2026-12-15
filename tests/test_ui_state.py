@@ -77,3 +77,52 @@ def on_load():
         assert error.code == "GPY1107"
     else:
         raise AssertionError("Expected missing sprite asset to be rejected")
+
+
+def test_ui_state_operations_require_a_matching_declared_node():
+    source = '''
+import geodepy
+geodepy.name = "Invalid UI State"
+geodepy.id = "test.invalid-ui-state"
+@geodepy.on_menu
+def menu():
+    geodepy.label("Status", id="status")
+    geodepy.button("Press", on_click=pressed)
+@geodepy.on_click
+def pressed():
+    geodepy.set_text("missing", "Oops")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert error.code == "GPY1108"
+        assert "not declared" in str(error)
+    else:
+        raise AssertionError("Expected missing UI node to be rejected")
+
+
+def test_set_text_cannot_target_a_button():
+    source = '''
+import geodepy
+geodepy.name = "Wrong UI Type"
+geodepy.id = "test.wrong-ui-type"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Press", on_click=pressed, id="button")
+@geodepy.on_click
+def pressed():
+    geodepy.set_text("button", "Oops")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert error.code == "GPY1108"
+        assert "only target a label" in str(error)
+    else:
+        raise AssertionError("Expected set_text button target to be rejected")
