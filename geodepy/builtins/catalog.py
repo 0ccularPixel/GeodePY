@@ -23,6 +23,13 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
     "cocos2d.CCLayer": {"kind": "class", "cpp": "cocos2d::CCLayer", "description": "Base layer node.", "source": "https://docs.geode-sdk.org/"},
     "cocos2d.CCSprite": {"kind": "class", "cpp": "cocos2d::CCSprite", "description": "2D sprite node.", "source": "https://docs.geode-sdk.org/"},
     "cocos2d.CCLabelBMFont": {"kind": "class", "cpp": "cocos2d::CCLabelBMFont", "description": "Bitmap-font label node.", "source": "https://docs.geode-sdk.org/"},
+    "api.geode.texture_loader": {
+        "kind": "external_dependency", "mod_id": "geode.texture-loader",
+        "header": "geode.texture-loader/include/TextureLoader.hpp",
+        "description": "Texture Loader public API for pack discovery and application.",
+        "members": ["isLoaded", "getAvailablePacks", "getAppliedPacks", "openPopup"],
+        "source": "https://github.com/geode-sdk/textureldr",
+    },
     "api.hjfod.gmd_api": {
         "kind": "external_dependency", "mod_id": "hjfod.gmd-api",
         "header": "hjfod.gmd-api/include/GMD.hpp",
