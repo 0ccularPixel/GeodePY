@@ -53,7 +53,7 @@ def _extract_configuration(tree: ast.Module, filename: str):
             if (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
                     and target.value.id == "geodepy" and target.attr in METADATA_FIELDS):
                 value = _literal(node.value, filename, node.lineno)
-                metadata["description" if target.attr == "desc" else target.attr] = value
+                metadata[{"desc": "description", "early_load": "early-load"}.get(target.attr, target.attr)] = value
             elif isinstance(target, ast.Name) and target.id == "mod":
                 legacy_mod = node.value
             elif isinstance(target, ast.Name) and target.id == "deps":
