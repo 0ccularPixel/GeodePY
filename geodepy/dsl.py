@@ -26,7 +26,7 @@ def log(message: str) -> None:
     raise RuntimeError("GeodePy DSL calls are compiled into native Geode code.")
 
 def cpp(source: str) -> None:
-    """Insert native C++ inside the current generated hook body."""
+    """Insert native C++ at file scope or inside the generated load handler."""
     raise RuntimeError("GeodePy C++ escape blocks are compiled, not executed in Python.")
 
 def include(header: str) -> None:
