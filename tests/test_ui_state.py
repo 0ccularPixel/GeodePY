@@ -1,4 +1,3 @@
-from geodepy.compiler import compile_source
 import json
 
 from geodepy.compiler import compile_project, compile_source
