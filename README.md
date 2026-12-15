@@ -364,3 +364,15 @@ def on_button():
 ~~~
 
 This is deliberately an unsafe-power-user escape hatch: the literal portions are inserted as C++ source without semantic validation. The interpolated expressions are still translated and type-checked by Geode's C++ compiler. Use the ordinary DSL wherever it exists.
+
+The UI state API also includes position, rotation, opacity, RGB tint and enabled-state changes. For example:
+
+~~~python
+@geodepy.on_click
+def style_button():
+    geodepy.set_position("logo", 20, 40)
+    geodepy.set_rotation("logo", 15)
+    geodepy.set_opacity("logo", 180)
+    geodepy.set_color("logo", 255, 160, 90)
+    geodepy.set_enabled("action-button", False)
+~~~
