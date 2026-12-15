@@ -166,7 +166,7 @@ def _new_project_wizard() -> int:
     template = _choose_option("SELECT A TEMPLATE", list(TEMPLATES.items()))
     print(f"  {_UI.BLUE}{_UI.BOLD}PROJECT CONFIGURATION{_UI.RESET}")
     print(f"  {_UI.MUTED}Press Enter to use each suggested default.{_UI.RESET}\n")
-    default_path = str(Path.cwd() / "MyGeodePyMod")
+    default_path = str(Path(__file__).resolve().parent.parent / "Mods" / "MyGeodePyMod")
     path = _UI.prompt("Project folder", default_path)
     name = _UI.prompt("Mod name", "My GeodePy Mod")
     default_id = re.sub(r"[^A-Za-z0-9_.-]+", "-", name.lower()).strip("-.") or "username.my-mod"
