@@ -117,9 +117,13 @@ node.scale_by(0.3, 0.5)
 node.rotate_to(0.3, 45)
 node.rotate_by(0.3, 15)
 node.fade_to(0.5, 180)
+node.tint_to(0.5, 255, 128, 64)
+node.blink(1.0, 3)
+node.jump_to(0.8, 100, 200, 50, 2)
+node.jump_by(0.8, 10, 20, 25, 1)
 node.fade_in(0.2)
 node.fade_out(0.2)
 node.stop_actions()
 ~~~
 
-Durations are seconds. Movement coordinates are in Cocos2d points. Opacity is in the 0–255 range. These methods lower to Cocos2d action objects and CCNode::runAction; stop_actions calls stopAllActions. Actions run on the game thread and are owned by the target node.
+Durations are seconds. Movement and jump coordinates are in Cocos2d points. Opacity and RGB tint channels are in the 0–255 range. These methods lower to Cocos2d action objects and CCNode::runAction; stop_actions calls stopAllActions. Actions run on the game thread and are owned by the target node.
