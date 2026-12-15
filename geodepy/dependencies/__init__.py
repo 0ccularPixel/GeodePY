@@ -1,5 +1,5 @@
-"""Geode mod dependency metadata helpers."""
+"""Geode mod dependency declarations and manifest helpers."""
+from .declarations import Deps, DependencySpec
+from .manifest import add_dependency, merge_manifest
 
-from .manifest import add_dependency
-
-__all__ = ["add_dependency"]
+__all__ = ["Deps", "DependencySpec", "add_dependency", "merge_manifest"]
