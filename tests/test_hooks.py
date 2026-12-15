@@ -151,3 +151,41 @@ def test_gameplay_hook_example_compiles():
     assert "void postUpdate(float dt) {" in cpp
     assert "PlayLayer::postUpdate(dt);" in cpp
     assert "fmt::format" in cpp
+
+
+def test_hook_accepts_custom_geode_cpp_parameter_types():
+    source = '''
+import geodepy
+geodepy.name = "Object Hook"
+geodepy.id = "test.object-hook"
+@geodepy.hook("PlayLayer", "manualUpdateObjectColors", parameters=["GameObject*"])
+def after_object_color_update(object):
+    geodepy.log(f"Updated object: {object}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "void manualUpdateObjectColors(GameObject* object) {" in cpp
+    assert "PlayLayer::manualUpdateObjectColors(object);" in cpp
+    assert 'fmt::format("Updated object: {}", object)' in cpp
+
+
+def test_hook_rejects_cpp_type_injection():
+    source = '''
+import geodepy
+geodepy.name = "Unsafe Type"
+geodepy.id = "test.unsafe-type"
+@geodepy.hook("PlayLayer", "postUpdate", parameters=["float); system(\"bad\"); void ("])
+def bad_hook(value):
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert error.code == "GPY1302"
+    else:
+        raise AssertionError("Expected unsafe C++ type to be rejected")
