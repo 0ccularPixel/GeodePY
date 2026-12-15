@@ -1,4 +1,4 @@
-"""Declarations used by GeodePy source files."""
+"""Declarations and native escape hatches used by GeodePy source files."""
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, TypeVar
@@ -22,5 +22,17 @@ def on_load(function: F) -> F:
     return function
 
 def log(message: str) -> None:
-    """Declare a native Geode log operation; this marker is compiled, not run."""
+    """Emit a native Geode info log when compiled."""
     raise RuntimeError("GeodePy DSL calls are compiled into native Geode code.")
+
+def cpp(source: str) -> None:
+    """Insert native C++ inside the current generated hook body."""
+    raise RuntimeError("GeodePy C++ escape blocks are compiled, not executed in Python.")
+
+def include(header: str) -> None:
+    """Include a native header in the generated C++ translation unit."""
+    raise RuntimeError("GeodePy include declarations are compiled, not executed in Python.")
+
+def use(mod_id_or_alias: str) -> None:
+    """Declare a Geode Index dependency and include its registered public API header."""
+    raise RuntimeError("GeodePy dependency activation is compiled, not executed in Python.")
