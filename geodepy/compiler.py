@@ -184,7 +184,7 @@ def _safe_header(header: Any, filename: str, line: int) -> str:
 
 
 def _cpp_number(value: float) -> str:
-    return f"{float(value):g}f"
+    return str(float(value)) + "f"
 
 
 def _ui_declarations(function: ast.FunctionDef, filename: str):
