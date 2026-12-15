@@ -176,7 +176,7 @@ def test_hook_rejects_cpp_type_injection():
 import geodepy
 geodepy.name = "Unsafe Type"
 geodepy.id = "test.unsafe-type"
-@geodepy.hook("PlayLayer", "postUpdate", parameters=["float); system(\"bad\"); void ("])
+@geodepy.hook("PlayLayer", "postUpdate", parameters=["float); system(0); void ("])
 def bad_hook(value):
     pass
 @geodepy.on_load
