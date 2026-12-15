@@ -1,14 +1,14 @@
 """GeodePy: a Python-first framework for native Geode mod development."""
 from geodepy.compiler import compile_project, compile_source
 from geodepy.diagnostics import GeodePyError
-from geodepy.dsl import Mod, cpp, include, log, on_load, use
-from geodepy.dependencies import Deps, DependencySpec
+from geodepy.dsl import Mod, cpp, include, log, on_load, on_menu, on_click, use
+from geodepy.dependencies import Deps, DependencySpec, dependency, DependencyResolver, ResolvedDependency
 from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES, NODE_IDS_DEPENDENCY, NodeIDsIntegration, find_dependency, get_api
 from geodepy.index import GeodeIndexError, IndexClient, IndexMod
 from geodepy.sdk import ClangASTScanner, SDKScanner
 from geodepy.project import init_project
 from geodepy.node_ids import NODE_ID_CATALOG, NODE_ID_SOURCES, NODE_IDS_VERSION, NodeIDCatalog, NodeIDLayer, render_cpp_header
-import geodepy.node_ids as node_ids
+import geodepy.node_ids as node_ids\nfrom geodepy.ui import button, label
 
 __version__ = "0.5.0"
 API_CATALOG = BUILTIN_APIS
@@ -31,9 +31,9 @@ api: dict | None = None
 
 __all__ = [
     "API_CATALOG", "BUILTIN_APIS", "COMMON_DEPENDENCIES", "ClangASTScanner",
-    "Deps", "DependencySpec", "find_dependency", "get_api", "GeodeIndexError", "GeodePyError", "IndexClient",
+    "Deps", "DependencySpec", "dependency", "DependencyResolver", "ResolvedDependency", "find_dependency", "get_api", "GeodeIndexError", "GeodePyError", "IndexClient",
     "IndexMod", "Mod", "NODE_IDS_DEPENDENCY", "NODE_ID_CATALOG", "NODE_ID_SOURCES", "NODE_IDS_VERSION", "NodeIDCatalog", "NodeIDLayer", "NodeIDsIntegration", "render_cpp_header", "SDKScanner",
-    "compile_project", "compile_source", "cpp", "include", "use", "developer", "developers", "desc",
+    "compile_project", "compile_source", "cpp", "include", "use", "on_menu", "on_click", "button", "label", "developer", "developers", "desc",
     "early_load", "geode", "gd", "id", "issues", "incompatibilities", "init_project", "log",
     "name", "node_ids", "on_load", "repository", "resources", "settings", "tags", "api", "version",
 ]
