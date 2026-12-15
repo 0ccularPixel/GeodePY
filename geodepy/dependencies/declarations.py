@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 from typing import Iterable
+from geodepy.builtins.dependencies import find_dependency
 
 _MOD_ID = re.compile(r"^[a-z0-9][a-z0-9_.-]*$")
 
@@ -61,6 +62,8 @@ class Deps:
                 self.dependencies.append(DependencySpec(value.id, value.version,
                     required and value.required, value.source))
             elif isinstance(value, str):
-                self.dependencies.append(DependencySpec(value, required=required))
+                known = find_dependency(value)
+                self.dependencies.append(DependencySpec(known['id'] if known else value,
+                    known.get('version', 'any') if known else 'any', required))
             else:
                 raise TypeError("Dependencies must be mod IDs or dependency.load declarations.")
