@@ -13,7 +13,9 @@ def test_init_project_creates_native_geode_project(tmp_path):
     assert (project / "CMakeLists.txt").is_file()
     assert (project / "main.py").is_file()
     assert (project / "src").is_dir()
-    assert "setup_geode_mod" in (project / "CMakeLists.txt").read_text(encoding="utf-8")
+    cmake = (project / "CMakeLists.txt").read_text(encoding="utf-8")
+    assert "setup_geode_mod" in cmake
+    assert "add_library(${PROJECT_NAME} SHARED ${SOURCES})" in cmake
 
 
 def test_init_project_refuses_to_overwrite_existing_files(tmp_path):
