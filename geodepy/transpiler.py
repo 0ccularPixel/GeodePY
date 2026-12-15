@@ -229,7 +229,7 @@ class FunctionTranspiler:
             value_node = call.args[1]
             value = self.expression(value_node)
             if name == "set_visible":
-                return [indent + f'if (auto* gpyNode = this->getChildByID({element_id})) gpyNode->setVisible({value});']
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setVisible({value});']
             if name == "set_scale":
                 return [indent + f'if (auto* gpyNode = this->getChildByID({element_id})) gpyNode->setScale({value});']
             if self.infer_type(value_node) == "std::string" and not (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)):
