@@ -258,7 +258,7 @@ class FunctionTranspiler:
                 return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setScale({value});']
             if self.infer_type(value_node) == "std::string" and not (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)):
                 value += ".c_str()"
-            return [indent + f'if (auto* gpyLabel = static_cast<CCLabelBMFont*>(this->getChildByID({element_id}))) gpyLabel->setString({value});']
+            return [indent + f'if (auto* gpyLabel = static_cast<CCLabelBMFont*>(this->getChildByIDRecursive({element_id}))) gpyLabel->setString({value});']
         self.fail(f"geodepy.{name}() is not supported in callbacks.", node)
 
     def statements(self, body: list[ast.stmt], level: int = 0) -> list[str]:
