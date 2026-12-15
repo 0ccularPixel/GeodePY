@@ -1,7 +1,6 @@
 from geodepy.compiler import compile_source
 from geodepy.diagnostics import GeodePyError
 
-
 VALID_SOURCE = '''
 import geodepy
 
@@ -9,7 +8,8 @@ geodepy.name = "Mod Name"
 geodepy.id = "username.mod_name"
 geodepy.desc = "Example Desc"
 geodepy.version = "1.0.0"
-deps = geodepy.Deps(loaddep="geode.node_ids")
+geodepy.gd = {"win": "2.2091", "android": "2.2091"}
+deps = geodepy.Deps(loaddep="geode.node_ids", optional="someone.cool-api")
 
 @geodepy.on_load
 def on_load():
@@ -22,9 +22,11 @@ def test_compile_source_reads_package_metadata_and_dependencies():
     assert result["metadata"]["id"] == "username.mod_name"
     assert result["metadata"]["name"] == "Mod Name"
     assert result["metadata"]["description"] == "Example Desc"
-    assert result["dependencies"] == [{
-        "id": "geode.node-ids", "version": ">=v1.24.1", "required": True
-    }]
+    assert result["metadata"]["gd"] == {"win": "2.2091", "android": "2.2091"}
+    assert result["dependencies"] == [
+        {"id": "geode.node-ids", "version": ">=v1.25.1", "required": True},
+        {"id": "someone.cool-api", "version": "*", "required": False},
+    ]
     assert 'log::info("hello");' in result["cpp"]
 
 
