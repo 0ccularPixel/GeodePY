@@ -84,3 +84,21 @@ geodepy.remove_node("status")
 ~~~
 
 These calls target nodes in the current menu layer. remove_node detaches the node from its parent and cleans up its actions. Do not call it repeatedly after a node has already been removed.
+
+## 4.10 Pythonic node handles
+
+Inside a click callback or a typed layer hook, geodepy.node(id) returns a native CCNode pointer handle. You can then use simple Python method calls:
+
+~~~python
+@geodepy.on_click
+def move_status():
+    status = geodepy.node("status")
+    status.set_position(10, 20)
+    status.set_scale(1.25)
+    status.set_visible(False)
+    status.set_text("Hidden")
+~~~
+
+Currently supported methods are set_position, set_scale, set_scale_xy, set_rotation, set_visible, set_anchor, set_content_size, set_z_order, set_opacity, set_color, set_enabled, set_text and remove. Calls are lowered to Cocos2d methods with a null check around the handle.
+
+Node handles are scoped to the currently hooked layer. They cannot be used in the global on_load callback, because that callback has no layer instance. Type-specific methods such as set_text and set_opacity require a compatible runtime node type; choose the handle target accordingly.
