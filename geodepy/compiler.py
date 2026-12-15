@@ -283,7 +283,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
         text_value = (_literal(kwargs["text"], filename, statement.lineno)
                       if call.func.attr == "info_button" and "text" in kwargs
-                      else "" if call.func.attr == "info_button"
+                      else "Quote" if call.func.attr == "info_button"
                       else _literal(call.args[0], filename, statement.lineno))
         if not isinstance(text_value, str):
             raise GeodePyError("UI text or sprite path must be a literal string.", filename=filename, line=statement.lineno, code="GPY1102")
