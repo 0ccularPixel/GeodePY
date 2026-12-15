@@ -10,7 +10,7 @@ from geodepy.project import init_project
 from geodepy.node_ids import NODE_ID_CATALOG, NODE_IDS_VERSION, NodeIDCatalog, NodeIDLayer, render_cpp_header
 import geodepy.node_ids as node_ids
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 API_CATALOG = BUILTIN_APIS
 name: str | None = None
 id: str | None = None
