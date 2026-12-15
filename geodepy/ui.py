@@ -22,3 +22,9 @@ def label(text: str, *, position=(0, 0), id: str | None = None,
           scale: float = 1.0) -> None:
     """Declare a native bitmap-font label inside an on_menu handler."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
+
+
+def sprite(image: str, *, position=(0, 0), id: str | None = None,
+           scale: float = 1.0) -> None:
+    """Add a native CCSprite using an image in the mod's resources directory."""
+    raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
