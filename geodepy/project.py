@@ -68,6 +68,7 @@ def pause_menu():
         id="quotes-pause-menu-button",
         parent="custom",
         parent_id="right-button-menu",
+        page_layer_id="mainlayer",
         page_layer_class="PauseLayer",
         on_click=show_quote,
     )
