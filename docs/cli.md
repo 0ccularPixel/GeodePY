@@ -18,7 +18,7 @@
 | geodepy node-ids PauseLayer | List one layer's IDs |
 | geodepy node-ids --search checkpoint | Search NodeIDs |
 | geodepy index-mod author.mod-id | Look up a Geode Index mod |
-| geodepy scan-sdk PATH | Scan local SDK |
+| geodepy scan-sdk PATH | Regex-index local SDK headers\ngeodepy scan-sdk PATH --clang --max-headers 0 | Clang-parse all public headers |
 | geodepy scan-header HEADER --json FILE | Parse a header with Clang |
 
 ## 8.2 Geode CLI passthrough
@@ -40,3 +40,12 @@ build and test accept --file to select a Python entrypoint and --ninja to reques
 ## 8.4 Exit codes
 
 Successful commands return zero. Argument, Python compilation, dependency resolution or native build failures return non-zero. Preserve full terminal output when reporting an error; Python diagnostics and C++ diagnostics refer to different pipeline stages.
+
+
+## 8.5 Whole-SDK Clang indexing
+
+~~~powershell
+geodepy scan-sdk C:\GeodeSDK --clang --max-headers 250 --output .geodepy\sdk-clang-index.json
+~~~
+
+The Clang mode walks the recognised public SDK header roots, parses each header with the selected Clang executable and writes declarations plus per-header parse failures to JSON. It adds SDK include directories automatically. Use --arg repeatedly for additional compiler definitions or include paths. Set --max-headers 0 to attempt every discovered header; this can take a long time and some headers may still need target-specific compiler flags.
