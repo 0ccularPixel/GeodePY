@@ -113,7 +113,9 @@ class FunctionTranspiler:
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-            if node.func.id in {"abs", "min", "max", "int", "len"}:
+            if node.func.id in {"abs", "min", "max"} and node.args:
+                return self.infer_type(node.args[0])
+            if node.func.id in {"int", "len"}:
                 return "long long"
             if node.func.id in {"float", "round", "pow"}:
                 return "double"
@@ -219,6 +221,10 @@ class FunctionTranspiler:
                 self.fail("String concatenation requires two string values.", node)
             if isinstance(node.op, ast.Div):
                 return "(static_cast<double>(" + left + ") / static_cast<double>(" + right + "))"
+            if isinstance(node.op, ast.Mod) and (
+                self.infer_type(node.left) == "double" or self.infer_type(node.right) == "double"
+            ):
+                return "std::fmod(" + left + ", " + right + ")"
             if isinstance(node.op, ast.Add) and (
                 self.infer_type(node.left) == "std::string" or self.infer_type(node.right) == "std::string"
             ):
