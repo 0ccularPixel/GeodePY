@@ -30,11 +30,22 @@ def _cpp_string(value: str) -> str:
 class FunctionTranspiler:
     filename: str
     function_name: str
+    parameters: tuple[tuple[str, str], ...] = ()
+    return_type: str = "void"
 
     def __post_init__(self):
         self.locals: dict[str, str] = {}
         self.declarations: list[tuple[str, str]] = []
-        self._collect_types = True
+        type_map = {
+            "bool": "bool", "int": "long long", "float": "double",
+            "double": "double", "std::string": "std::string",
+        }
+        for name, cpp_type in self.parameters:
+            if not name.isidentifier() or keyword.iskeyword(name) or name in _CPP_RESERVED:
+                raise GeodePyError(f"Hook parameter name {name!r} is not a safe C++ identifier.",
+                                   filename=self.filename, code="GPY1302")
+            self.locals[name] = name
+            self.locals[name + "__type"] = type_map.get(cpp_type, "long long")
 
     def fail(self, message: str, node: ast.AST, code: str = "GPY1200"):
         raise GeodePyError(message, filename=self.filename,
@@ -244,7 +255,7 @@ class FunctionTranspiler:
             if name == "set_visible":
                 return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setVisible({value});']
             if name == "set_scale":
-                return [indent + f'if (auto* gpyNode = this->getChildByID({element_id})) gpyNode->setScale({value});']
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setScale({value});']
             if self.infer_type(value_node) == "std::string" and not (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)):
                 value += ".c_str()"
             return [indent + f'if (auto* gpyLabel = static_cast<CCLabelBMFont*>(this->getChildByID({element_id}))) gpyLabel->setString({value});']
@@ -300,9 +311,14 @@ class FunctionTranspiler:
                 lines.extend(self.statements(statement.body, level + 1))
                 lines.append(indent + "}")
             elif isinstance(statement, ast.Return):
-                if statement.value is not None:
-                    self.fail("Lifecycle and click callbacks currently return no value.", statement)
-                lines.append(indent + "return;")
+                if statement.value is None:
+                    if self.return_type != "void":
+                        self.fail("This native hook must return a value.", statement, code="GPY1303")
+                    lines.append(indent + "return;")
+                else:
+                    if self.return_type == "void":
+                        self.fail("Void lifecycle and click callbacks cannot return a value.", statement)
+                    lines.append(indent + "return " + self.expression(statement.value) + ";")
             elif isinstance(statement, ast.Break):
                 lines.append(indent + "break;")
             elif isinstance(statement, ast.Continue):
@@ -319,5 +335,11 @@ class FunctionTranspiler:
         return lines
 
 
-def compile_function_body(function: ast.FunctionDef, filename: str, base_indent: int = 0) -> list[str]:
-    return FunctionTranspiler(filename, function.name).compile(function, base_indent)
+def compile_function_body(
+    function: ast.FunctionDef,
+    filename: str,
+    base_indent: int = 0,
+    parameters: tuple[tuple[str, str], ...] = (),
+    return_type: str = "void",
+) -> list[str]:
+    return FunctionTranspiler(filename, function.name, parameters, return_type).compile(function, base_indent)
