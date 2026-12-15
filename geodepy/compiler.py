@@ -21,6 +21,10 @@ METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer",
 def _literal(node: ast.expr, filename: str, line: int):
     if isinstance(node, ast.Constant) and isinstance(node.value, (str, int, float, bool, type(None))):
         return node.value
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+        value = _literal(node.operand, filename, line)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return -value if isinstance(node.op, ast.USub) else value
     if isinstance(node, (ast.List, ast.Tuple)):
         return [_literal(item, filename, line) for item in node.elts]
     if isinstance(node, ast.Dict):
