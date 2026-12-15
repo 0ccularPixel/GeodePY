@@ -400,3 +400,19 @@ def on_load():
 ~~~
 
 The update decorator lowers to a typed PlayLayer postUpdate hook. Window dimensions, random helpers and sound playback lower to native Geode/Cocos2d calls. See the API reference for exact constraints.
+
+
+### Sprite-backed image buttons
+
+~~~python
+@geodepy.on_menu
+def menu():
+    geodepy.image_button("icons/action.png", on_click=pressed,
+                         position=(80, 0), id="action-icon")
+
+@geodepy.on_click
+def pressed():
+    geodepy.log("Image button clicked")
+~~~
+
+Image buttons use a project resource sprite and a native CCMenuItemSpriteExtra callback.
