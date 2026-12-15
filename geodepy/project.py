@@ -74,11 +74,20 @@ geodepy.gd = {{
 def menu():
     geodepy.label("Hello, GeodePy!", position=(0, 90), id="geodepy-greeting")
     geodepy.button("Open Popup", on_click=on_button, position=(0, 0), id="geodepy-example-button")
+    geodepy.toggle("Enable example", on_click=on_toggle, position=(0, -55),
+                   id="geodepy-enabled", default=True)
 
 @geodepy.on_click
 def on_button():
     geodepy.set_text("geodepy-greeting", "Button clicked!")
     geodepy.alert("Hello!", "Your first native GeodePy button works.")
+
+@geodepy.on_click
+def on_toggle():
+    if geodepy.is_toggled("geodepy-enabled"):
+        geodepy.set_text("geodepy-greeting", "Feature enabled")
+    else:
+        geodepy.set_text("geodepy-greeting", "Feature disabled")
 
 @geodepy.on_load
 def on_load():
