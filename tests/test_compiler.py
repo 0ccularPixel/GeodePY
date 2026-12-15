@@ -160,3 +160,34 @@ def test_use_activates_texture_loader_public_api_header():
     result = compile_source(source, "texture_api.py")
     assert "geode.texture-loader" in [dep["id"] for dep in result["dependencies"]]
     assert "geode.texture-loader/include/TextureLoader.hpp" in result["includes"]
+
+
+def test_unsupported_imports_are_reported_instead_of_silently_ignored():
+    source = '''
+import geodepy
+import random
+geodepy.name = "Unsupported Import"
+geodepy.id = "test.unsupported-import"
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    with pytest.raises(GeodePyError) as error:
+        compile_source(source)
+    assert error.value.code == "GPY1009"
+
+
+def test_undecorated_helper_functions_are_rejected():
+    source = '''
+import geodepy
+geodepy.name = "Helper"
+geodepy.id = "test.helper"
+def helper():
+    return 1
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    with pytest.raises(GeodePyError) as error:
+        compile_source(source)
+    assert error.value.code == "GPY1010"
