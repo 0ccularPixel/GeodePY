@@ -30,12 +30,13 @@ def test_resolver_reports_missing_source_without_failing_dependency(tmp_path):
         "id": "author.closed-api",
         "api": {"headers": ["include/API.hpp"]},
     })
-    resolver = DependencyResolver(tmp_path / "cache", index=SimpleNamespace(get_mod=lambda mod_id: mod))
+    resolver = DependencyResolver(tmp_path / "cache", index=SimpleNamespace(get_mod=lambda mod_id: mod),
+                                  website=SimpleNamespace(get_source_url=lambda mod_id: None))
     result = resolver.resolve(DependencySpec("author.closed-api"))
     assert result.id == "author.closed-api"
     assert result.api_headers == ["include/API.hpp"]
     assert result.source_path is None
-    assert "does not advertise" in result.warning
+    assert "website listing" in result.warning
 
 
 def test_resolver_falls_back_to_source_mod_json_api_headers(tmp_path, monkeypatch):
@@ -88,3 +89,22 @@ def test_resolver_invalidates_source_cache_when_version_or_repository_changes(tm
     assert result.source_path == str(fresh_source)
     assert (root / "resolved-version.txt").read_text(encoding="utf-8") == "v2.0.0"
     assert (root / "resolved-source-url.txt").read_text(encoding="utf-8") == "https://github.com/new/api"
+
+
+def test_resolver_uses_geode_website_source_link_when_index_has_none(tmp_path, monkeypatch):
+    source = tmp_path / "website-source"
+    (source / "include").mkdir(parents=True)
+    (source / "include" / "API.hpp").write_text("#pragma once\n", encoding="utf-8")
+    mod = IndexMod.from_payload({
+        "id": "author.website-api",
+        "version": "v1.0.0",
+        "api": {"headers": ["include/*.hpp"]},
+    })
+    website = SimpleNamespace(get_source_url=lambda mod_id: "https://github.com/author/website-api")
+    resolver = DependencyResolver(tmp_path / "cache",
+        index=SimpleNamespace(get_mod=lambda mod_id: mod), website=website)
+    monkeypatch.setattr(resolver, "_checkout_source",
+        lambda url, destination, version=None: (source, None))
+    result = resolver.resolve(DependencySpec("author.website-api"))
+    assert result.source_url == "https://github.com/author/website-api"
+    assert result.discovered_headers == ["include/API.hpp"]
