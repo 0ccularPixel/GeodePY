@@ -7,6 +7,8 @@ from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES, NODE_IDS_DEPENDE
 from geodepy.index import GeodeIndexError, IndexClient, IndexMod
 from geodepy.sdk import ClangASTScanner, SDKScanner
 from geodepy.project import init_project
+from geodepy.node_ids import NODE_ID_CATALOG, NODE_IDS_VERSION, NodeIDCatalog, NodeIDLayer
+import geodepy.node_ids as node_ids
 
 __version__ = "0.4.0"
 API_CATALOG = BUILTIN_APIS
@@ -30,8 +32,8 @@ api: dict | None = None
 __all__ = [
     "API_CATALOG", "BUILTIN_APIS", "COMMON_DEPENDENCIES", "ClangASTScanner",
     "Deps", "DependencySpec", "find_dependency", "get_api", "GeodeIndexError", "GeodePyError", "IndexClient",
-    "IndexMod", "Mod", "NODE_IDS_DEPENDENCY", "NodeIDsIntegration", "SDKScanner",
+    "IndexMod", "Mod", "NODE_IDS_DEPENDENCY", "NODE_ID_CATALOG", "NODE_IDS_VERSION", "NodeIDCatalog", "NodeIDLayer", "NodeIDsIntegration", "SDKScanner",
     "compile_project", "compile_source", "cpp", "include", "use", "developer", "developers", "desc",
     "early_load", "geode", "gd", "id", "issues", "incompatibilities", "init_project", "log",
-    "name", "on_load", "repository", "resources", "settings", "tags", "api", "version",
+    "name", "node_ids", "on_load", "repository", "resources", "settings", "tags", "api", "version",
 ]
