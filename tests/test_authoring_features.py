@@ -5,6 +5,7 @@ from geodepy.compiler import compile_source
 def test_any_geode_mod_can_be_declared_without_allowlist_or_network():
     spec = dependency.load("jouca.badgesapi", ">=v1.2.0")
     deps = Deps(spec, dependency.load("some.new-mod"))
+    assert dependency.load("geode.node_ids").id == "geode.node-ids"
     assert [(item.id, item.version, item.required) for item in deps.dependencies] == [
         ("jouca.badgesapi", ">=v1.2.0", True),
         ("some.new-mod", "any", True),
