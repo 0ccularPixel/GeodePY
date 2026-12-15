@@ -123,10 +123,6 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and self._is_node_id_get(node):
             return "std::string"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "node":
-            if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
-                self.fail("geodepy.node expects one literal node ID.", node)
-            return "this->getChildByIDRecursive(" + _cpp_string(node.args[0].value) + ")"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "node":
