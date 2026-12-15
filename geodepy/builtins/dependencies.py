@@ -7,7 +7,7 @@ COMMON_DEPENDENCIES = {
         "description": "Standard node IDs for Geode layers.",
         "repository": "https://github.com/geode-sdk/NodeIDs",
         "documentation": "https://docs.geode-sdk.org/tutorials/nodetree",
-        "header": "Geode/modify/EditorUI.hpp",
+        "header": "Geode/utils/NodeIDs.hpp",
         "kind": "integration",
     },
     "geode.node-ids": {
@@ -15,7 +15,7 @@ COMMON_DEPENDENCIES = {
         "description": "Standard node IDs for Geode layers.",
         "repository": "https://github.com/geode-sdk/NodeIDs",
         "documentation": "https://docs.geode-sdk.org/tutorials/nodetree",
-        "header": "Geode/modify/EditorUI.hpp",
+        "header": "Geode/utils/NodeIDs.hpp",
         "kind": "integration",
     },
     "geode.gmd_api": {
