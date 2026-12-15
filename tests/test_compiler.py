@@ -1,4 +1,5 @@
 import json
+import pytest
 from geodepy.compiler import compile_project, compile_source
 from geodepy.diagnostics import GeodePyError
 
