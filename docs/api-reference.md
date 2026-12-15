@@ -193,4 +193,4 @@ def pause_menu():
                         on_click=show_quote)
 ~~~
 
-All UI declarations in one `@geodepy.on_menu` function must use the same page-layer target because they share one generated C++ hook. The selected class must expose a compatible `init()` method and have a Geode modify header in the SDK.
+All UI declarations in one `@geodepy.on_menu` function must use the same page-layer target because they share one generated C++ hook. Separate handlers can target separate layers. `MenuLayer` is injected from `init()`; `PauseLayer` is injected from `customSetup()` so its `right-button-menu` is already available. Other layer classes currently use an `init()` hook and must expose a compatible signature and Geode modify header in the SDK.
