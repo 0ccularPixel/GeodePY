@@ -1,190 +1,134 @@
-"""Initial AST-to-C++ compiler prototype.
-
-Only explicitly supported DSL constructs are translated. This is not a
-general-purpose Python-to-C++ compiler.
-"""
-
+"""AST compiler prototype for GeodePy's Python authoring syntax."""
 from __future__ import annotations
-
 import ast
 import json
 from pathlib import Path
 from typing import Any
-
 from geodepy.diagnostics import GeodePyError
+from geodepy.dependencies.declarations import DependencySpec
+from geodepy.builtins.dependencies import find_dependency
 
 
-def _literal_string(node: ast.expr, *, filename: str, line: int) -> str:
-    if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
-        raise GeodePyError(
-            "Expected a literal string argument.",
-            filename=filename,
-            line=line,
-            code="GPY1002",
-        )
+def _literal(node: ast.expr, filename: str, line: int):
+    if not isinstance(node, ast.Constant) or not isinstance(node.value, (str, int, float, bool)):
+        raise GeodePyError("Expected a literal value.", filename=filename, line=line, code="GPY1002")
     return node.value
 
 
-def _find_mod_metadata(tree: ast.Module, filename: str) -> dict[str, str]:
+def _extract_configuration(tree: ast.Module, filename: str):
+    metadata: dict[str, Any] = {}
+    dependencies: list[dict[str, Any]] = []
+    legacy_mod = None
     for node in tree.body:
-        if not isinstance(node, ast.Assign):
-            continue
-        if not any(isinstance(target, ast.Name) and target.id == "mod" for target in node.targets):
-            continue
-        call = node.value
-        if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name) or call.func.id != "Mod":
-            break
-
-        values: dict[str, Any] = {}
-        for keyword in call.keywords:
-            if keyword.arg is not None and isinstance(keyword.value, ast.Constant):
-                values[keyword.arg] = keyword.value.value
-
-        for key in ("id", "name"):
-            if not isinstance(values.get(key), str) or not values[key].strip():
-                raise GeodePyError(
-                    f"Mod declaration requires a literal string {key!r}.",
-                    filename=filename,
-                    line=node.lineno,
-                    code="GPY1001",
-                )
-        version = values.get("version", "1.0.0")
-        if not isinstance(version, str):
-            raise GeodePyError(
-                "Mod version must be a literal string.",
-                filename=filename,
-                line=node.lineno,
-                code="GPY1001",
-            )
-        return {"id": values["id"], "name": values["name"], "version": version}
-
-    raise GeodePyError(
-        "No mod = Mod(id=..., name=...) declaration was found.",
-        filename=filename,
-        code="GPY1001",
-    )
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
+                        and target.value.id == "geodepy"
+                        and target.attr in {"name", "id", "desc", "version", "developer", "geode", "gd"}):
+                    metadata[target.attr if target.attr != "desc" else "description"] = _literal(
+                        node.value, filename, node.lineno)
+                if isinstance(target, ast.Name) and target.id == "mod":
+                    legacy_mod = node.value
+                if isinstance(target, ast.Name) and target.id == "deps":
+                    call = node.value
+                    if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "Deps":
+                        for keyword in call.keywords:
+                            if keyword.arg not in {"loaddep", "optional"}:
+                                continue
+                            required = keyword.arg == "loaddep"
+                            values = keyword.value.elts if isinstance(keyword.value, (ast.List, ast.Tuple)) else [keyword.value]
+                            for value in values:
+                                alias = _literal(value, filename, node.lineno)
+                                if not isinstance(alias, str):
+                                    raise GeodePyError("Dependency IDs must be strings.", filename=filename,
+                                                       line=node.lineno, code="GPY1005")
+                                builtin = find_dependency(alias)
+                                dependencies.append({
+                                    "id": builtin["id"] if builtin else alias,
+                                    "version": builtin.get("version", "*") if builtin else "*",
+                                    "required": required,
+                                })
+    if legacy_mod is not None and isinstance(legacy_mod, ast.Call):
+        if isinstance(legacy_mod.func, ast.Name) and legacy_mod.func.id == "Mod":
+            legacy_values = {kw.arg: _literal(kw.value, filename, legacy_mod.lineno)
+                             for kw in legacy_mod.keywords if kw.arg}
+            metadata.setdefault("id", legacy_values.get("id"))
+            metadata.setdefault("name", legacy_values.get("name"))
+            metadata.setdefault("version", legacy_values.get("version", "1.0.0"))
+    if not metadata.get("id") or not metadata.get("name"):
+        raise GeodePyError("Set geodepy.id and geodepy.name to literal strings.",
+                           filename=filename, code="GPY1001")
+    return metadata, dependencies
 
 
 def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
-    """Parse supported GeodePy DSL and return generated C++ plus source map."""
     try:
         tree = ast.parse(source, filename=filename)
     except SyntaxError as error:
-        raise GeodePyError(
-            error.msg,
-            filename=filename,
-            line=error.lineno,
-            code="GPY0001",
-        ) from error
-
-    metadata = _find_mod_metadata(tree, filename)
-    handlers = [
-        node
-        for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and any(
-            isinstance(decorator, ast.Attribute) and decorator.attr == "on_load"
-            for decorator in node.decorator_list
-        )
-    ]
-
+        raise GeodePyError(error.msg, filename=filename, line=error.lineno, code="GPY0001") from error
+    metadata, dependencies = _extract_configuration(tree, filename)
+    handlers = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and any(isinstance(d, ast.Attribute) and d.attr == "on_load" for d in n.decorator_list)]
     if len(handlers) != 1:
-        raise GeodePyError(
-            "The prototype requires exactly one @mod.on_load handler.",
-            filename=filename,
-            code="GPY1003",
-        )
-
+        raise GeodePyError("The prototype requires exactly one @mod.on_load handler.",
+                           filename=filename, code="GPY1003")
     handler = handlers[0]
-    generated = [
-        "// Generated by GeodePy. Do not edit directly.",
-        f"// Source: {filename}",
-        "#include <Geode/Geode.hpp>",
-        "using namespace geode::prelude;",
-        "",
-        "$on_mod(Loaded) {",
-    ]
-    source_map: list[dict[str, int | str]] = []
-
+    generated = ["// Generated by GeodePy. Do not edit directly.", f"// Source: {filename}",
+                 "#include <Geode/Geode.hpp>", "using namespace geode::prelude;", "",
+                 "$on_mod(Loaded) {"]
+    source_map = []
     for statement in handler.body:
         if isinstance(statement, ast.Pass):
             continue
-        if not (
-            isinstance(statement, ast.Expr)
-            and isinstance(statement.value, ast.Call)
-            and isinstance(statement.value.func, ast.Name)
-            and statement.value.func.id == "log"
-            and len(statement.value.args) == 1
-            and not statement.value.keywords
-        ):
-            raise GeodePyError(
-                "Unsupported statement in load handler. The prototype currently "
-                "supports log('literal message') and pass.",
-                filename=filename,
-                line=statement.lineno,
-                code="GPY1004",
-            )
-
-        message = _literal_string(
-            statement.value.args[0],
-            filename=filename,
-            line=statement.lineno,
-        )
+        if not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)
+                and isinstance(statement.value.func, ast.Name) and statement.value.func.id == "log"
+                and len(statement.value.args) == 1 and not statement.value.keywords):
+            raise GeodePyError("Unsupported statement in load handler; currently use log('text') or pass.",
+                               filename=filename, line=statement.lineno, code="GPY1004")
+        message = _literal(statement.value.args[0], filename, statement.lineno)
+        if not isinstance(message, str):
+            raise GeodePyError("log() requires a literal string.", filename=filename,
+                               line=statement.lineno, code="GPY1002")
         cpp_line = len(generated) + 1
         generated.append(f"    log::info({json.dumps(message, ensure_ascii=True)});")
-        source_map.append(
-            {
-                "cpp_line": cpp_line,
-                "python_file": filename,
-                "python_line": statement.lineno,
-            }
-        )
-
+        source_map.append({"cpp_line": cpp_line, "python_file": filename, "python_line": statement.lineno})
     generated.extend(["}", ""])
-    return {
-        "metadata": metadata,
-        "cpp": "\n".join(generated),
-        "source_map": source_map,
-    }
+    return {"metadata": metadata, "dependencies": dependencies,
+            "cpp": "\n".join(generated), "source_map": source_map}
 
 
 def compile_project(project_path: str | Path, python_file: str = "main.py") -> Path:
-    """Generate src/main.cpp in an existing Geode project.
-
-    The project must already contain mod.json and CMakeLists.txt. Native
-    building is handled by a later build subsystem.
-    """
     project = Path(project_path).resolve()
     if not project.is_dir():
         raise GeodePyError(f"Project directory does not exist: {project}")
-
     for required in ("mod.json", "CMakeLists.txt"):
         if not (project / required).is_file():
-            raise GeodePyError(
-                f"Missing {required}. Start with a project created by the Geode CLI.",
-                filename=str(project),
-                code="GPY2001",
-            )
-
+            raise GeodePyError(f"Missing {required}. Start with a project created by the Geode CLI.",
+                               filename=str(project), code="GPY2001")
     source_path = (project / python_file).resolve()
     if not source_path.is_file() or project not in source_path.parents:
-        raise GeodePyError(
-            f"Python source file not found inside project: {python_file}",
-            filename=str(project),
-            code="GPY2002",
-        )
-
-    result = compile_source(
-        source_path.read_text(encoding="utf-8-sig"),
-        filename=source_path.name,
-    )
-
+        raise GeodePyError(f"Python source file not found inside project: {python_file}",
+                           filename=str(project), code="GPY2002")
+    result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name)
+    manifest_path = project / "mod.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise GeodePyError(f"Could not read mod.json: {error}", filename=str(manifest_path),
+                           code="GPY2003") from error
+    for key, value in result["metadata"].items():
+        if value is not None:
+            manifest[key] = value
+    dep_map = manifest.setdefault("dependencies", {})
+    if not isinstance(dep_map, dict):
+        raise GeodePyError("mod.json dependencies must be an object.", filename=str(manifest_path),
+                           code="GPY2004")
+    for dep in result["dependencies"]:
+        dep_map[dep["id"]] = dep["version"]
+    manifest_path.write_text(json.dumps(manifest, indent=4) + "\n", encoding="utf-8")
     output_dir = project / "src"
     output_dir.mkdir(exist_ok=True)
     cpp_path = output_dir / "main.cpp"
     cpp_path.write_text(result["cpp"], encoding="utf-8")
-    (project / ".geodepy-map.json").write_text(
-        json.dumps(result["source_map"], indent=2),
-        encoding="utf-8",
-    )
+    (project / ".geodepy-map.json").write_text(json.dumps(result["source_map"], indent=2), encoding="utf-8")
     return cpp_path
