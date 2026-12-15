@@ -100,6 +100,11 @@ class FunctionTranspiler:
             if node.func.attr == "size":
                 return "long long"
             return "const char*"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
+            if node.func.attr in {"window_width", "window_height", "random_float"}:
+                return "double"
+            if node.func.attr == "random_int":
+                return "long long"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
             if name in {"abs", "min", "max"} and node.args:
@@ -317,6 +322,20 @@ class FunctionTranspiler:
             if node.func.attr == "size":
                 return "static_cast<long long>(" + value + ".size())"
             return value + ".empty()"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
+            name = node.func.attr
+            if name in {"window_width", "window_height"}:
+                if node.args or node.keywords:
+                    self.fail(f"geodepy.{name} expects no arguments.", node)
+                dimension = "width" if name == "window_width" else "height"
+                return f"CCDirector::sharedDirector()->getWinSize().{dimension}"
+            if name in {"random_int", "random_float"}:
+                if len(node.args) != 2 or node.keywords:
+                    self.fail(f"geodepy.{name} expects minimum and maximum arguments.", node)
+                minimum, maximum = (self.expression(arg) for arg in node.args)
+                if name == "random_int":
+                    return f"({minimum} + (std::rand() % (({maximum}) - ({minimum}) + 1)))"
+                return f"({minimum} + (static_cast<double>(std::rand()) / static_cast<double>(RAND_MAX)) * (({maximum}) - ({minimum})))"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
             if node.keywords:
@@ -396,6 +415,13 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported geodepy logging, alert and C++ calls are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name == "play_sound":
+            if len(call.args) != 1 or call.keywords:
+                self.fail("geodepy.play_sound expects one sound resource name.", node)
+            sound = call.args[0]
+            if not isinstance(sound, ast.Constant) or not isinstance(sound.value, str):
+                self.fail("geodepy.play_sound currently requires a literal sound resource name.", node)
+            return [indent + "FMODAudioEngine::sharedEngine()->playEffect(" + _cpp_string(sound.value) + ");"]
         if name in {"log", "debug", "warn", "error"}:
             if len(call.args) != 1 or call.keywords:
                 self.fail(f"geodepy.{name} expects one message argument.", node)
