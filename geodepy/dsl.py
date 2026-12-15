@@ -33,6 +33,6 @@ def include(header: str) -> None:
     """Include a native header in the generated C++ translation unit."""
     raise RuntimeError("GeodePy include declarations are compiled, not executed in Python.")
 
-def use(mod_id_or_alias: str) -> None:
+def use(mod_id_or_alias: str, *, headers: list[str] | None = None) -> None:
     """Declare a Geode Index dependency and include its registered public API header."""
     raise RuntimeError("GeodePy dependency activation is compiled, not executed in Python.")
