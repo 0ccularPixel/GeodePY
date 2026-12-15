@@ -51,6 +51,7 @@ def on_load():
     result = compile_source(source, "button_test.py")
     cpp = result["cpp"]
     assert "class $modify(GeodePyMenuLayer, MenuLayer)" in cpp
+    assert "#include <Geode/modify/MenuLayer.hpp>" in cpp
     assert 'CCLabelBMFont::create("My Mod", "bigFont.fnt")' in cpp
     assert 'ButtonSprite::create("Press Me")' in cpp
     assert 'menu_selector(GeodePyMenuLayer::gpy_click_pressed)' in cpp
