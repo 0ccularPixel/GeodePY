@@ -217,9 +217,9 @@ def on_load():
     assert 'gpyLabel0->setPosition(CCPointMake(0.0f + gpyWinSize.width / 2.f, 90.0f + gpyWinSize.height / 2.f));' in cpp
     assert 'gpyButton1->setPosition(CCPointMake(0.0f, 0.0f));' in cpp
     assert 'auto gpyToggleGroupWidth2 = gpyToggleWidth2 + gpyToggleGap2 + gpyToggleLabelWidth2;' in cpp
-    assert 'gpyToggle2->setPosition(CCPointMake(0.0f - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 / 2.f, -55.0f));' in cpp
-    assert 'gpyToggleLabel2->setPosition(CCPointMake(0.0f - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 + gpyToggleGap2, -55.0f));' in cpp
-    assert 'gpyMenu->addChild(gpyToggleLabel2);' in cpp
+    assert 'gpyToggle2->setPosition(CCPointMake(gpyPosition2.x - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 / 2.f, gpyPosition2.y));' in cpp
+    assert 'gpyToggleLabel2->setPosition(CCPointMake(gpyPosition2.x - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 + gpyToggleGap2, gpyPosition2.y));' in cpp
+    assert 'gpyParent2->addChild(gpyToggleLabel2);' in cpp
 
 
 def test_ui_parent_selects_main_menu_and_relative_corner_coordinates():
