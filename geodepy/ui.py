@@ -1,0 +1,24 @@
+"""Declarative UI primitives understood by the GeodePy native compiler."""
+from __future__ import annotations
+from dataclasses import dataclass
+from typing import Callable
+
+@dataclass(frozen=True, slots=True)
+class UIElement:
+    kind: str
+    text: str
+    x: float = 0
+    y: float = 0
+    callback: str | None = None
+    element_id: str | None = None
+    scale: float = 1.0
+
+def button(text: str, *, on_click: Callable | str, position=(0, 0),
+           id: str | None = None, scale: float = 1.0) -> None:
+    """Declare a native Geode menu button inside an on_menu handler."""
+    raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
+
+def label(text: str, *, position=(0, 0), id: str | None = None,
+          scale: float = 1.0) -> None:
+    """Declare a native bitmap-font label inside an on_menu handler."""
+    raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
