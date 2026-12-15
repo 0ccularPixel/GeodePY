@@ -13,6 +13,10 @@ def test_init_project_creates_native_geode_project(tmp_path):
     assert manifest["geode"] == "6.1.0"
     assert (project / "CMakeLists.txt").is_file()
     assert (project / "main.py").is_file()
+    entrypoint = (project / "main.py").read_text(encoding="utf-8")
+    assert "@geodepy.on_menu" in entrypoint
+    assert "geodepy.button(" in entrypoint
+    assert "geodepy.alert(" in entrypoint
     assert (project / "src").is_dir()
     cmake = (project / "CMakeLists.txt").read_text(encoding="utf-8")
     assert "setup_geode_mod" in cmake
