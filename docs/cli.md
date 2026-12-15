@@ -5,7 +5,7 @@
 | Command | Purpose |
 |---|---|
 | geodepy doctor | Inspect Python, Geode CLI, SDK and compiler tools |
-| geodepy init PATH --id ID --name NAME --developer NAME | Create a project |
+| geodepy new | Open the arrow-key interactive project creator |\n| geodepy init PATH --id ID --name NAME --developer NAME [--template TEMPLATE] | Create a project |
 | geodepy compile PROJECT | Generate C++ and update mod.json |
 | geodepy compile PROJECT --resolve-dependencies | Inspect dependencies before compiling |
 | geodepy resolve PROJECT | Discover dependency metadata, sources and public headers |
@@ -50,3 +50,22 @@ geodepy scan-sdk C:\GeodeSDK --clang --max-headers 250 --output .geodepy\sdk-cla
 ~~~
 
 The Clang mode walks the recognised public SDK header roots, parses each header with the selected Clang executable and writes declarations plus per-header parse failures to JSON. It adds SDK include directories automatically. Use --arg repeatedly for additional compiler definitions or include paths. Set --max-headers 0 to attempt every discovered header; this can take a long time and some headers may still need target-specific compiler flags.
+
+
+## 8.6 Interactive starter-project creator
+
+Run:
+
+~~~powershell
+geodepy new
+~~~
+
+On Windows, use the Up and Down arrow keys to highlight a template and press Enter. The wizard then asks for the project folder, mod name, Geode mod ID, developer, description and version targets. Press Enter at a prompt to accept its displayed default.
+
+Available templates:
+
+- **empty** — minimal Python entrypoint containing only import geodepy, plus the native Geode project files and empty src/ and resources/ directories. Add mod metadata to main.py before compiling.
+- **structured** — module metadata plus empty on_load, on_menu and on_click handlers; mod.json, CMakeLists.txt, README, about file, resources/ and src/ are generated alongside main.py.
+- **button** — a small random-message button example with five possible alert messages and a load log. It uses GeodePy's current declarative menu UI API; it is positioned in the lower area of the menu layer, not inserted into the game's existing vanilla bottom-bar menu.
+
+The non-interactive init command also accepts --template empty, --template structured or --template button.
