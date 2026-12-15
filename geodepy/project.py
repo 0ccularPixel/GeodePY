@@ -16,17 +16,15 @@ def init_project(path: str | Path, *, mod_id: str, name: str, developer: str,
                  version: str = "v1.0.0",
                  description: str = "A Geometry Dash Geode mod authored with GeodePy.",
                  geode_version: str = "6.0.0", gd_version: str = "2.2091") -> Path:
-    """Create a native Geode CLI project with a Python authoring entrypoint.
-
-    The generated CMake project follows the official Geode example-mod layout.
-    Existing files are never overwritten.
-    """
+    """Create a native Geode CLI project with a Python authoring entrypoint."""
     if not mod_id.strip() or not name.strip() or not developer.strip():
         raise ValueError("mod_id, name, and developer are required.")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", mod_id):
         raise ValueError("mod_id contains unsupported characters.")
-    if not version.strip() or not geode_version.strip() or not gd_version.strip():
-        raise ValueError("Version values cannot be empty.")
+    if not re.fullmatch(r"v?\d+\.\d+\.\d+", version):
+        raise ValueError("version must be a semantic version such as v1.0.0.")
+    if not geode_version.strip() or not gd_version.strip():
+        raise ValueError("Geode and Geometry Dash versions cannot be empty.")
 
     root = Path(path).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -69,7 +67,7 @@ geodepy.gd = {{
     "ios": {gd_version!r},
 }}
 
-# Declare Geode Index mods here. For example:
+# Add Geode Index dependencies here, e.g.:
 # deps = geodepy.Deps(loaddep="geode.node_ids")
 
 @geodepy.on_load
