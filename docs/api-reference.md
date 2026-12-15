@@ -1,0 +1,79 @@
+# 3. Python API reference
+
+All public authoring names are exported from import geodepy. Calls are compile-time DSL operations, not normal runtime Python functions.
+
+## 3.1 Metadata fields
+
+name, id, desc, version, developer, developers, geode, gd, repository, links, issues, incompatibilities, tags, settings, resources, early_load and api map to mod metadata. Assign literal values at module scope.
+
+## 3.2 Lifecycle decorators
+
+- @geodepy.on_load: exactly one required; no parameters; emitted into $on_mod(Loaded).
+- @geodepy.on_menu: at most one; declares main-menu UI.
+- @geodepy.on_click: zero-argument native button/toggle callback.
+- @geodepy.on_update: per-frame PlayLayer::postUpdate callback; must accept one parameter named dt.
+- @geodepy.hook(class_name, method_name, ...): explicit typed C++ method hook.
+
+## 3.3 Logging and alerts
+
+~~~python
+geodepy.log("Information")
+geodepy.debug("Diagnostic detail")
+geodepy.warn("Potential problem")
+geodepy.error("Failure")
+geodepy.alert("Title", "Message")
+geodepy.alert("Title", "Message", "Close")
+~~~
+
+Messages may be literals or supported string expressions.
+
+## 3.4 Settings and saved values
+
+~~~python
+enabled = geodepy.get_saved("enabled", False)
+geodepy.set_saved("enabled", True)
+volume = geodepy.get_setting("volume", 0.5)
+geodepy.set_setting("volume", 0.75)
+~~~
+
+Supported values are bool, integer, float and string. Declare user-facing settings in mod metadata. Reading a setting does not create a settings UI automatically.
+
+## 3.5 Native utility calls
+
+~~~python
+width = geodepy.window_width()
+height = geodepy.window_height()
+roll = geodepy.random_int(1, 100)
+chance = geodepy.random_float(0.0, 1.0)
+geodepy.play_sound("click")
+~~~
+
+window_width and window_height return Cocos2d view dimensions in points. random_int is inclusive at both ends. random_float returns a pseudo-random floating-point value in the requested interval. play_sound requires a literal resource name and calls the native FMOD audio engine.
+
+The random helpers use the C standard pseudo-random generator. They are not cryptographically secure and do not promise reproducible sequences.
+
+## 3.6 UI state operations
+
+~~~python
+geodepy.set_visible("status", True)
+geodepy.set_scale("status", 1.2)
+geodepy.set_text("status", "Ready")
+geodepy.set_position("status", 0, 40)
+geodepy.set_rotation("status", 15)
+geodepy.set_opacity("status", 200)
+geodepy.set_color("status", 255, 220, 80)
+geodepy.set_enabled("launch", False)
+geodepy.set_toggled("feature", True)
+active = geodepy.is_toggled("feature")
+~~~
+
+The ID must be a literal string and refer to a declared UI node in the menu layer.
+
+## 3.7 Dependencies and native declarations
+
+- Deps groups lazy dependency declarations.
+- dependency.load("author.mod-id") declares any Geode mod by ID.
+- include("Header.hpp") adds a native C++ include.
+- cpp("...") inserts native C++ as an advanced escape hatch.
+
+See the dependency, compiler and UI chapters for validation rules and examples.
