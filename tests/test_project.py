@@ -19,13 +19,13 @@ def test_init_project_creates_native_geode_project(tmp_path):
     assert "geodepy.info_button(" in entrypoint
     assert "geodepy.alert(" in entrypoint
     compiled = compile_source(entrypoint)
-    assert len(compiled["ui"]) == 1
-    assert compiled["ui"][0]["kind"] == "info_button"
+    assert len(compiled["ui"]) == 2
+    assert all(element["kind"] == "info_button" for element in compiled["ui"])
     assert 'getChildByID("bottom-menu")' in compiled["cpp"]
     assert 'CCLabelBMFont::create("Quote", "bigFont.fnt")' in compiled["cpp"]
     assert "CircleButtonSprite::create" in compiled["cpp"]
     assert 'getChildByID("bottom-menu")' in compiled["cpp"]
-    assert "gpyBottomMenu->updateLayout()" in compiled["cpp"]
+    assert "gpyButtonMenu->updateLayout()" in compiled["cpp"]
     assert (project / "src").is_dir()
     cmake = (project / "CMakeLists.txt").read_text(encoding="utf-8")
     assert "setup_geode_mod" in cmake
@@ -67,12 +67,16 @@ def test_structured_template_has_empty_lifecycle_and_click_handlers(tmp_path):
     assert "    pass" in source
 
 
-def test_random_message_template_compiles_to_native_ui(tmp_path):
+def test_quote_template_compiles_for_main_menu_and_pause_layer(tmp_path):
     project = init_project(tmp_path / "button", mod_id="example.button",
         name="Button", developer="Dev", template="button")
     source = (project / "main.py").read_text(encoding="utf-8")
     compiled = compile_source(source)
-    assert len(compiled["ui"]) == 1
-    assert compiled["ui"][0]["kind"] == "info_button"
-    assert "geodepy.random_int(1, 5)" in source
-    assert source.count('geodepy.alert("GeodePy"') == 5
+    assert len(compiled["ui"]) == 2
+    assert all(element["kind"] == "info_button" for element in compiled["ui"])
+    assert "geodepy.random_int(0, 9)" in source
+    assert 'parent_id="right-button-menu"' in source
+    assert 'page_layer_class="PauseLayer"' in source
+    assert "void customSetup()" in compiled["cpp"]
+    assert "PauseLayer::customSetup();" in compiled["cpp"]
+    assert compiled["cpp"].count("class $modify(") == 2
