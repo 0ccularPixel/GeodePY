@@ -46,7 +46,7 @@ def test_resolver_falls_back_to_source_mod_json_api_headers(tmp_path, monkeypatc
     (source / "include" / "Public.h").write_text("#pragma once\n", encoding="utf-8")
     (source / "mod.json").write_text(json.dumps({
         "id": "author.header-api",
-        "api": {"headers": ["include/*.h"]},
+        "api": {"include": ["include/*.h"]},
     }), encoding="utf-8")
     mod = IndexMod.from_payload({
         "id": "author.header-api",
