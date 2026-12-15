@@ -51,3 +51,16 @@ def include(header: str) -> None:
 def use(mod_id_or_alias: str, headers: list[str] | None = None) -> None:
     """Declare a Geode Index dependency and optionally include public API headers."""
     raise RuntimeError("GeodePy dependency activation is compiled, not executed in Python.")
+
+
+def set_visible(id: str, visible: bool) -> None:
+    """Set the visibility of a previously declared UI node by ID."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_scale(id: str, scale: float) -> None:
+    """Change the scale of a previously declared UI node by ID."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_text(id: str, text: str) -> None:
+    """Change the text of a previously declared bitmap-font label by ID."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
