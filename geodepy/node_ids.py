@@ -12,6 +12,7 @@ from geodepy.builtins.node_ids_catalog import (
     NodeIDCatalog,
     NodeIDLayer,
     node_ids,
+    render_cpp_header,
 )
 
 def get(layer: str, node_id: str) -> str:
@@ -32,5 +33,5 @@ def __dir__():
 __all__ = [
     "NODE_ID_CATALOG", "NODE_ID_GAME_VERSION", "NODE_ID_REPOSITORY",
     "NODE_IDS_VERSION", "NodeIDCatalog", "NodeIDLayer", "find", "get",
-    "layers", "node_ids",
+    "layers", "node_ids", "render_cpp_header",
 ]
