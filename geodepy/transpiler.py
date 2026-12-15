@@ -91,6 +91,12 @@ class FunctionTranspiler:
         if isinstance(node, ast.IfExp):
             left, right = self.infer_type(node.body), self.infer_type(node.orelse)
             return "std::string" if "std::string" in {left, right} else ("double" if "double" in {left, right} else left)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in {"c_str", "size", "empty"}:
+            if node.func.attr == "empty":
+                return "bool"
+            if node.func.attr == "size":
+                return "long long"
+            return "long long"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
             if name in {"abs", "min", "max"} and node.args:
@@ -278,6 +284,17 @@ class FunctionTranspiler:
             return "(" + op.join(self.expression(value) for value in node.values) + ")"
         if isinstance(node, ast.IfExp):
             return "(" + self.expression(node.test) + " ? " + self.expression(node.body) + " : " + self.expression(node.orelse) + ")"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in {"c_str", "size", "empty"}:
+            if node.args or node.keywords or self.infer_type(node.func.value) != "std::string":
+                self.fail("String methods c_str(), size() and empty() require a string value and no arguments.", node)
+            value = self.expression(node.func.value)
+            if isinstance(node.func.value, ast.Constant):
+                value = "std::string(" + value + ")"
+            if node.func.attr == "c_str":
+                return value + ".c_str()"
+            if node.func.attr == "size":
+                return "static_cast<long long>(" + value + ".size())"
+            return value + ".empty()"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
             if node.keywords:
