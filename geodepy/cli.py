@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES
-from geodepy.compiler import compile_project
+from geodepy.compiler import compile_project, resolve_project_dependencies
 from geodepy.diagnostics import GeodePyError
 from geodepy.index import GeodeIndexError, IndexClient
 from geodepy.project import init_project
@@ -77,6 +77,12 @@ def main(argv: list[str] | None = None) -> int:
     compile_parser = commands.add_parser("compile", help="Translate Python source into generated C++.")
     compile_parser.add_argument("project", type=Path)
     compile_parser.add_argument("--file", default="main.py")
+    compile_parser.add_argument("--resolve-dependencies", action="store_true",
+        help="Look up dependencies and inspect their linked source repositories before compiling.")
+    resolve_parser = commands.add_parser("resolve", help="Resolve dependencies and inspect their public API source.")
+    resolve_parser.add_argument("project", type=Path)
+    resolve_parser.add_argument("--file", default="main.py")
+    resolve_parser.add_argument("--cache", type=Path, default=None)
     build_parser = commands.add_parser("build", help="Compile Python source, then run geode build.")
     build_parser.add_argument("project", type=Path)
     build_parser.add_argument("--file", default="main.py")
@@ -186,8 +192,37 @@ def main(argv: list[str] | None = None) -> int:
         return _run_geode(["run"], args.project.resolve())
 
     project = args.project.resolve()
+    if args.command == "resolve":
+        try:
+            results = resolve_project_dependencies(project, args.file)
+        except (GeodePyError, OSError) as error:
+            print(f"GeodePy resolve: {error}", file=sys.stderr)
+            return 1
+        for item in results:
+            print(f"{item.id} ({item.version or 'version unavailable'})")
+            print(f"  Geode page: {item.website_url}")
+            if item.source_url:
+                print(f"  Source: {item.source_url}")
+            if item.api_headers:
+                print("  Advertised API headers: " + ", ".join(item.api_headers))
+            if item.discovered_headers:
+                print("  Found headers: " + ", ".join(item.discovered_headers))
+            if item.warning:
+                print("  Warning: " + item.warning)
+        if not results:
+            print("No dependencies were declared.")
+        return 0
+    resolved = None
+    if args.command in {"build", "test"} or getattr(args, "resolve_dependencies", False):
+        try:
+            resolved = resolve_project_dependencies(project, args.file)
+            for item in resolved:
+                if item.warning:
+                    print(f"Dependency {item.id}: {item.warning}", file=sys.stderr)
+        except (GeodePyError, OSError) as error:
+            print(f"GeodePy dependency discovery: {error}", file=sys.stderr)
     try:
-        output = compile_project(project, args.file)
+        output = compile_project(project, args.file, resolved_dependencies=resolved)
     except (GeodePyError, OSError) as error:
         print(f"GeodePy: {error}", file=sys.stderr)
         return 1
