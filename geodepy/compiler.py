@@ -500,8 +500,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     py = _cpp_number(element["y"]) + " * gpyWinSize.height - gpyWinSize.height / 2.f"
                 else:
                     append_mapped("        auto gpyParentSize" + str(index) + " = " + parent_var + "->getContentSize();")
-                    px = _cpp_number(element["x"]) + " * gpyParentSize" + str(index) + ".width"
-                    py = _cpp_number(element["y"]) + " * gpyParentSize" + str(index) + ".height"
+                    px = _cpp_number(element["x"]) + " * gpyParentSize" + str(index) + ".width - gpyParentSize" + str(index) + ".width / 2.f"
+                    py = _cpp_number(element["y"]) + " * gpyParentSize" + str(index) + ".height - gpyParentSize" + str(index) + ".height / 2.f"
             else:
                 px, py = _cpp_number(element["x"]), _cpp_number(element["y"])
                 # Center and main-menu parents are CCMenu overlays positioned at screen center.
