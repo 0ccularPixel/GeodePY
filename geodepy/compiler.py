@@ -1,14 +1,18 @@
-"""AST compiler for GeodePy declarations and native C++ escape blocks."""
+"""AST compiler for Python-authored native Geode mods."""
 from __future__ import annotations
 import ast
 import json
 from pathlib import Path
+import re
 from typing import Any
+
 from geodepy.diagnostics import GeodePyError
 from geodepy.builtins.dependencies import find_dependency
 from geodepy.builtins.node_ids_catalog import render_cpp_header
 
-METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer", "developers", "geode", "gd", "repository", "issues", "incompatibilities", "tags", "settings", "resources", "early_load", "api", "links"}
+METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer",
+    "developers", "geode", "gd", "repository", "issues", "incompatibilities",
+    "tags", "settings", "resources", "early_load", "api", "links"}
 
 
 def _literal(node: ast.expr, filename: str, line: int):
@@ -26,14 +30,40 @@ def _literal(node: ast.expr, filename: str, line: int):
     raise GeodePyError("Expected a literal string, number, list, tuple, or dictionary.", filename=filename, line=line, code="GPY1002")
 
 
-def _dependency_node(node: ast.expr, filename: str, line: int, required: bool) -> dict[str, Any]:
+def _is_geodepy_call(call: ast.Call, name: str) -> bool:
+    return (isinstance(call.func, ast.Attribute) and call.func.attr == name
+        and isinstance(call.func.value, ast.Name) and call.func.value.id == "geodepy")
+
+
+def _is_dependency_load(node: ast.expr) -> bool:
+    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or node.func.attr != "load":
+        return False
+    value = node.func.value
+    return ((isinstance(value, ast.Attribute) and value.attr == "dependency"
+             and isinstance(value.value, ast.Name) and value.value.id == "geodepy")
+            or (isinstance(value, ast.Name) and value.id == "dependency"))
+
+
+def _dependency_node(node: ast.expr, filename: str, line: int, required: bool = True) -> dict[str, Any]:
     version = "any"
-    is_spec = isinstance(node, ast.Call) and (
+    if _is_dependency_load(node):
+        call = node
+        if not call.args or len(call.args) > 2:
+            raise GeodePyError("dependency.load expects a mod ID and optional version.", filename=filename, line=line, code="GPY1005")
+        dep_id = _literal(call.args[0], filename, line)
+        if len(call.args) == 2:
+            version = _literal(call.args[1], filename, line)
+        for keyword in call.keywords:
+            if keyword.arg == "version":
+                version = _literal(keyword.value, filename, line)
+            elif keyword.arg == "required":
+                required = _literal(keyword.value, filename, line)
+            else:
+                raise GeodePyError(f"Unknown dependency.load argument: {keyword.arg}", filename=filename, line=line, code="GPY1005")
+    elif isinstance(node, ast.Call) and (
         (isinstance(node.func, ast.Name) and node.func.id == "DependencySpec") or
-        (isinstance(node.func, ast.Attribute) and node.func.attr == "DependencySpec" and
-         isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy")
-    )
-    if is_spec:
+        (isinstance(node.func, ast.Attribute) and node.func.attr == "DependencySpec"
+         and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy")):
         positional = [_literal(arg, filename, line) for arg in node.args]
         values = {kw.arg: _literal(kw.value, filename, line) for kw in node.keywords if kw.arg}
         dep_id = values.get("id", positional[0] if positional else None)
@@ -53,8 +83,13 @@ def _dependency_node(node: ast.expr, filename: str, line: int, required: bool) -
             "required": required}
 
 
-def _call_is(node: ast.Call, name: str) -> bool:
-    return isinstance(node.func, ast.Attribute) and node.func.attr == name and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy"
+def _decorated(function: ast.FunctionDef | ast.AsyncFunctionDef, event: str) -> bool:
+    for decorator in function.decorator_list:
+        if isinstance(decorator, ast.Attribute) and decorator.attr == event:
+            return True
+        if isinstance(decorator, ast.Call) and isinstance(decorator.func, ast.Attribute) and decorator.func.attr == event:
+            return True
+    return False
 
 
 def _extract_configuration(tree: ast.Module, filename: str):
@@ -72,66 +107,52 @@ def _extract_configuration(tree: ast.Module, filename: str):
                     metadata[{"desc": "description", "early_load": "early-load"}.get(target.attr, target.attr)] = value
                 elif isinstance(target, ast.Name) and target.id == "mod":
                     legacy_mod = node.value
-                elif isinstance(target, ast.Name) and target.id == "deps":
+                elif isinstance(target, ast.Name) and target.id in {"deps", "dependencies"}:
                     call = node.value
                     is_deps = isinstance(call, ast.Call) and (
-                        (isinstance(call.func, ast.Name) and call.func.id == "Deps") or _call_is(call, "Deps")
-                    )
+                        (isinstance(call.func, ast.Name) and call.func.id == "Deps") or
+                        (isinstance(call.func, ast.Attribute) and call.func.attr == "Deps"
+                         and isinstance(call.func.value, ast.Name) and call.func.value.id == "geodepy"))
                     if is_deps:
+                        for value in call.args:
+                            dependencies.append(_dependency_node(value, filename, node.lineno, True))
                         for keyword in call.keywords:
                             if keyword.arg not in {"loaddep", "optional"}:
-                                continue
+                                raise GeodePyError(f"Unknown Deps argument: {keyword.arg}", filename=filename, line=node.lineno, code="GPY1005")
                             required = keyword.arg == "loaddep"
                             values = keyword.value.elts if isinstance(keyword.value, (ast.List, ast.Tuple)) else [keyword.value]
                             for value in values:
-                                dependency = _dependency_node(value, filename, node.lineno, required)
-                                dependencies.append(dependency)
-                                builtin = find_dependency(dependency["id"])
-                                if dependency["required"] and builtin and builtin.get("header"):
-                                    includes.append(builtin["header"])
+                                dependencies.append(_dependency_node(value, filename, node.lineno, required))
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             call = node.value
-            if _call_is(call, "use"):
+            if _is_geodepy_call(call, "use"):
                 if not call.args or len(call.args) > 2 or any(kw.arg != "headers" for kw in call.keywords):
                     raise GeodePyError("geodepy.use expects a dependency ID and optional headers=[...].", filename=filename, line=node.lineno, code="GPY1006")
                 dep = _dependency_node(call.args[0], filename, node.lineno, True)
                 dependencies.append(dep)
-                raw_id = _literal(call.args[0], filename, node.lineno)
-                builtin = find_dependency(raw_id)
-                if builtin and builtin.get("header"):
-                    includes.append(builtin["header"])
                 header_node = call.args[1] if len(call.args) == 2 else next((kw.value for kw in call.keywords if kw.arg == "headers"), None)
                 if header_node is not None:
-                    header_values = _literal(header_node, filename, node.lineno)
-                    if isinstance(header_values, str):
-                        header_values = [header_values]
-                    if not isinstance(header_values, list):
+                    values = _literal(header_node, filename, node.lineno)
+                    values = [values] if isinstance(values, str) else values
+                    if not isinstance(values, list):
                         raise GeodePyError("headers must be a string or list of strings.", filename=filename, line=node.lineno, code="GPY1006")
-                    for header in header_values:
-                        if not isinstance(header, str) or not header or any(ch in header for ch in '<>\\\"\\r\\n'):
-                            raise GeodePyError("Header paths must be safe literal paths.", filename=filename, line=node.lineno, code="GPY1006")
-                        includes.append(header)
-            elif _call_is(call, "include"):
+                    includes.extend(_safe_header(value, filename, node.lineno) for value in values)
+            elif _is_geodepy_call(call, "include"):
                 if len(call.args) != 1 or call.keywords:
                     raise GeodePyError("geodepy.include expects one header path.", filename=filename, line=node.lineno, code="GPY1006")
-                header = _literal(call.args[0], filename, node.lineno)
-                if not isinstance(header, str) or not header or any(ch in header for ch in '<>\\"\r\n'):
-                    raise GeodePyError("Header path must be a safe literal path without quotes or angle brackets.", filename=filename, line=node.lineno, code="GPY1006")
-                includes.append(header)
-            elif _call_is(call, "cpp"):
+                includes.append(_safe_header(_literal(call.args[0], filename, node.lineno), filename, node.lineno))
+            elif _is_geodepy_call(call, "cpp"):
                 if len(call.args) != 1 or call.keywords:
                     raise GeodePyError("Top-level geodepy.cpp expects one literal C++ string.", filename=filename, line=node.lineno, code="GPY1008")
                 native = _literal(call.args[0], filename, node.lineno)
                 if not isinstance(native, str):
                     raise GeodePyError("geodepy.cpp expects a literal string.", filename=filename, line=node.lineno, code="GPY1008")
                 global_cpp.append((native, node.lineno))
-    if legacy_mod is not None and isinstance(legacy_mod, ast.Call):
-        if isinstance(legacy_mod.func, ast.Name) and legacy_mod.func.id == "Mod":
-            legacy_values = {kw.arg: _literal(kw.value, filename, legacy_mod.lineno)
-                             for kw in legacy_mod.keywords if kw.arg}
-            metadata.setdefault("id", legacy_values.get("id"))
-            metadata.setdefault("name", legacy_values.get("name"))
-            metadata.setdefault("version", legacy_values.get("version", "1.0.0"))
+    if legacy_mod is not None and isinstance(legacy_mod, ast.Call) and isinstance(legacy_mod.func, ast.Name) and legacy_mod.func.id == "Mod":
+        values = {kw.arg: _literal(kw.value, filename, legacy_mod.lineno) for kw in legacy_mod.keywords if kw.arg}
+        metadata.setdefault("id", values.get("id"))
+        metadata.setdefault("name", values.get("name"))
+        metadata.setdefault("version", values.get("version", "1.0.0"))
     if not isinstance(metadata.get("id"), str) or not isinstance(metadata.get("name"), str):
         raise GeodePyError("Set geodepy.id and geodepy.name to literal strings.", filename=filename, code="GPY1001")
     unique = {}
@@ -146,58 +167,185 @@ def _extract_configuration(tree: ast.Module, filename: str):
     return metadata, list(unique.values()), list(dict.fromkeys(includes)), global_cpp
 
 
+def _safe_header(header: Any, filename: str, line: int) -> str:
+    if not isinstance(header, str) or not header or any(ch in header for ch in '<>\\\"\r\n'):
+        raise GeodePyError("Header paths must be safe literal paths.", filename=filename, line=line, code="GPY1006")
+    return header
+
+
+def _cpp_number(value: float) -> str:
+    return f"{float(value):g}f"
+
+
+def _ui_declarations(function: ast.FunctionDef, filename: str):
+    elements = []
+    for statement in function.body:
+        if isinstance(statement, ast.Pass):
+            continue
+        if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
+            raise GeodePyError("An @geodepy.on_menu function may contain only button() and label() declarations.", filename=filename, line=statement.lineno, code="GPY1101")
+        call = statement.value
+        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label"}:
+            raise GeodePyError("Menu declarations must use geodepy.button() or geodepy.label().", filename=filename, line=statement.lineno, code="GPY1101")
+        if not call.args:
+            raise GeodePyError("UI elements require a text argument.", filename=filename, line=statement.lineno, code="GPY1102")
+        text_value = _literal(call.args[0], filename, statement.lineno)
+        if not isinstance(text_value, str):
+            raise GeodePyError("UI text must be a literal string.", filename=filename, line=statement.lineno, code="GPY1102")
+        kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
+        unknown = set(kwargs) - {"on_click", "position", "id", "scale"}
+        if unknown:
+            raise GeodePyError("Unknown UI argument: " + ", ".join(sorted(unknown)), filename=filename, line=statement.lineno, code="GPY1102")
+        position = _literal(kwargs.get("position", ast.Tuple(elts=[ast.Constant(0), ast.Constant(0)], ctx=ast.Load())), filename, statement.lineno)
+        if not isinstance(position, list) or len(position) != 2 or not all(isinstance(v, (int, float)) for v in position):
+            raise GeodePyError("position must be a pair of numeric coordinates.", filename=filename, line=statement.lineno, code="GPY1102")
+        element_id = _literal(kwargs["id"], filename, statement.lineno) if "id" in kwargs else None
+        scale = _literal(kwargs["scale"], filename, statement.lineno) if "scale" in kwargs else 1.0
+        if element_id is not None and not isinstance(element_id, str):
+            raise GeodePyError("UI id must be a string.", filename=filename, line=statement.lineno, code="GPY1102")
+        if not isinstance(scale, (int, float)) or scale <= 0:
+            raise GeodePyError("UI scale must be a positive number.", filename=filename, line=statement.lineno, code="GPY1102")
+        callback = None
+        if call.func.attr == "button":
+            if "on_click" not in kwargs:
+                raise GeodePyError("Buttons require on_click=callback_function.", filename=filename, line=statement.lineno, code="GPY1103")
+            value = kwargs["on_click"]
+            if isinstance(value, ast.Name):
+                callback = value.id
+            else:
+                raise GeodePyError("on_click must reference a top-level @geodepy.on_click function.", filename=filename, line=statement.lineno, code="GPY1103")
+        elements.append({"kind": call.func.attr, "text": text_value, "x": position[0], "y": position[1],
+                         "id": element_id, "scale": scale, "callback": callback, "line": statement.lineno})
+    return elements
+
+
+def _callback_body(function: ast.FunctionDef, filename: str):
+    lines = []
+    for statement in function.body:
+        if isinstance(statement, ast.Pass):
+            continue
+        if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
+            raise GeodePyError("Click callbacks currently support geodepy.log(), geodepy.cpp(), and pass.", filename=filename, line=statement.lineno, code="GPY1104")
+        call = statement.value
+        if _is_geodepy_call(call, "cpp"):
+            if len(call.args) != 1 or call.keywords:
+                raise GeodePyError("geodepy.cpp expects one literal C++ string.", filename=filename, line=statement.lineno, code="GPY1008")
+            native = _literal(call.args[0], filename, statement.lineno)
+            if not isinstance(native, str):
+                raise GeodePyError("geodepy.cpp expects a literal string.", filename=filename, line=statement.lineno, code="GPY1008")
+            lines.extend("        " + line for line in native.splitlines())
+        else:
+            is_log = _is_geodepy_call(call, "log") or (isinstance(call.func, ast.Name) and call.func.id == "log")
+            if not is_log or len(call.args) != 1 or call.keywords:
+                raise GeodePyError("Click callbacks currently support only geodepy.log() and geodepy.cpp().", filename=filename, line=statement.lineno, code="GPY1104")
+            message = _literal(call.args[0], filename, statement.lineno)
+            if not isinstance(message, str):
+                raise GeodePyError("log() requires a literal string.", filename=filename, line=statement.lineno, code="GPY1002")
+            lines.append("        log::info(" + json.dumps(message, ensure_ascii=True) + ");")
+    return lines
+
+
 def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     try:
         tree = ast.parse(source, filename=filename)
     except SyntaxError as error:
         raise GeodePyError(error.msg, filename=filename, line=error.lineno, code="GPY0001") from error
     metadata, dependencies, includes, global_cpp = _extract_configuration(tree, filename)
-    handlers = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-                and any(isinstance(d, ast.Attribute) and d.attr == "on_load" for d in n.decorator_list)]
-    if len(handlers) != 1:
-        raise GeodePyError("The current compiler requires exactly one @geodepy.on_load handler.", filename=filename, code="GPY1003")
+    functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
+    load_handlers = [n for n in functions if _decorated(n, "on_load")]
+    menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
+    callbacks = {n.name: n for n in functions if _decorated(n, "on_click")}
+    if len(load_handlers) != 1:
+        raise GeodePyError("The compiler requires exactly one @geodepy.on_load handler.", filename=filename, code="GPY1003")
+    if len(menu_handlers) > 1:
+        raise GeodePyError("Only one @geodepy.on_menu handler is currently supported.", filename=filename, code="GPY1100")
+    ui_elements = _ui_declarations(menu_handlers[0], filename) if menu_handlers else []
+    for element in ui_elements:
+        if element["callback"] and element["callback"] not in callbacks:
+            raise GeodePyError(f"Button callback {element['callback']!r} is not decorated with @geodepy.on_click.", filename=filename, line=element["line"], code="GPY1103")
+
     generated = ["// Generated by GeodePy. Do not edit directly.", f"// Source: {filename}",
-                 "#include <Geode/Geode.hpp>", '#include "geodepy_node_ids.hpp"']
+        "#include <Geode/Geode.hpp>", '#include "geodepy_node_ids.hpp"']
     generated.extend(f"#include <{header}>" for header in includes)
     generated.extend(["using namespace geode::prelude;", ""])
     source_map = []
-    for native, python_line in global_cpp:
-        for cpp_source_line in native.splitlines() or [""]:
-            cpp_line = len(generated) + 1
-            generated.append(cpp_source_line)
-            source_map.append({"cpp_line": cpp_line, "python_file": filename, "python_line": python_line})
-    generated.extend(["", "$on_mod(Loaded) {"])
-    for statement in handlers[0].body:
+    def append_mapped(line: str, pyline: int | None = None):
+        cpp_line = len(generated) + 1
+        generated.append(line)
+        if pyline is not None:
+            source_map.append({"cpp_line": cpp_line, "python_file": filename, "python_line": pyline})
+    for native, pyline in global_cpp:
+        for native_line in native.splitlines() or [""]:
+            append_mapped(native_line, pyline)
+
+    if ui_elements:
+        append_mapped("")
+        append_mapped("class $modify(GeodePyMenuLayer, MenuLayer) {")
+        append_mapped("    bool init() {")
+        append_mapped("        if (!MenuLayer::init()) return false;")
+        append_mapped("        auto gpyMenu = CCMenu::create();")
+        append_mapped('        gpyMenu->setID("geodepy-menu");')
+        append_mapped("        gpyMenu->setPosition(CCPointZero);")
+        append_mapped("        this->addChild(gpyMenu);")
+        for index, element in enumerate(ui_elements):
+            if element["kind"] == "button":
+                callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
+                append_mapped("        auto gpyButton" + str(index) + " = CCMenuItemSpriteExtra::create(")
+                append_mapped("            ButtonSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + "),")
+                append_mapped("            this, menu_selector(GeodePyMenuLayer::" + callback_method + "));", element["line"])
+                if element["id"]:
+                    append_mapped("        gpyButton" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
+                if element["scale"] != 1:
+                    append_mapped("        gpyButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
+                append_mapped("        gpyMenu->addChild(gpyButton" + str(index) + ");")
+                append_mapped("        gpyButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+            else:
+                append_mapped("        auto gpyLabel" + str(index) + " = CCLabelBMFont::create(" +
+                    json.dumps(element["text"], ensure_ascii=True) + ', "bigFont.fnt");', element["line"])
+                if element["id"]:
+                    append_mapped("        gpyLabel" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
+                if element["scale"] != 1:
+                    append_mapped("        gpyLabel" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
+                append_mapped("        this->addChild(gpyLabel" + str(index) + ");")
+                append_mapped("        gpyLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+        append_mapped("        return true;")
+        append_mapped("    }")
+        for callback_name, callback in callbacks.items():
+            method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", callback_name)
+            append_mapped("    void " + method + "(CCObject*) {")
+            for line in _callback_body(callback, filename):
+                append_mapped(line, callback.lineno)
+            append_mapped("    }")
+        append_mapped("};")
+        append_mapped("")
+
+    append_mapped("$on_mod(Loaded) {")
+    for statement in load_handlers[0].body:
         if isinstance(statement, ast.Pass):
             continue
-        valid_expr = isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)
-        if not valid_expr:
-            raise GeodePyError("Unsupported load-handler statement. Use geodepy.log, geodepy.cpp, or pass.", filename=filename, line=statement.lineno, code="GPY1004")
+        if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
+            raise GeodePyError("Load handler supports geodepy.log(), geodepy.cpp(), and pass.", filename=filename, line=statement.lineno, code="GPY1004")
         call = statement.value
-        if _call_is(call, "cpp"):
+        if _is_geodepy_call(call, "cpp"):
             if len(call.args) != 1 or call.keywords:
                 raise GeodePyError("geodepy.cpp expects one literal C++ string.", filename=filename, line=statement.lineno, code="GPY1008")
             native = _literal(call.args[0], filename, statement.lineno)
             if not isinstance(native, str):
                 raise GeodePyError("geodepy.cpp expects a literal string.", filename=filename, line=statement.lineno, code="GPY1008")
-            for cpp_source_line in native.splitlines() or [""]:
-                cpp_line = len(generated) + 1
-                generated.append("    " + cpp_source_line)
-                source_map.append({"cpp_line": cpp_line, "python_file": filename, "python_line": statement.lineno})
+            for native_line in native.splitlines() or [""]:
+                append_mapped("    " + native_line, statement.lineno)
             continue
-        fn = call.func
-        is_log = ((isinstance(fn, ast.Name) and fn.id == "log") or _call_is(call, "log"))
+        is_log = _is_geodepy_call(call, "log") or (isinstance(call.func, ast.Name) and call.func.id == "log")
         if not is_log or len(call.args) != 1 or call.keywords:
-            raise GeodePyError("Unsupported load-handler call. Use geodepy.log or geodepy.cpp.", filename=filename, line=statement.lineno, code="GPY1004")
+            raise GeodePyError("Unsupported load-handler call. Use geodepy.log() or geodepy.cpp().", filename=filename, line=statement.lineno, code="GPY1004")
         message = _literal(call.args[0], filename, statement.lineno)
         if not isinstance(message, str):
             raise GeodePyError("log() requires a literal string.", filename=filename, line=statement.lineno, code="GPY1002")
-        cpp_line = len(generated) + 1
-        generated.append(f"    log::info({json.dumps(message, ensure_ascii=True)});")
-        source_map.append({"cpp_line": cpp_line, "python_file": filename, "python_line": statement.lineno})
-    generated.extend(["}", ""])
+        append_mapped("    log::info(" + json.dumps(message, ensure_ascii=True) + ");", statement.lineno)
+    append_mapped("}")
+    append_mapped("")
     return {"metadata": metadata, "dependencies": dependencies, "includes": includes,
-            "cpp": "\n".join(generated), "source_map": source_map}
+        "ui": ui_elements, "cpp": "\n".join(generated), "source_map": source_map}
 
 
 def compile_project(project_path: str | Path, python_file: str = "main.py") -> Path:
