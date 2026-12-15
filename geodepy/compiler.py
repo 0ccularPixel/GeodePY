@@ -290,7 +290,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if call.func.attr in {"sprite", "image_button"} and (text_value.startswith("/") or "\\" in text_value or any(part == ".." for part in text_value.split("/")) or Path(text_value).suffix.lower() not in {".png", ".jpg", ".jpeg"}):
             raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
-        allowed = {"position", "id", "scale"}
+        allowed = {"position", "id", "scale", "parent", "parent_id", "relative"}
         if call.func.attr == "info_button":
             allowed.add("text")
         if call.func.attr in {"button", "toggle", "image_button", "info_button"}:
@@ -301,6 +301,17 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if unknown:
             raise GeodePyError("Unknown UI argument: " + ", ".join(sorted(unknown)), filename=filename, line=statement.lineno, code="GPY1102")
         position = _literal(kwargs.get("position", ast.Tuple(elts=[ast.Constant(0), ast.Constant(0)], ctx=ast.Load())), filename, statement.lineno)
+        parent = _literal(kwargs["parent"], filename, statement.lineno) if "parent" in kwargs else ("bottom-menu" if call.func.attr == "info_button" else "center")
+        parent_id = _literal(kwargs["parent_id"], filename, statement.lineno) if "parent_id" in kwargs else None
+        relative = _literal(kwargs["relative"], filename, statement.lineno) if "relative" in kwargs else False
+        if parent not in {"center", "main-menu", "bottom-menu", "custom"}:
+            raise GeodePyError("parent must be 'center', 'main-menu', 'bottom-menu', or 'custom'.", filename=filename, line=statement.lineno, code="GPY1102")
+        if parent == "custom" and (not isinstance(parent_id, str) or not parent_id):
+            raise GeodePyError("parent_id is required when parent='custom'.", filename=filename, line=statement.lineno, code="GPY1102")
+        if parent != "custom" and parent_id is not None:
+            raise GeodePyError("parent_id is only valid when parent='custom'.", filename=filename, line=statement.lineno, code="GPY1102")
+        if not isinstance(relative, bool):
+            raise GeodePyError("relative must be a boolean.", filename=filename, line=statement.lineno, code="GPY1102")
         if not isinstance(position, list) or len(position) != 2 or not all(isinstance(v, (int, float)) for v in position):
             raise GeodePyError("position must be a pair of numeric coordinates.", filename=filename, line=statement.lineno, code="GPY1102")
         element_id = _literal(kwargs["id"], filename, statement.lineno) if "id" in kwargs else None
@@ -323,7 +334,8 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
             raise GeodePyError("toggle default must be a boolean.", filename=filename, line=statement.lineno, code="GPY1110")
         elements.append({"kind": call.func.attr, "text": text_value, "x": position[0], "y": position[1],
                          "id": element_id, "scale": scale, "callback": callback,
-                         "default": default, "line": statement.lineno})
+                         "default": default, "parent": parent, "parent_id": parent_id,
+                         "relative": relative, "line": statement.lineno})
     return elements
 
 
@@ -463,10 +475,36 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             append_mapped("        gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));")
             append_mapped("        this->addChild(gpyMenu);")
         for index, element in enumerate(ui_elements):
+            parent_var = "gpyParent" + str(index)
+            position_var = "gpyPosition" + str(index)
+            if element["parent"] == "center":
+                append_mapped("        auto " + parent_var + " = static_cast<CCNode*>(gpyMenu);", element["line"])
+            elif element["parent"] == "main-menu":
+                append_mapped("        auto " + parent_var + " = static_cast<CCNode*>(this);", element["line"])
+            elif element["parent"] == "bottom-menu":
+                append_mapped('        auto ' + parent_var + ' = static_cast<CCNode*>(this->getChildByID("bottom-menu"));', element["line"])
+            else:
+                append_mapped("        auto " + parent_var + " = this->getChildByID(" + json.dumps(element["parent_id"]) + ");", element["line"])
+            append_mapped("        if (!" + parent_var + ") " + parent_var + " = this;")
+            if element["relative"]:
+                if element["parent"] == "center":
+                    px = _cpp_number(element["x"]) + " * gpyWinSize.width - gpyWinSize.width / 2.f"
+                    py = _cpp_number(element["y"]) + " * gpyWinSize.height - gpyWinSize.height / 2.f"
+                elif element["parent"] == "main-menu":
+                    px = _cpp_number(element["x"]) + " * gpyWinSize.width"
+                    py = _cpp_number(element["y"]) + " * gpyWinSize.height"
+                else:
+                    append_mapped("        auto gpyParentSize" + str(index) + " = " + parent_var + "->getContentSize();")
+                    px = _cpp_number(element["x"]) + " * gpyParentSize" + str(index) + ".width"
+                    py = _cpp_number(element["y"]) + " * gpyParentSize" + str(index) + ".height"
+            else:
+                px, py = _cpp_number(element["x"]), _cpp_number(element["y"])
+                if element["parent"] == "center":
+                    px += " + gpyWinSize.width / 2.f"
+                    py += " + gpyWinSize.height / 2.f"
+            append_mapped("        auto " + position_var + " = CCPointMake(" + px + ", " + py + ");")
             if element["kind"] == "info_button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
-                append_mapped('        auto gpyBottomMenu = typeinfo_cast<CCMenu*>(this->getChildByID("bottom-menu"));', element["line"])
-                append_mapped("        if (gpyBottomMenu) {")
                 append_mapped("            auto gpyInfoLabel = CCLabelBMFont::create(" + json.dumps(element["text"], ensure_ascii=True) + ', "bigFont.fnt");')
                 append_mapped("            if (gpyInfoLabel) {")
                 append_mapped("                gpyInfoLabel->setScale(0.42f);")
@@ -477,11 +515,12 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("                    gpyInfoButton->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
                     append_mapped("                    gpyInfoButton->setScale(" + _cpp_number(element["scale"]) + ");")
-                append_mapped("                    gpyBottomMenu->addChild(gpyInfoButton);")
-                append_mapped("                    gpyBottomMenu->updateLayout();")
+                append_mapped("                    " + parent_var + "->addChild(gpyInfoButton);")
+                append_mapped("                    gpyInfoButton->setPosition(" + position_var + ");")
+                if element["parent"] == "bottom-menu":
+                    append_mapped("                    if (auto gpyBottomMenu = typeinfo_cast<CCMenu*>(" + parent_var + ")) gpyBottomMenu->updateLayout();")
                 append_mapped("                }")
                 append_mapped("            }")
-                append_mapped("        }")
             elif element["kind"] == "image_button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
                 append_mapped("        auto gpyImageButtonSprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
@@ -491,8 +530,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("            gpyImageButton" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
                     append_mapped("            gpyImageButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
-                append_mapped("            gpyMenu->addChild(gpyImageButton" + str(index) + ");")
-                append_mapped("            gpyImageButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("            " + parent_var + "->addChild(gpyImageButton" + str(index) + ");")
+                append_mapped("            gpyImageButton" + str(index) + "->setPosition(" + position_var + ");")
                 append_mapped("        }")
             elif element["kind"] == "button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
@@ -503,8 +542,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("        gpyButton" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
                     append_mapped("        gpyButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
-                append_mapped("        gpyMenu->addChild(gpyButton" + str(index) + ");")
-                append_mapped("        gpyButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("        " + parent_var + "->addChild(gpyButton" + str(index) + ");")
+                append_mapped("        gpyButton" + str(index) + "->setPosition(" + position_var + ");")
             elif element["kind"] == "toggle":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
                 append_mapped('        auto gpyToggleOff' + str(index) + ' = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");')
@@ -515,16 +554,16 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("        gpyToggle" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
                     append_mapped("        gpyToggle" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
-                append_mapped("        gpyMenu->addChild(gpyToggle" + str(index) + ");")
+                append_mapped("        " + parent_var + "->addChild(gpyToggle" + str(index) + ");")
                 append_mapped("        auto gpyToggleWidth" + str(index) + " = gpyToggle" + str(index) + "->getContentSize().width * gpyToggle" + str(index) + "->getScaleX();")
                 append_mapped("        auto gpyToggleLabel" + str(index) + " = CCLabelBMFont::create(" + json.dumps(element["text"], ensure_ascii=True) + ', "bigFont.fnt");')
-                append_mapped("        gpyMenu->addChild(gpyToggleLabel" + str(index) + ");")
+                append_mapped("        " + parent_var + "->addChild(gpyToggleLabel" + str(index) + ");")
                 append_mapped("        gpyToggleLabel" + str(index) + "->setAnchorPoint(CCPointMake(0.f, 0.5f));")
                 append_mapped("        auto gpyToggleGap" + str(index) + " = 8.f;")
                 append_mapped("        auto gpyToggleLabelWidth" + str(index) + " = gpyToggleLabel" + str(index) + "->getContentSize().width * gpyToggleLabel" + str(index) + "->getScaleX();")
                 append_mapped("        auto gpyToggleGroupWidth" + str(index) + " = gpyToggleWidth" + str(index) + " + gpyToggleGap" + str(index) + " + gpyToggleLabelWidth" + str(index) + ";")
-                append_mapped("        gpyToggle" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " - gpyToggleGroupWidth" + str(index) + " / 2.f + gpyToggleWidth" + str(index) + " / 2.f, " + _cpp_number(element["y"]) + "));")
-                append_mapped("        gpyToggleLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " - gpyToggleGroupWidth" + str(index) + " / 2.f + gpyToggleWidth" + str(index) + " + gpyToggleGap" + str(index) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("        gpyToggle" + str(index) + "->setPosition(CCPointMake(" + position_var + ".x - gpyToggleGroupWidth" + str(index) + " / 2.f + gpyToggleWidth" + str(index) + " / 2.f, " + position_var + ".y));")
+                append_mapped("        gpyToggleLabel" + str(index) + "->setPosition(CCPointMake(" + position_var + ".x - gpyToggleGroupWidth" + str(index) + " / 2.f + gpyToggleWidth" + str(index) + " + gpyToggleGap" + str(index) + ", " + position_var + ".y));")
             elif element["kind"] in {"sprite", "image_button"}:
                 append_mapped("        auto gpySprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
                 append_mapped("        if (gpySprite" + str(index) + ") {")
@@ -532,8 +571,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("            gpySprite" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
                     append_mapped("            gpySprite" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
-                append_mapped("            gpySprite" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " + gpyWinSize.width / 2.f, " + _cpp_number(element["y"]) + " + gpyWinSize.height / 2.f));")
-                append_mapped("            this->addChild(gpySprite" + str(index) + ");")
+                append_mapped("            gpySprite" + str(index) + "->setPosition(" + position_var + ");")
+                append_mapped("            " + parent_var + "->addChild(gpySprite" + str(index) + ");")
                 append_mapped("        }")
             else:
                 append_mapped("        auto gpyLabel" + str(index) + " = CCLabelBMFont::create(" +
@@ -542,8 +581,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("        gpyLabel" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
                     append_mapped("        gpyLabel" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
-                append_mapped("        this->addChild(gpyLabel" + str(index) + ");")
-                append_mapped("        gpyLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " + gpyWinSize.width / 2.f, " + _cpp_number(element["y"]) + " + gpyWinSize.height / 2.f));")
+                append_mapped("        " + parent_var + "->addChild(gpyLabel" + str(index) + ");")
+                append_mapped("        gpyLabel" + str(index) + "->setPosition(" + position_var + ");")
         append_mapped("        return true;")
         append_mapped("    }")
         for callback_name, callback in callbacks.items():
