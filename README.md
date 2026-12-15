@@ -16,7 +16,7 @@ geodepy.id = "username.mod_name"
 geodepy.desc = "Example Desc"
 geodepy.version = "v1.0.0"
 geodepy.developer = "Username"
-geodepy.geode = "6.0.0"
+geodepy.geode = "6.1.0"
 geodepy.gd = {"win": "2.2091", "android": "2.2091"}
 
 deps = geodepy.Deps(
