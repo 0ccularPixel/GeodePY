@@ -14,7 +14,7 @@ class UIElement:
     scale: float = 1.0
 
 def button(text: str, *, on_click: Callable | str, position=(0, 0),
-           id: str | None = None, scale: float = 1.0) -> None:
+           id: str | None = None, scale: float = 1.0, parent: str = "center",\n           parent_id: str | None = None, relative: bool = False) -> None:
     """Declare a native Geode menu button inside an on_menu handler."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
 
@@ -32,7 +32,7 @@ def sprite(image: str, *, position=(0, 0), id: str | None = None,
 
 def toggle(text: str, *, on_click: Callable | str, position=(0, 0),
            id: str | None = None, scale: float = 1.0,
-           default: bool = False) -> None:
+           default: bool = False, parent: str = "center",\n           parent_id: str | None = None, relative: bool = False) -> None:
     """Declare a native Geometry Dash checkbox/toggler in the main menu."""
     raise RuntimeError("GeodePy UI declarations are compiled into native C++.")
 
