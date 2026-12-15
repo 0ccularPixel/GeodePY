@@ -480,7 +480,7 @@ class FunctionTranspiler:
                              "set_cascade_opacity", "remove_node"}
         if name in state_operations:
             expected = {"set_position": 3, "set_color": 4, "set_anchor": 3,
-                        "set_scale_xy": 3, "set_content_size": 3}.get(name, 2)
+                        "set_scale_xy": 3, "set_content_size": 3, "remove_node": 1}.get(name, 2)
             if len(call.args) != expected or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail(f"geodepy.{name} expects a literal UI ID and {expected - 1} value argument(s).", node)
             element_id = _cpp_string(call.args[0].value)
