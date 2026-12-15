@@ -133,3 +133,10 @@ geodepy.node_ids.layers()
 ~~~
 
 NodeIDs values are versioned data. Check the catalog version/source when targeting a different Geometry Dash or NodeIDs release.
+
+
+## 3.13 Geode and Cocos2d API discovery catalog
+
+Run geodepy apis to list GeodePy's built-in API catalog. It now includes reference entries for commonly encountered SDK types such as geode::Mod, geode::Loader, geode::EventListener, geode::CCMenuItemSpriteExtra, cocos2d::CCDirector, cocos2d::CCScene, cocos2d::CCMenu, cocos2d::CCMenuItem, cocos2d::CCMenuItemToggler, cocos2d::CCAction and cocos2d::CCScheduler.
+
+These entries are API discovery/reference metadata, not automatically generated Python bindings. To call an SDK method that does not have a dedicated GeodePy wrapper, include its public header and use geodepy.cpp(...) with valid native C++.
