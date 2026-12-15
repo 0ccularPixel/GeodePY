@@ -18,7 +18,8 @@
 | geodepy node-ids PauseLayer | List one layer's IDs |
 | geodepy node-ids --search checkpoint | Search NodeIDs |
 | geodepy index-mod author.mod-id | Look up a Geode Index mod |
-| geodepy scan-sdk PATH | Regex-index local SDK headers\ngeodepy scan-sdk PATH --clang --max-headers 0 | Clang-parse all public headers |
+| geodepy scan-sdk PATH | Regex-index local SDK headers |
+| geodepy scan-sdk PATH --clang --max-headers 0 | Clang-parse all public headers |
 | geodepy scan-header HEADER --json FILE | Parse a header with Clang |
 
 ## 8.2 Geode CLI passthrough
