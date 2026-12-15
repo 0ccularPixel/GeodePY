@@ -5,7 +5,7 @@
 - Added a Python-facing per-frame PlayLayer update decorator.
 - Added native window-size, random-number and sound helpers.
 - Added sprite-backed image buttons.
-- Added additional Cocos2d node manipulation helpers: anchor, independent X/Y scale, content size, z-order, cascade opacity and removal.
+- Added additional Cocos2d node manipulation helpers: anchor, independent X/Y scale, content size, z-order, cascade opacity and removal.\n- Added node-handle getters and native Cocos2d movement, scale, rotation, fade, tint, blink and jump actions.
 - Added a chaptered developer manual and MkDocs navigation.
 - Added documentation build validation to CI.
 - Added a gameplay basics example and expanded compiler regression tests.
