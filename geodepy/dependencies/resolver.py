@@ -59,11 +59,14 @@ class DependencyResolver:
         (root / "index-metadata.json").write_text(
             json.dumps(mod.raw or {}, indent=2), encoding="utf-8")
         version_file = root / "resolved-version.txt"
+        source_url_file = root / "resolved-source-url.txt"
         previous_version = version_file.read_text(encoding="utf-8").strip() if version_file.exists() else None
+        previous_source_url = source_url_file.read_text(encoding="utf-8").strip() if source_url_file.exists() else None
         source_dir = root / "source"
-        if previous_version != mod.version and source_dir.exists():
+        if (previous_version != (mod.version or "") or previous_source_url != (source_url or "")) and source_dir.exists():
             shutil.rmtree(source_dir)
         version_file.write_text(mod.version or "", encoding="utf-8")
+        source_url_file.write_text(source_url or "", encoding="utf-8")
         source_path = None
         warning = None
         if source_url:
