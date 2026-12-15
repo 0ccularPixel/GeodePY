@@ -451,7 +451,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "compile":
         return 0
     command = ["build"]
-    if args.ninja:
+    # Ninja is substantially faster than Makefiles for incremental native builds.
+    # Prefer it automatically when installed; --ninja remains an explicit opt-in
+    # for environments where the executable is not discoverable on PATH.
+    if args.ninja or shutil.which("ninja"):
         command.append("--ninja")
     result = _run_geode(command, project)
     if result or args.command == "build":
