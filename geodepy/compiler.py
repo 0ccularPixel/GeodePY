@@ -474,11 +474,15 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 if element["scale"] != 1:
                     append_mapped("        gpyToggle" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
                 append_mapped("        gpyMenu->addChild(gpyToggle" + str(index) + ");")
-                append_mapped("        gpyToggle" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("        auto gpyToggleWidth" + str(index) + " = gpyToggle" + str(index) + "->getContentSize().width * gpyToggle" + str(index) + "->getScaleX();")
                 append_mapped("        auto gpyToggleLabel" + str(index) + " = CCLabelBMFont::create(" + json.dumps(element["text"], ensure_ascii=True) + ', "bigFont.fnt");')
-                append_mapped("        this->addChild(gpyToggleLabel" + str(index) + ");")
+                append_mapped("        gpyMenu->addChild(gpyToggleLabel" + str(index) + ");")
                 append_mapped("        gpyToggleLabel" + str(index) + "->setAnchorPoint(CCPointMake(0.f, 0.5f));")
-                append_mapped("        gpyToggleLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"] + 24) + " + gpyWinSize.width / 2.f, " + _cpp_number(element["y"]) + " + gpyWinSize.height / 2.f));")
+                append_mapped("        auto gpyToggleGap" + str(index) + " = 8.f;")
+                append_mapped("        auto gpyToggleLabelWidth" + str(index) + " = gpyToggleLabel" + str(index) + "->getContentSize().width * gpyToggleLabel" + str(index) + "->getScaleX();")
+                append_mapped("        auto gpyToggleGroupWidth" + str(index) + " = gpyToggleWidth" + str(index) + " + gpyToggleGap" + str(index) + " + gpyToggleLabelWidth" + str(index) + ";")
+                append_mapped("        gpyToggle" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " - gpyToggleGroupWidth" + str(index) + " / 2.f + gpyToggleWidth" + str(index) + " / 2.f, " + _cpp_number(element["y"]) + "));")
+                append_mapped("        gpyToggleLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " - gpyToggleGroupWidth" + str(index) + " / 2.f + gpyToggleWidth" + str(index) + " + gpyToggleGap" + str(index) + ", " + _cpp_number(element["y"]) + "));")
             elif element["kind"] in {"sprite", "image_button"}:
                 append_mapped("        auto gpySprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
                 append_mapped("        if (gpySprite" + str(index) + ") {")
