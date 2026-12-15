@@ -1,10 +1,5 @@
-"""Small standard-library client for the official Geode Mod Index API.
-
-Only documented, stable lookup-by-ID is exposed here. Search endpoints and
-response details are deliberately not guessed.
-"""
+"""Small standard-library client for the official Geode Mod Index API."""
 from __future__ import annotations
-
 from dataclasses import dataclass
 import json
 from urllib.error import HTTPError, URLError
@@ -29,22 +24,18 @@ class IndexMod:
     def from_payload(cls, payload: dict) -> "IndexMod":
         if not isinstance(payload, dict):
             raise GeodeIndexError("Geode Index returned an unexpected response.")
-        info = payload.get("mod", payload)
+        info = payload.get("mod", payload.get("data", payload))
+        if isinstance(info, list) and info:
+            info = info[0]
         if not isinstance(info, dict) or not info.get("id"):
             raise GeodeIndexError("Geode Index response did not contain mod metadata.")
-        return cls(
-            id=str(info["id"]),
-            name=str(info.get("name", info["id"])),
-            version=info.get("version"),
-            developer=info.get("developer"),
-            description=info.get("description"),
-            raw=info,
-        )
+        return cls(id=str(info["id"]), name=str(info.get("name", info["id"])),
+                   version=info.get("version"), developer=info.get("developer"),
+                   description=info.get("description"), raw=info)
 
 
 class IndexClient:
-    """Read-only client for official Geode Index mod metadata."""
-
+    """Read-only client for official mod lookup by exact Geode mod ID."""
     DEFAULT_BASE_URL = "https://api.geode-sdk.org"
 
     def __init__(self, base_url: str = DEFAULT_BASE_URL, timeout: float = 15.0):
@@ -52,7 +43,6 @@ class IndexClient:
         self.timeout = timeout
 
     def get_mod(self, mod_id: str) -> IndexMod:
-        """Fetch one mod by its exact Geode mod ID."""
         if not mod_id or not mod_id.strip():
             raise ValueError("mod_id must be a non-empty Geode mod ID")
         url = f"{self.base_url}/v1/mods/{quote(mod_id.strip(), safe='')}"
