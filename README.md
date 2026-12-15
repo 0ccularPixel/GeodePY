@@ -51,8 +51,8 @@ Run `geodepy resolve PROJECT` to discover dependencies. For each ID GeodePy:
 1. Queries the official Geode Mod Index API and prints the matching Geode website listing.
 2. Reads the listing's source/repository link and public API header declarations.
 3. Checks out an advertised source repository into `.geodepy/dependencies/<mod-id>/source`.
-4. Matches the API header glob patterns against real source files and records the concrete headers.
-5. Caches Index metadata and source for later builds.
+4. Matches the API header glob patterns against real source files, records concrete headers, and (when Clang is available) parses their C++ declarations into a cached API symbol index.
+5. Caches Index metadata, source, and Clang declarations in api-symbols.json for later builds.
 
 `geodepy build` and `geodepy test` perform this discovery automatically. Discovered headers are included from the dependency package path; Geode CLI remains responsible for resolving, installing and linking the actual dependency package. Use `geodepy compile PROJECT --resolve-dependencies` to opt into discovery during a compile-only run.
 
@@ -198,7 +198,7 @@ The target for compile/build must currently be a Geode CLI project with mod.json
 
 The compiler supports literal mod metadata, arbitrary required/optional dependency IDs, lazy dependency.load declarations, dependency source/API-header discovery, header includes, one @geodepy.on_load handler, one @geodepy.on_menu handler, buttons, labels, decorated click callbacks, logging, and native C++ escape blocks. It is a Python DSL compiler, not an implementation of the full Python language. Unsupported Python is reported with its source filename and line rather than silently producing incorrect C++.
 
-The SDK scanner is for discovery; the optional Clang AST scanner parses individual headers. GeodePy does not yet synthesize Python-callable wrappers for arbitrary C++ APIs. The current route for calling a discovered dependency API is to include its public header and use a native C++ escape block. Broader native UI controls, stateful callbacks, scene/layer hooks, general Python control-flow lowering, and automatic C++ API-to-Python binding generation remain future compiler work.
+The SDK scanner is for discovery; the optional Clang AST scanner parses individual headers. GeodePy does not yet synthesize Python-callable wrappers for arbitrary C++ APIs; the cached symbol index is discovery data, not an automatic Python binding. The current route for calling a discovered dependency API is to include its public header and use a native C++ escape block. Broader native UI controls, stateful callbacks, scene/layer hooks, general Python control-flow lowering, and automatic C++ API-to-Python binding generation remain future compiler work.
 
 ## Geode references
 
