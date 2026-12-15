@@ -13,7 +13,7 @@ from geodepy.compiler import compile_project, resolve_project_dependencies
 from geodepy.dependencies.resolver import DependencyResolver
 from geodepy.diagnostics import GeodePyError
 from geodepy.index import GeodeIndexError, GeodeWebsiteClient, IndexClient
-from geodepy.project import init_project
+from geodepy.project import init_project, TEMPLATES
 from geodepy.sdk import SDKScanner, ClangASTScanner
 from geodepy.node_ids import node_ids
 
@@ -59,6 +59,66 @@ def _run_geode(args: list[str], project: Path) -> int:
     return result.returncode
 
 
+
+def _choose_option(title: str, options: list[tuple[str, str]]) -> str:
+    """Arrow-key terminal selector with a numbered-input fallback."""
+    if not sys.stdin.isatty() or os.name != "nt":
+        print(title)
+        for index, (_, label) in enumerate(options, 1):
+            print(f"  {index}. {label}")
+        while True:
+            answer = input("Choose a number: ").strip()
+            if answer.isdigit() and 1 <= int(answer) <= len(options):
+                return options[int(answer) - 1][0]
+            print("Invalid choice.")
+    import msvcrt
+    selected = 0
+    while True:
+        os.system("cls")
+        print(title)
+        print("Use Up / Down to move, Enter to select.\\n")
+        for index, (_, label) in enumerate(options):
+            cursor = ">" if index == selected else " "
+            print(f" {cursor} {label}")
+        key = msvcrt.getwch()
+        if key in {"\\x00", "\\xe0"}:
+            key = msvcrt.getwch()
+            if key == "H":
+                selected = (selected - 1) % len(options)
+            elif key == "P":
+                selected = (selected + 1) % len(options)
+        elif key in {"\\r", "\\n"}:
+            return options[selected][0]
+        elif key == "\\x1b":
+            raise KeyboardInterrupt
+
+
+def _new_project_wizard() -> int:
+    print("GeodePy project creator\\n")
+    template = _choose_option("Select a starter template:", list(TEMPLATES.items()))
+    print("\\nProject details (press Enter to accept a shown default).")
+    default_path = str(Path.cwd() / "MyGeodePyMod")
+    path = input(f"Project folder [{default_path}]: ").strip() or default_path
+    name = input("Mod name [My GeodePy Mod]: ").strip() or "My GeodePy Mod"
+    default_id = re.sub(r"[^A-Za-z0-9_.-]+", "-", name.lower()).strip("-.") or "username.my-mod"
+    mod_id = input(f"Mod ID [{default_id}]: ").strip() or default_id
+    developer = input("Developer name [Developer]: ").strip() or "Developer"
+    description = input("Description [A Geometry Dash Geode mod authored with GeodePy.]: ").strip() or "A Geometry Dash Geode mod authored with GeodePy."
+    version = input("Mod version [v1.0.0]: ").strip() or "v1.0.0"
+    geode_version = input("Geode version [6.1.0]: ").strip() or "6.1.0"
+    gd_version = input("Geometry Dash version [2.2091]: ").strip() or "2.2091"
+    try:
+        project = init_project(path, mod_id=mod_id, name=name, developer=developer,
+            description=description, version=version, geode_version=geode_version,
+            gd_version=gd_version, template=template)
+    except (OSError, ValueError, FileExistsError) as error:
+        print(f"GeodePy new: {error}", file=sys.stderr)
+        return 1
+    print(f"\\nCreated {TEMPLATES[template]} project: {project}")
+    print(f"Next: cd {project} && geodepy build .")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="geodepy",
         description="Python-first tooling for native Geode mod development.")
@@ -74,6 +134,8 @@ def main(argv: list[str] | None = None) -> int:
     init_parser.add_argument("--version", default="v1.0.0")
     init_parser.add_argument("--geode-version", default="6.1.0")
     init_parser.add_argument("--gd-version", default="2.2091")
+    init_parser.add_argument("--template", choices=tuple(TEMPLATES), default="structured")
+    commands.add_parser("new", help="Open the interactive starter-project creator.")
 
     compile_parser = commands.add_parser("compile", help="Translate Python source into generated C++.")
     compile_parser.add_argument("project", type=Path)
@@ -125,11 +187,13 @@ def main(argv: list[str] | None = None) -> int:
                           else args.geode_args, Path.cwd())
     if args.command == "doctor":
         return _doctor()
+    if args.command == "new":
+        return _new_project_wizard()
     if args.command == "init":
         try:
             project = init_project(args.path, mod_id=args.mod_id, name=args.name,
                 developer=args.developer, description=args.description, version=args.version,
-                geode_version=args.geode_version, gd_version=args.gd_version)
+                geode_version=args.geode_version, gd_version=args.gd_version, template=args.template)
         except (OSError, ValueError, FileExistsError) as error:
             print(f"GeodePy init: {error}", file=sys.stderr)
             return 1
