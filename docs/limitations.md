@@ -47,3 +47,6 @@ Add language server/autocomplete, live diagnostics, debugger, examples and integ
 ## 9.5 Definition of done
 
 A feature is complete only when it has a Python authoring API, compiler lowering, generated native code, validation/diagnostics, automated tests, documentation and a build against the intended SDK. Adding a function name to the Python namespace alone is not implementation.
+
+
+For a subsystem-by-subsystem status table, see the [Geode API coverage map](geode-api-map.md). That page is the authoritative checklist for what remains before GeodePy can claim broad Geode SDK parity.
