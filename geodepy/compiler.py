@@ -1,4 +1,4 @@
-"""AST compiler prototype for GeodePy native mod declarations."""
+"""AST compiler for GeodePy declarations and native C++ escape blocks."""
 from __future__ import annotations
 import ast
 import json
@@ -52,35 +52,55 @@ def _dependency_node(node: ast.expr, filename: str, line: int, required: bool) -
             "required": required}
 
 
+def _call_is(node: ast.Call, name: str) -> bool:
+    return isinstance(node.func, ast.Attribute) and node.func.attr == name and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy"
+
+
 def _extract_configuration(tree: ast.Module, filename: str):
     metadata: dict[str, Any] = {}
     dependencies: list[dict[str, Any]] = []
+    includes: list[str] = []
     legacy_mod = None
     for node in tree.body:
-        if not isinstance(node, ast.Assign):
-            continue
-        for target in node.targets:
-            if (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
-                    and target.value.id == "geodepy" and target.attr in METADATA_FIELDS):
-                value = _literal(node.value, filename, node.lineno)
-                metadata[{"desc": "description", "early_load": "early-load"}.get(target.attr, target.attr)] = value
-            elif isinstance(target, ast.Name) and target.id == "mod":
-                legacy_mod = node.value
-            elif isinstance(target, ast.Name) and target.id == "deps":
-                call = node.value
-                is_deps = isinstance(call, ast.Call) and (
-                    (isinstance(call.func, ast.Name) and call.func.id == "Deps") or
-                    (isinstance(call.func, ast.Attribute) and call.func.attr == "Deps"
-                     and isinstance(call.func.value, ast.Name) and call.func.value.id == "geodepy")
-                )
-                if is_deps:
-                    for keyword in call.keywords:
-                        if keyword.arg not in {"loaddep", "optional"}:
-                            continue
-                        required = keyword.arg == "loaddep"
-                        values = keyword.value.elts if isinstance(keyword.value, (ast.List, ast.Tuple)) else [keyword.value]
-                        for value in values:
-                            dependencies.append(_dependency_node(value, filename, node.lineno, required))
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
+                        and target.value.id == "geodepy" and target.attr in METADATA_FIELDS):
+                    value = _literal(node.value, filename, node.lineno)
+                    metadata[{"desc": "description", "early_load": "early-load"}.get(target.attr, target.attr)] = value
+                elif isinstance(target, ast.Name) and target.id == "mod":
+                    legacy_mod = node.value
+                elif isinstance(target, ast.Name) and target.id == "deps":
+                    call = node.value
+                    is_deps = isinstance(call, ast.Call) and (
+                        (isinstance(call.func, ast.Name) and call.func.id == "Deps") or _call_is(call, "Deps")
+                    )
+                    if is_deps:
+                        for keyword in call.keywords:
+                            if keyword.arg not in {"loaddep", "optional"}:
+                                continue
+                            required = keyword.arg == "loaddep"
+                            values = keyword.value.elts if isinstance(keyword.value, (ast.List, ast.Tuple)) else [keyword.value]
+                            for value in values:
+                                dependencies.append(_dependency_node(value, filename, node.lineno, required))
+        elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+            call = node.value
+            if _call_is(call, "use"):
+                if len(call.args) != 1 or call.keywords:
+                    raise GeodePyError("geodepy.use expects one dependency ID or alias.", filename=filename, line=node.lineno, code="GPY1006")
+                dep = _dependency_node(call.args[0], filename, node.lineno, True)
+                dependencies.append(dep)
+                raw_id = _literal(call.args[0], filename, node.lineno)
+                builtin = find_dependency(raw_id)
+                if builtin and builtin.get("header"):
+                    includes.append(builtin["header"])
+            elif _call_is(call, "include"):
+                if len(call.args) != 1 or call.keywords:
+                    raise GeodePyError("geodepy.include expects one header path.", filename=filename, line=node.lineno, code="GPY1006")
+                header = _literal(call.args[0], filename, node.lineno)
+                if not isinstance(header, str) or not header or any(ch in header for ch in '<>\\"\r\n'):
+                    raise GeodePyError("Header path must be a safe literal path without quotes or angle brackets.", filename=filename, line=node.lineno, code="GPY1006")
+                includes.append(header)
     if legacy_mod is not None and isinstance(legacy_mod, ast.Call):
         if isinstance(legacy_mod.func, ast.Name) and legacy_mod.func.id == "Mod":
             legacy_values = {kw.arg: _literal(kw.value, filename, legacy_mod.lineno)
@@ -90,7 +110,16 @@ def _extract_configuration(tree: ast.Module, filename: str):
             metadata.setdefault("version", legacy_values.get("version", "1.0.0"))
     if not isinstance(metadata.get("id"), str) or not isinstance(metadata.get("name"), str):
         raise GeodePyError("Set geodepy.id and geodepy.name to literal strings.", filename=filename, code="GPY1001")
-    return metadata, dependencies
+    unique = {}
+    for dep in dependencies:
+        previous = unique.get(dep["id"])
+        if previous and previous["version"] != dep["version"]:
+            raise GeodePyError(f"Conflicting versions declared for dependency {dep['id']}.", filename=filename, code="GPY1007")
+        if previous:
+            previous["required"] = previous["required"] or dep["required"]
+        else:
+            unique[dep["id"]] = dep
+    return metadata, list(unique.values()), list(dict.fromkeys(includes))
 
 
 def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
@@ -98,33 +127,46 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         tree = ast.parse(source, filename=filename)
     except SyntaxError as error:
         raise GeodePyError(error.msg, filename=filename, line=error.lineno, code="GPY0001") from error
-    metadata, dependencies = _extract_configuration(tree, filename)
+    metadata, dependencies, includes = _extract_configuration(tree, filename)
     handlers = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                 and any(isinstance(d, ast.Attribute) and d.attr == "on_load" for d in n.decorator_list)]
     if len(handlers) != 1:
         raise GeodePyError("The current compiler requires exactly one @geodepy.on_load handler.", filename=filename, code="GPY1003")
     generated = ["// Generated by GeodePy. Do not edit directly.", f"// Source: {filename}",
-                 "#include <Geode/Geode.hpp>", "using namespace geode::prelude;", "", "$on_mod(Loaded) {"]
+                 "#include <Geode/Geode.hpp>"]
+    generated.extend(f"#include <{header}>" for header in includes)
+    generated.extend(["using namespace geode::prelude;", "", "$on_mod(Loaded) {"])
     source_map = []
     for statement in handlers[0].body:
         if isinstance(statement, ast.Pass):
             continue
-        valid_call = isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)
-        if valid_call:
-            fn = statement.value.func
-            valid_call = ((isinstance(fn, ast.Name) and fn.id == "log") or
-                          (isinstance(fn, ast.Attribute) and fn.attr == "log" and
-                           isinstance(fn.value, ast.Name) and fn.value.id == "geodepy")) and len(statement.value.args) == 1 and not statement.value.keywords
-        if not valid_call:
-            raise GeodePyError("Unsupported load-handler statement. Currently use geodepy.log with a literal string or pass.", filename=filename, line=statement.lineno, code="GPY1004")
-        message = _literal(statement.value.args[0], filename, statement.lineno)
+        valid_expr = isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)
+        if not valid_expr:
+            raise GeodePyError("Unsupported load-handler statement. Use geodepy.log, geodepy.cpp, or pass.", filename=filename, line=statement.lineno, code="GPY1004")
+        call = statement.value
+        if _call_is(call, "cpp"):
+            if len(call.args) != 1 or call.keywords:
+                raise GeodePyError("geodepy.cpp expects one literal C++ string.", filename=filename, line=statement.lineno, code="GPY1008")
+            native = _literal(call.args[0], filename, statement.lineno)
+            if not isinstance(native, str):
+                raise GeodePyError("geodepy.cpp expects a literal string.", filename=filename, line=statement.lineno, code="GPY1008")
+            for cpp_source_line in native.splitlines() or [""]:
+                cpp_line = len(generated) + 1
+                generated.append("    " + cpp_source_line)
+                source_map.append({"cpp_line": cpp_line, "python_file": filename, "python_line": statement.lineno})
+            continue
+        fn = call.func
+        is_log = ((isinstance(fn, ast.Name) and fn.id == "log") or _call_is(call, "log"))
+        if not is_log or len(call.args) != 1 or call.keywords:
+            raise GeodePyError("Unsupported load-handler call. Use geodepy.log or geodepy.cpp.", filename=filename, line=statement.lineno, code="GPY1004")
+        message = _literal(call.args[0], filename, statement.lineno)
         if not isinstance(message, str):
             raise GeodePyError("log() requires a literal string.", filename=filename, line=statement.lineno, code="GPY1002")
         cpp_line = len(generated) + 1
         generated.append(f"    log::info({json.dumps(message, ensure_ascii=True)});")
         source_map.append({"cpp_line": cpp_line, "python_file": filename, "python_line": statement.lineno})
     generated.extend(["}", ""])
-    return {"metadata": metadata, "dependencies": dependencies,
+    return {"metadata": metadata, "dependencies": dependencies, "includes": includes,
             "cpp": "\n".join(generated), "source_map": source_map}
 
 
