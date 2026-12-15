@@ -65,6 +65,12 @@ geodepy.set_color("status", 255, 220, 80)
 geodepy.set_enabled("launch", False)
 geodepy.set_toggled("feature", True)
 active = geodepy.is_toggled("feature")
+geodepy.set_anchor("status", 0.5, 0.5)
+geodepy.set_scale_xy("status", 1.2, 0.8)
+geodepy.set_content_size("status", 120, 30)
+geodepy.set_z_order("status", 4)
+geodepy.set_cascade_opacity("status", True)
+geodepy.remove_node("status")
 ~~~
 
 The ID must be a literal string and refer to a declared UI node in the menu layer.
