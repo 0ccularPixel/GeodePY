@@ -142,11 +142,11 @@ Run geodepy apis to list GeodePy's built-in API catalog. It now includes referen
 These entries are API discovery/reference metadata, not automatically generated Python bindings. To call an SDK method that does not have a dedicated GeodePy wrapper, include its public header and use geodepy.cpp(...) with valid native C++.
 
 
-### Bottom-menu info button
+### Bottom-menu circular button
 
-The example template uses `geodepy.info_button(on_click=callback)` to add a circular
-`GJ_infoBtn_001.png` sprite-frame button to the existing `bottom-menu` CCMenu.
-GeodePy positions it immediately to the right of a child whose node ID contains
-`geode`; if it cannot identify that child, it falls back to the right edge of
-the existing bottom-menu contents. The callback must be a top-level
-`@geodepy.on_click` handler.
+The example template uses `geodepy.info_button(text="Quote", on_click=callback)`
+to add a circular Geode `CircleButtonSprite` with a centered bitmap-font label
+to the existing `bottom-menu` CCMenu. It appends the button to that menu and
+calls `updateLayout()`, so the menu's own row layout places it beside the
+existing Geode button. The callback must be a top-level `@geodepy.on_click`
+handler.
