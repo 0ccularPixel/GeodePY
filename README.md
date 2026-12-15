@@ -445,3 +445,5 @@ def move_status():
 ~~~
 
 The compiler lowers these methods to native CCNode calls. See the [node handle documentation](docs/ui.md#410-pythonic-node-handles) for the full list and type requirements.
+
+See the [examples index](examples/README.md) for complete small projects covering menus, gameplay hooks, helpers and node handles.
