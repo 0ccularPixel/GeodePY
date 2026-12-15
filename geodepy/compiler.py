@@ -327,6 +327,22 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("        gpyButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
                 append_mapped("        gpyMenu->addChild(gpyButton" + str(index) + ");")
                 append_mapped("        gpyButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+            elif element["kind"] == "toggle":
+                callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
+                append_mapped('        auto gpyToggleOff' + str(index) + ' = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");')
+                append_mapped('        auto gpyToggleOn' + str(index) + ' = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");')
+                append_mapped("        auto gpyToggle" + str(index) + " = CCMenuItemToggler::create(gpyToggleOff" + str(index) + ", gpyToggleOn" + str(index) + ", this, menu_selector(GeodePyMenuLayer::" + callback_method + "));", element["line"])
+                append_mapped("        gpyToggle" + str(index) + "->toggle(" + ("true" if element["default"] else "false") + ");")
+                if element["id"]:
+                    append_mapped("        gpyToggle" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
+                if element["scale"] != 1:
+                    append_mapped("        gpyToggle" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
+                append_mapped("        gpyMenu->addChild(gpyToggle" + str(index) + ");")
+                append_mapped("        gpyToggle" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
+                append_mapped("        auto gpyToggleLabel" + str(index) + " = CCLabelBMFont::create(" + json.dumps(element["text"], ensure_ascii=True) + ', "bigFont.fnt");')
+                append_mapped("        this->addChild(gpyToggleLabel" + str(index) + ");")
+                append_mapped("        gpyToggleLabel" + str(index) + "->setAnchorPoint(CCPointMake(0.f, 0.5f));")
+                append_mapped("        gpyToggleLabel" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"] + 24) + ", " + _cpp_number(element["y"]) + "));")
             elif element["kind"] == "sprite":
                 append_mapped("        auto gpySprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
                 append_mapped("        if (gpySprite" + str(index) + ") {")
