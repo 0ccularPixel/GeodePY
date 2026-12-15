@@ -448,25 +448,35 @@ class FunctionTranspiler:
                 value = "std::string(" + value + ")"
             method = "setSettingValue" if name == "set_setting" else "setSavedValue"
             return [indent + f"Mod::get()->{method}<{value_type}>({key}, {value});"]
-        if name == "set_toggled":
-            if len(call.args) != 2 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
-                self.fail("geodepy.set_toggled expects a literal toggle ID and a boolean.", node)
-            toggle_id = _cpp_string(call.args[0].value)
-            value = self.expression(call.args[1])
-            return [indent + f'if (auto* gpyToggle = static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive({toggle_id}))) gpyToggle->toggle({value});']
-        if name in {"set_visible", "set_scale", "set_text"}:
-            if len(call.args) != 2 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
-                self.fail(f"geodepy.{name} expects a literal UI ID and a value.", node)
+        state_operations = {"set_visible", "set_scale", "set_text", "set_position",
+                             "set_rotation", "set_opacity", "set_color", "set_enabled", "set_toggled"}
+        if name in state_operations:
+            expected = {"set_position": 3, "set_color": 4}.get(name, 2)
+            if len(call.args) != expected or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail(f"geodepy.{name} expects a literal UI ID and {expected - 1} value argument(s).", node)
             element_id = _cpp_string(call.args[0].value)
-            value_node = call.args[1]
-            value = self.expression(value_node)
+            values = [self.expression(arg) for arg in call.args[1:]]
+            if name == "set_toggled":
+                return [indent + f'if (auto* gpyToggle = static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive({element_id}))) gpyToggle->toggle({values[0]});']
+            if name == "set_enabled":
+                return [indent + f'if (auto* gpyItem = static_cast<CCMenuItem*>(this->getChildByIDRecursive({element_id}))) gpyItem->setEnabled({values[0]});']
             if name == "set_visible":
-                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setVisible({value});']
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setVisible({values[0]});']
             if name == "set_scale":
-                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setScale({value});']
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setScale({values[0]});']
+            if name == "set_rotation":
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setRotation({values[0]});']
+            if name == "set_position":
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setPosition(CCPointMake({values[0]}, {values[1]}));']
+            if name == "set_opacity":
+                return [indent + f'if (auto* gpyNode = static_cast<CCNodeRGBA*>(this->getChildByIDRecursive({element_id}))) gpyNode->setOpacity(static_cast<GLubyte>({values[0]}));']
+            if name == "set_color":
+                color = ", ".join(f"static_cast<GLubyte>({value})" for value in values)
+                return [indent + f'if (auto* gpyNode = static_cast<CCNodeRGBA*>(this->getChildByIDRecursive({element_id}))) gpyNode->setColor(ccColor3B{{{color}}});']
+            value_node = call.args[1]
             if self.infer_type(value_node) == "std::string" and not (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)):
-                value += ".c_str()"
-            return [indent + f'if (auto* gpyLabel = static_cast<CCLabelBMFont*>(this->getChildByIDRecursive({element_id}))) gpyLabel->setString({value});']
+                values[0] += ".c_str()"
+            return [indent + f'if (auto* gpyLabel = static_cast<CCLabelBMFont*>(this->getChildByIDRecursive({element_id}))) gpyLabel->setString({values[0]});']
         self.fail(f"geodepy.{name}() is not supported in callbacks.", node)
 
     def statements(self, body: list[ast.stmt], level: int = 0) -> list[str]:
