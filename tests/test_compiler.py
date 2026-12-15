@@ -1,4 +1,5 @@
-from geodepy.compiler import compile_source
+import json
+from geodepy.compiler import compile_project, compile_source
 from geodepy.diagnostics import GeodePyError
 
 VALID_SOURCE = '''
@@ -49,3 +50,20 @@ def test_unsupported_statement_is_reported():
         assert error.line is not None
     else:
         raise AssertionError("Expected GeodePyError")
+
+
+def test_compile_project_updates_manifest_and_generates_cpp(tmp_path):
+    (tmp_path / "mod.json").write_text(json.dumps({
+        "id": "old.id", "name": "Old", "version": "v1.0.0", "dependencies": {}
+    }), encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text("project(Test)", encoding="utf-8")
+    (tmp_path / "main.py").write_text(VALID_SOURCE, encoding="utf-8")
+    output = compile_project(tmp_path)
+    manifest = json.loads((tmp_path / "mod.json").read_text(encoding="utf-8"))
+    assert output.is_file()
+    assert manifest["id"] == "username.mod_name"
+    assert manifest["description"] == "Example Desc"
+    assert manifest["dependencies"]["geode.node-ids"] == ">=v1.25.1"
+    assert manifest["dependencies"]["someone.cool-api"] == {
+        "version": "*", "required": False
+    }
