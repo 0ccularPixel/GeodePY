@@ -67,3 +67,34 @@ def test_compile_project_updates_manifest_and_generates_cpp(tmp_path):
     assert manifest["dependencies"]["someone.cool-api"] == {
         "version": "*", "required": False
     }
+
+
+def test_use_activates_index_api_and_includes_public_header():
+    source = VALID_SOURCE.replace(
+        'deps = geodepy.Deps',
+        'geodepy.use("geode.gmd_api")\ndeps = geodepy.Deps',
+    )
+    result = compile_source(source, "api.py")
+    assert "hjfod.gmd-api" in [dep["id"] for dep in result["dependencies"]]
+    assert "hjfod.gmd-api/include/GMD.hpp" in result["includes"]
+    assert "#include <hjfod.gmd-api/include/GMD.hpp>" in result["cpp"]
+
+
+def test_cpp_escape_block_is_inserted_with_source_mapping():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    geodepy.cpp("auto count = this->getChildrenCount();")',
+    )
+    result = compile_source(source, "native.py")
+    assert "auto count = this->getChildrenCount();" in result["cpp"]
+    assert result["source_map"][0]["python_file"] == "native.py"
+
+
+def test_dependency_spec_positional_syntax_is_compiled():
+    source = VALID_SOURCE.replace(
+        'loaddep="geode.node_ids"',
+        'loaddep=geodepy.DependencySpec("geode.node_ids", ">=v1.25.0")',
+    )
+    result = compile_source(source, "spec.py")
+    assert result["dependencies"][0]["id"] == "geode.node-ids"
+    assert result["dependencies"][0]["version"] == ">=v1.25.1"
