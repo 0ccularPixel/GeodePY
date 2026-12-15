@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass
 
 from geodepy.diagnostics import GeodePyError
+from geodepy.node_ids import node_ids as _NODE_IDS
 
 _CPP_RESERVED = {
     "alignas", "alignof", "and", "asm", "auto", "bool", "break", "case", "catch",
@@ -32,6 +33,7 @@ class FunctionTranspiler:
     function_name: str
     parameters: tuple[tuple[str, str], ...] = ()
     return_type: str = "void"
+    node_id_aliases: frozenset[str] = frozenset()
 
     def __post_init__(self):
         self.locals: dict[str, str] = {}
@@ -103,6 +105,8 @@ class FunctionTranspiler:
                 return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
             return self.infer_type(node.args[1])
+        if isinstance(node, ast.Attribute) and self._node_id_value(node) is not None:
+            return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
@@ -180,7 +184,33 @@ class FunctionTranspiler:
                     self.fail("Python while-else is not supported.", statement)
                 self._collect(statement.body)
 
+    def _node_id_value(self, node: ast.Attribute) -> str | None:
+        parts = []
+        current: ast.expr = node
+        while isinstance(current, ast.Attribute):
+            parts.append(current.attr)
+            current = current.value
+        if not isinstance(current, ast.Name):
+            return None
+        parts.reverse()
+        if current.id == "geodepy" and len(parts) == 3 and parts[0] == "node_ids":
+            layer_name, attribute = parts[1], parts[2]
+        elif current.id in self.node_id_aliases and len(parts) == 2:
+            layer_name, attribute = parts
+        else:
+            return None
+        try:
+            layer = getattr(_NODE_IDS, layer_name)
+            return getattr(layer, attribute)
+        except AttributeError as error:
+            raise GeodePyError(str(error), filename=self.filename,
+                               line=getattr(node, "lineno", None), code="GPY1400") from error
+
     def expression(self, node: ast.expr) -> str:
+        if isinstance(node, ast.Attribute):
+            value = self._node_id_value(node)
+            if value is not None:
+                return _cpp_string(value)
         if isinstance(node, ast.Constant):
             if isinstance(node.value, str):
                 return _cpp_string(node.value)
@@ -465,5 +495,6 @@ def compile_function_body(
     base_indent: int = 0,
     parameters: tuple[tuple[str, str], ...] = (),
     return_type: str = "void",
+    node_id_aliases: frozenset[str] = frozenset(),
 ) -> list[str]:
-    return FunctionTranspiler(filename, function.name, parameters, return_type).compile(function, base_indent)
+    return FunctionTranspiler(filename, function.name, parameters, return_type, node_id_aliases).compile(function, base_indent)
