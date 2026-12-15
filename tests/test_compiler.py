@@ -84,10 +84,10 @@ def test_use_activates_index_api_and_includes_public_header():
 def test_cpp_escape_block_is_inserted_with_source_mapping():
     source = VALID_SOURCE.replace(
         '    geodepy.log("hello")',
-        '    geodepy.cpp("auto count = this->getChildrenCount();")',
+        '    geodepy.cpp('log::info("native C++");')',
     )
     result = compile_source(source, "native.py")
-    assert "auto count = this->getChildrenCount();" in result["cpp"]
+    assert 'log::info("native C++");' in result["cpp"]
     assert result["source_map"][0]["python_file"] == "native.py"
 
 
@@ -119,3 +119,13 @@ def test_optional_api_dependency_does_not_include_unlinked_header():
     result = compile_source(source, "optional.py")
     assert result["dependencies"][-1]["required"] is False
     assert "hjfod.gmd-api/include/GMD.hpp" not in result["includes"]
+
+
+def test_file_scope_cpp_can_define_native_hooks():
+    source = VALID_SOURCE.replace(
+        "deps = geodepy.Deps",
+        'geodepy.cpp("class $modify(MyMenuLayer, MenuLayer) {};")\ndeps = geodepy.Deps',
+    )
+    result = compile_source(source, "hook.py")
+    assert "class $modify(MyMenuLayer, MenuLayer) {};" in result["cpp"]
+    assert any(entry["python_file"] == "hook.py" for entry in result["source_map"])
