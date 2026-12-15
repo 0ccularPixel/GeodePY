@@ -216,5 +216,7 @@ def on_load():
     assert "gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));" in cpp
     assert 'gpyLabel0->setPosition(CCPointMake(0.0f + gpyWinSize.width / 2.f, 90.0f + gpyWinSize.height / 2.f));' in cpp
     assert 'gpyButton1->setPosition(CCPointMake(0.0f, 0.0f));' in cpp
-    assert 'gpyToggle2->setPosition(CCPointMake(0.0f, -55.0f));' in cpp
-    assert 'gpyToggleLabel2->setPosition(CCPointMake(24.0f + gpyWinSize.width / 2.f, -55.0f + gpyWinSize.height / 2.f));' in cpp
+    assert 'auto gpyToggleGroupWidth2 = gpyToggleWidth2 + gpyToggleGap2 + gpyToggleLabelWidth2;' in cpp
+    assert 'gpyToggle2->setPosition(CCPointMake(0.0f - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 / 2.f, -55.0f));' in cpp
+    assert 'gpyToggleLabel2->setPosition(CCPointMake(0.0f - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 + gpyToggleGap2, -55.0f));' in cpp
+    assert 'gpyMenu->addChild(gpyToggleLabel2);' in cpp
