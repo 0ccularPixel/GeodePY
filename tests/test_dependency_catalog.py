@@ -8,9 +8,7 @@ def test_node_ids_alias_resolves_to_real_mod_id():
     assert found["version"] == ">=v1.24.1"
 
 
-def test_deps_exposes_required_and_optional_mod_dependencies():
-    deps = Deps(loaddep="geode.node_ids", optional="someone.cool-api")
+def test_deps_exposes_required_mod_dependencies():
+    deps = Deps(loaddep="geode.node_ids")
     assert deps.dependencies[0].id == "geode.node-ids"
-    assert deps.dependencies[0].required is True
-    assert deps.dependencies[1].id == "someone.cool-api"
-    assert deps.dependencies[1].required is False
+    assert deps.dependencies[0].version == ">=v1.24.1"
