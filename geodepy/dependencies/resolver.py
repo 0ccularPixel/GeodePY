@@ -60,8 +60,14 @@ class DependencyResolver:
         previous_version = version_file.read_text(encoding="utf-8").strip() if version_file.exists() else None
         previous_source_url = source_url_file.read_text(encoding="utf-8").strip() if source_url_file.exists() else None
         source_dir = root / "source"
-        if (previous_version != (mod.version or "") or previous_source_url != (source_url or "")) and source_dir.exists():
-            shutil.rmtree(source_dir)
+        cache_invalidated = (
+            previous_version != (mod.version or "")
+            or previous_source_url != (source_url or "")
+        )
+        if cache_invalidated:
+            if source_dir.exists():
+                shutil.rmtree(source_dir)
+            (root / "api-symbols.json").unlink(missing_ok=True)
         version_file.write_text(mod.version or "", encoding="utf-8")
         source_path = None
         warning = None
@@ -109,8 +115,16 @@ class DependencyResolver:
         elif headers:
             warning = (warning or "") + " Public API header patterns are known, but source could not be inspected."
         symbols: list[dict[str, Any]] = []
+        symbols_cache = root / "api-symbols.json"
+        if symbols_cache.is_file() and not cache_invalidated:
+            try:
+                cached_symbols = json.loads(symbols_cache.read_text(encoding="utf-8"))
+                if isinstance(cached_symbols, list):
+                    symbols = cached_symbols
+            except (OSError, json.JSONDecodeError):
+                symbols = []
         clang = shutil.which("clang++") or shutil.which("clang")
-        if source_path and discovered and clang:
+        if source_path and discovered and clang and not symbols:
             extra_args = ["-I", str(source_path)]
             sdk_value = os.environ.get("GEODE_SDK")
             if not sdk_value and Path("C:/GeodeSDK").is_dir():
