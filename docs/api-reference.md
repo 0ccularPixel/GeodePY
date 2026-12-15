@@ -140,3 +140,13 @@ NodeIDs values are versioned data. Check the catalog version/source when targeti
 Run geodepy apis to list GeodePy's built-in API catalog. It now includes reference entries for commonly encountered SDK types such as geode::Mod, geode::Loader, geode::EventListener, geode::CCMenuItemSpriteExtra, cocos2d::CCDirector, cocos2d::CCScene, cocos2d::CCMenu, cocos2d::CCMenuItem, cocos2d::CCMenuItemToggler, cocos2d::CCAction and cocos2d::CCScheduler.
 
 These entries are API discovery/reference metadata, not automatically generated Python bindings. To call an SDK method that does not have a dedicated GeodePy wrapper, include its public header and use geodepy.cpp(...) with valid native C++.
+
+
+### Bottom-menu info button
+
+The example template uses `geodepy.info_button(on_click=callback)` to add a circular
+`GJ_infoBtn_001.png` sprite-frame button to the existing `bottom-menu` CCMenu.
+GeodePy positions it immediately to the right of a child whose node ID contains
+`geode`; if it cannot identify that child, it falls back to the right edge of
+the existing bottom-menu contents. The callback must be a top-level
+`@geodepy.on_click` handler.
