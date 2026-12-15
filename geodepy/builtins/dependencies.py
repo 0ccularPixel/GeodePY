@@ -18,6 +18,20 @@ COMMON_DEPENDENCIES = {
         "header": "Geode/utils/NodeIDs.hpp",
         "kind": "integration",
     },
+    "geode.texture_loader": {
+        "id": "geode.texture-loader", "name": "Texture Loader", "version": ">=v1.11.0",
+        "description": "Texture pack discovery and application API.",
+        "header": "geode.texture-loader/include/TextureLoader.hpp",
+        "documentation": "https://github.com/geode-sdk/textureldr",
+        "kind": "api",
+    },
+    "geode.texture-loader": {
+        "id": "geode.texture-loader", "name": "Texture Loader", "version": ">=v1.11.0",
+        "description": "Texture pack discovery and application API.",
+        "header": "geode.texture-loader/include/TextureLoader.hpp",
+        "documentation": "https://github.com/geode-sdk/textureldr",
+        "kind": "api",
+    },
     "geode.gmd_api": {
         "id": "hjfod.gmd-api", "name": "GMD API", "version": ">=v1.0.0",
         "description": "API for working with Geometry Dash .GMD files.",
