@@ -165,3 +165,27 @@ def random_int(minimum: int, maximum: int) -> int:
 def random_float(minimum: float, maximum: float) -> float:
     """Return a pseudo-random floating-point value in the given range."""
     raise RuntimeError("GeodePy random helpers are compiled into native Geode code.")
+
+def set_anchor(id: str, x: float, y: float) -> None:
+    """Set a declared UI node's normalized anchor point."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_scale_xy(id: str, x: float, y: float) -> None:
+    """Set independent horizontal and vertical scale values."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_content_size(id: str, width: float, height: float) -> None:
+    """Set a declared UI node's content size in Cocos2d points."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_z_order(id: str, z: int) -> None:
+    """Set a declared UI node's z-order."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def set_cascade_opacity(id: str, enabled: bool) -> None:
+    """Enable or disable cascading opacity for a declared RGBA node."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def remove_node(id: str) -> None:
+    """Remove a declared UI node from its parent."""
+    raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
