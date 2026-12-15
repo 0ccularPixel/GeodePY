@@ -351,3 +351,16 @@ def on_load():
 ~~~
 
 The equivalent imported alias is supported with from geodepy import node_ids. Unknown layer or element names are compiler errors. These compile-time constants do not require loading Python in Geometry Dash.
+
+### Dynamic native C++ escape blocks
+
+For Geode APIs that do not yet have a high-level Python wrapper, geodepy.cpp accepts an f-string and substitutes compiled native expressions:
+
+~~~python
+@geodepy.on_click
+def on_button():
+    count = 7
+    geodepy.cpp(f'log::info("Count: {{}}", {count});')
+~~~
+
+This is deliberately an unsafe-power-user escape hatch: the literal portions are inserted as C++ source without semantic validation. The interpolated expressions are still translated and type-checked by Geode's C++ compiler. Use the ordinary DSL wherever it exists.
