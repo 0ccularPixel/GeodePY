@@ -264,3 +264,61 @@ def on_load():
 '''
     with pytest.raises(GeodePyError, match="parent_id is required"):
         compile_source(source, "missing_parent.py")
+
+
+
+def test_ui_can_target_page_layer_node_and_custom_parent():
+    source = '''
+import geodepy
+geodepy.name = "Page target"
+geodepy.id = "test.page-target"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open", page_layer_id="settings-page", page_layer_class="MenuLayer", parent="custom", parent_id="settings-buttons", on_click=clicked)
+@geodepy.on_click
+def clicked():
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "page_target.py")["cpp"]
+    assert "class $modify(GeodePyMenuLayer, MenuLayer)" in cpp
+    assert 'this->getChildByID("settings-page")' in cpp
+    assert "if (!gpyPageLayer) gpyPageLayer = this;" in cpp
+    assert 'gpyPageLayer->getChildByID("settings-buttons")' in cpp
+
+
+def test_ui_can_hook_a_different_page_layer_class():
+    source = '''
+import geodepy
+geodepy.name = "Other layer"
+geodepy.id = "test.other-layer"
+@geodepy.on_menu
+def menu():
+    geodepy.label("Status", page_layer_class="PauseLayer")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "other_layer.py")["cpp"]
+    assert "#include <Geode/modify/PauseLayer.hpp>" in cpp
+    assert "class $modify(GeodePyPauseLayer, PauseLayer)" in cpp
+    assert "if (!PauseLayer::init()) return false;" in cpp
+
+
+def test_ui_rejects_different_page_layer_targets_in_one_menu():
+    source = '''
+import geodepy
+geodepy.name = "Mixed layers"
+geodepy.id = "test.mixed-layers"
+@geodepy.on_menu
+def menu():
+    geodepy.label("One", page_layer_class="MenuLayer")
+    geodepy.label("Two", page_layer_class="PauseLayer")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    with pytest.raises(GeodePyError, match="same page_layer_id and page_layer_class"):
+        compile_source(source, "mixed_layers.py")
