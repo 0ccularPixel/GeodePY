@@ -290,7 +290,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if call.func.attr in {"sprite", "image_button"} and (text_value.startswith("/") or "\\" in text_value or any(part == ".." for part in text_value.split("/")) or Path(text_value).suffix.lower() not in {".png", ".jpg", ".jpeg"}):
             raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
-        allowed = {"position", "id", "scale", "parent", "parent_id", "relative"}
+        allowed = {"position", "id", "scale", "parent", "parent_id", "relative", "page_layer_id", "page_layer_class"}
         if call.func.attr == "info_button":
             allowed.add("text")
         if call.func.attr in {"button", "toggle", "image_button", "info_button"}:
@@ -304,6 +304,12 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         parent = _literal(kwargs["parent"], filename, statement.lineno) if "parent" in kwargs else ("bottom-menu" if call.func.attr == "info_button" else "center")
         parent_id = _literal(kwargs["parent_id"], filename, statement.lineno) if "parent_id" in kwargs else None
         relative = _literal(kwargs["relative"], filename, statement.lineno) if "relative" in kwargs else False
+        page_layer_id = _literal(kwargs["page_layer_id"], filename, statement.lineno) if "page_layer_id" in kwargs else None
+        page_layer_class = _literal(kwargs["page_layer_class"], filename, statement.lineno) if "page_layer_class" in kwargs else "MenuLayer"
+        if page_layer_id is not None and (not isinstance(page_layer_id, str) or not page_layer_id.strip()):
+            raise GeodePyError("page_layer_id must be a non-empty Geode node ID string.", filename=filename, line=statement.lineno, code="GPY1102")
+        if not isinstance(page_layer_class, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", page_layer_class):
+            raise GeodePyError("page_layer_class must be a valid C++ layer class identifier.", filename=filename, line=statement.lineno, code="GPY1102")
         if parent not in {"center", "main-menu", "bottom-menu", "custom"}:
             raise GeodePyError("parent must be 'center', 'main-menu', 'bottom-menu', or 'custom'.", filename=filename, line=statement.lineno, code="GPY1102")
         if parent == "custom" and (not isinstance(parent_id, str) or not parent_id):
@@ -335,7 +341,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         elements.append({"kind": call.func.attr, "text": text_value, "x": position[0], "y": position[1],
                          "id": element_id, "scale": scale, "callback": callback,
                          "default": default, "parent": parent, "parent_id": parent_id,
-                         "relative": relative, "line": statement.lineno})
+                         "relative": relative, "page_layer_id": page_layer_id, "page_layer_class": page_layer_class, "line": statement.lineno})
     return elements
 
 
@@ -412,6 +418,10 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             raise GeodePyError("Hook function parameters must match the parameters=[...] types in @geodepy.hook.",
                                filename=filename, line=function.lineno, code="GPY1302")
     declared_ui = {}
+    if ui_elements:
+        targets = {(element["page_layer_id"], element["page_layer_class"]) for element in ui_elements}
+        if len(targets) != 1:
+            raise GeodePyError("All UI declarations in one @geodepy.on_menu function must use the same page_layer_id and page_layer_class.", filename=filename, code="GPY1102")
     for element in ui_elements:
         if element["id"]:
             if element["id"] in declared_ui:
@@ -448,7 +458,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         "#include <Geode/Geode.hpp>", '#include "geodepy_node_ids.hpp"']
     generated.extend(f"#include <{header}>" for header in includes)
     if ui_elements:
-        generated.append("#include <Geode/modify/MenuLayer.hpp>")
+        generated.append("#include <Geode/modify/" + ui_elements[0]["page_layer_class"] + ".hpp>")
     generated.extend(f"#include <Geode/modify/{spec['class_name']}.hpp>"
                      for _, spec in hook_handlers)
     generated.extend(["#include <algorithm>", "#include <cmath>", "#include <cstdlib>", "#include <string>"])
@@ -465,20 +475,28 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
 
     if ui_elements:
         append_mapped("")
-        append_mapped("class $modify(GeodePyMenuLayer, MenuLayer) {")
+        page_class = ui_elements[0]["page_layer_class"]
+        page_layer_id = ui_elements[0]["page_layer_id"]
+        page_hook = "GeodePy" + page_class
+        append_mapped("class $modify(" + page_hook + ", " + page_class + ") {")
         append_mapped("    bool init() {")
-        append_mapped("        if (!MenuLayer::init()) return false;")
+        append_mapped("        if (!" + page_class + "::init()) return false;")
+        if page_layer_id:
+            append_mapped("        auto gpyPageLayer = this->getChildByID(" + json.dumps(page_layer_id) + ");")
+            append_mapped("        if (!gpyPageLayer) gpyPageLayer = this;")
+        else:
+            append_mapped("        auto gpyPageLayer = static_cast<CCNode*>(this);")
         append_mapped("        auto gpyWinSize = CCDirector::sharedDirector()->getWinSize();")
         if any(element["parent"] == "center" for element in ui_elements):
             append_mapped("        auto gpyMenu = CCMenu::create();")
             append_mapped('        gpyMenu->setID("geodepy-menu");')
             append_mapped("        gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));")
-            append_mapped("        this->addChild(gpyMenu);")
+            append_mapped("        gpyPageLayer->addChild(gpyMenu);")
         if any(element["parent"] == "main-menu" for element in ui_elements):
             append_mapped("        auto gpyMainMenu = CCMenu::create();")
             append_mapped('        gpyMainMenu->setID("geodepy-main-menu");')
             append_mapped("        gpyMainMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));")
-            append_mapped("        this->addChild(gpyMainMenu);")
+            append_mapped("        gpyPageLayer->addChild(gpyMainMenu);")
         for index, element in enumerate(ui_elements):
             parent_var = "gpyParent" + str(index)
             position_var = "gpyPosition" + str(index)
@@ -487,9 +505,9 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             elif element["parent"] == "main-menu":
                 append_mapped("        auto " + parent_var + " = static_cast<CCNode*>(gpyMainMenu);", element["line"])
             elif element["parent"] == "bottom-menu":
-                append_mapped('        auto ' + parent_var + ' = static_cast<CCNode*>(this->getChildByID("bottom-menu"));', element["line"])
+                append_mapped('        auto ' + parent_var + ' = static_cast<CCNode*>(gpyPageLayer->getChildByID("bottom-menu"));', element["line"])
             else:
-                append_mapped("        auto " + parent_var + " = this->getChildByID(" + json.dumps(element["parent_id"]) + ");", element["line"])
+                append_mapped("        auto " + parent_var + " = gpyPageLayer->getChildByID(" + json.dumps(element["parent_id"]) + ");", element["line"])
             append_mapped("        if (!" + parent_var + ") " + parent_var + " = this;")
             if element["relative"]:
                 if element["parent"] == "center":
@@ -514,7 +532,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 append_mapped("                gpyInfoLabel->setScale(0.42f);")
                 append_mapped("                auto gpyInfoCircle = CircleButtonSprite::create(gpyInfoLabel, CircleBaseColor::Green, CircleBaseSize::MediumAlt);")
                 append_mapped("                if (gpyInfoCircle) {")
-                append_mapped("                    auto gpyInfoButton = CCMenuItemSpriteExtra::create(gpyInfoCircle, this, menu_selector(GeodePyMenuLayer::" + callback_method + "));")
+                append_mapped("                    auto gpyInfoButton = CCMenuItemSpriteExtra::create(gpyInfoCircle, this, menu_selector(" + page_hook + "::" + callback_method + "));")
                 if element["id"]:
                     append_mapped("                    gpyInfoButton->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
@@ -529,7 +547,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
                 append_mapped("        auto gpyImageButtonSprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
                 append_mapped("        if (gpyImageButtonSprite" + str(index) + ") {")
-                append_mapped("            auto gpyImageButton" + str(index) + " = CCMenuItemSpriteExtra::create(gpyImageButtonSprite" + str(index) + ", this, menu_selector(GeodePyMenuLayer::" + callback_method + "));")
+                append_mapped("            auto gpyImageButton" + str(index) + " = CCMenuItemSpriteExtra::create(gpyImageButtonSprite" + str(index) + ", this, menu_selector(" + page_hook + "::" + callback_method + "));")
                 if element["id"]:
                     append_mapped("            gpyImageButton" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
@@ -541,7 +559,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
                 append_mapped("        auto gpyButton" + str(index) + " = CCMenuItemSpriteExtra::create(")
                 append_mapped("            ButtonSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + "),")
-                append_mapped("            this, menu_selector(GeodePyMenuLayer::" + callback_method + "));", element["line"])
+                append_mapped("            this, menu_selector(" + page_hook + "::" + callback_method + "));", element["line"])
                 if element["id"]:
                     append_mapped("        gpyButton" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
@@ -552,7 +570,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
                 append_mapped('        auto gpyToggleOff' + str(index) + ' = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");')
                 append_mapped('        auto gpyToggleOn' + str(index) + ' = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");')
-                append_mapped("        auto gpyToggle" + str(index) + " = CCMenuItemToggler::create(gpyToggleOff" + str(index) + ", gpyToggleOn" + str(index) + ", this, menu_selector(GeodePyMenuLayer::" + callback_method + "));", element["line"])
+                append_mapped("        auto gpyToggle" + str(index) + " = CCMenuItemToggler::create(gpyToggleOff" + str(index) + ", gpyToggleOn" + str(index) + ", this, menu_selector(" + page_hook + "::" + callback_method + "));", element["line"])
                 append_mapped("        gpyToggle" + str(index) + "->toggle(" + ("true" if element["default"] else "false") + ");")
                 if element["id"]:
                     append_mapped("        gpyToggle" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
