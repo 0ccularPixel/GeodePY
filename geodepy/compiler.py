@@ -27,15 +27,25 @@ def _literal(node: ast.expr, filename: str, line: int):
 
 def _dependency_node(node: ast.expr, filename: str, line: int, required: bool) -> dict[str, Any]:
     version = "*"
-    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "DependencySpec":
+    is_spec = isinstance(node, ast.Call) and (
+        (isinstance(node.func, ast.Name) and node.func.id == "DependencySpec") or
+        (isinstance(node.func, ast.Attribute) and node.func.attr == "DependencySpec" and
+         isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy")
+    )
+    if is_spec:
+        positional = [_literal(arg, filename, line) for arg in node.args]
         values = {kw.arg: _literal(kw.value, filename, line) for kw in node.keywords if kw.arg}
-        dep_id = values.get("id")
-        version = values.get("version", "*")
-        required = required and values.get("required", True)
+        dep_id = values.get("id", positional[0] if positional else None)
+        version = values.get("version", positional[1] if len(positional) > 1 else "*")
+        required = required and values.get("required", positional[2] if len(positional) > 2 else True)
     else:
         dep_id = _literal(node, filename, line)
     if not isinstance(dep_id, str) or not dep_id.strip():
         raise GeodePyError("Dependency IDs must be non-empty strings.", filename=filename, line=line, code="GPY1005")
+    if not isinstance(version, str) or not version.strip():
+        raise GeodePyError("Dependency version constraints must be non-empty strings.", filename=filename, line=line, code="GPY1005")
+    if not isinstance(required, bool):
+        raise GeodePyError("Dependency required flag must be a boolean.", filename=filename, line=line, code="GPY1005")
     builtin = find_dependency(dep_id)
     return {"id": builtin["id"] if builtin else dep_id,
             "version": builtin.get("version", version) if builtin else version,
