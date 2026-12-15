@@ -189,3 +189,7 @@ def set_cascade_opacity(id: str, enabled: bool) -> None:
 def remove_node(id: str) -> None:
     """Remove a declared UI node from its parent."""
     raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def node(id: str):
+    """Return a native handle to a node in the current hooked layer by ID."""
+    raise RuntimeError("GeodePy node handles are compiled into native C++.")
