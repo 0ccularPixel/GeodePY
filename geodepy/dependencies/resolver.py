@@ -84,7 +84,7 @@ class DependencyResolver:
                 try:
                     source_metadata = json.loads(source_manifest.read_text(encoding="utf-8-sig"))
                     api_metadata = source_metadata.get("api", {}) if isinstance(source_metadata, dict) else {}
-                    raw_headers = api_metadata.get("headers", []) if isinstance(api_metadata, dict) else []
+                    raw_headers = api_metadata.get("headers", api_metadata.get("include", [])) if isinstance(api_metadata, dict) else []
                     if isinstance(raw_headers, str):
                         raw_headers = [raw_headers]
                     if isinstance(raw_headers, list):
@@ -97,6 +97,10 @@ class DependencyResolver:
                 normalized = pattern.replace(chr(92), "/").lstrip("./")
                 for candidate in source_path.rglob("*"):
                     if not candidate.is_file() or candidate.suffix.lower() not in {".h", ".hpp", ".hh", ".hxx"}:
+                        continue
+                    try:
+                        candidate.resolve().relative_to(source_path.resolve())
+                    except ValueError:
                         continue
                     relative = candidate.relative_to(source_path).as_posix()
                     if fnmatch.fnmatchcase(relative, normalized):
