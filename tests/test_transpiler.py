@@ -144,3 +144,11 @@ geodepy.log(label)
     assert '("fast" if' not in cpp
     assert 'gpy_label = ((gpy_ratio > 5.0) ? "fast" : "slow");' in cpp
     assert "std::fmod(gpy_ratio, 2.0)" in cpp
+
+
+def test_f_string_format_specifiers_are_preserved():
+    cpp = _compile("""
+ratio = 3.14159
+geodepy.log(f"Ratio: {ratio:.2f}")
+""")
+    assert 'fmt::format("Ratio: {:.2f}", gpy_ratio)' in cpp
