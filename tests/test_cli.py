@@ -26,3 +26,21 @@ def test_generic_geode_command_passes_arbitrary_cli_arguments(monkeypatch):
         lambda args, project: calls.append(args) or 0)
     assert cli.main(["geode", "index", "mods", "create"]) == 0
     assert calls == [["index", "mods", "create"]]
+
+
+def test_scan_header_can_export_full_json_metadata(tmp_path, monkeypatch):
+    from geodepy.sdk.clang import ClangDeclaration
+    import json
+
+    declaration = ClangDeclaration(
+        name="resetLevel", kind="CXXMethodDecl",
+        qualified_name="PlayLayer::resetLevel", header="PlayLayer.hpp",
+        signature="void ()", return_type="void", access="public",
+    )
+    monkeypatch.setattr(cli, "ClangASTScanner",
+        lambda **kwargs: type("Scanner", (), {"scan_header": lambda self, header: [declaration]})())
+    output = tmp_path / "api" / "symbols.json"
+    assert cli.main(["scan-header", "PlayLayer.hpp", "--json", str(output)]) == 0
+    data = json.loads(output.read_text(encoding="utf-8"))
+    assert data[0]["qualified_name"] == "PlayLayer::resetLevel"
+    assert data[0]["return_type"] == "void"
