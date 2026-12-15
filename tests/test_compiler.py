@@ -27,7 +27,7 @@ def test_compile_source_reads_package_metadata_and_dependencies():
     assert "Geode/modify/EditorUI.hpp" in result["includes"]
     assert result["dependencies"] == [
         {"id": "geode.node-ids", "version": ">=v1.25.1", "required": True},
-        {"id": "someone.cool-api", "version": "*", "required": False},
+        {"id": "someone.cool-api", "version": "any", "required": False},
     ]
     assert 'log::info("hello");' in result["cpp"]
 
@@ -66,7 +66,7 @@ def test_compile_project_updates_manifest_and_generates_cpp(tmp_path):
     assert manifest["description"] == "Example Desc"
     assert manifest["dependencies"]["geode.node-ids"] == ">=v1.25.1"
     assert manifest["dependencies"]["someone.cool-api"] == {
-        "version": "*", "required": False
+        "version": "any", "required": False
     }
 
 
