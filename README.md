@@ -27,6 +27,7 @@ deps = geodepy.Deps(
 @geodepy.on_load
 def on_load():
     geodepy.log("Hello from my native Geode mod!")
+    geodepy.cpp("auto count = this->getChildrenCount();")
 ```
 
 Module-level metadata fields map to mod.json. Dictionary and list literals are supported for structured metadata.
@@ -40,6 +41,8 @@ Use geodepy.Deps to declare external Geode mods:
 - Values can be a single ID or a list of IDs.
 - geode.node_ids is a built-in alias for the real mod ID geode.node-ids.
 - geodepy.DependencySpec("some.mod", ">=v1.2.0") allows a version constraint.
+
+geodepy.cpp("...") inserts literal C++ inside the generated hook body. This is the native escape hatch for SDK or dependency calls not yet supported by Python lowering. The C++ must be valid and is passed through as authored.
 
 GeodePy writes declarations into Geode's dependency map. Geode CLI resolves dependencies and provides their headers/libraries to the native build. Python imports do not download mods at import time.
 
