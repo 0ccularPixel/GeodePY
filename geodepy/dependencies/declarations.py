@@ -1,30 +1,66 @@
-"""Python declarations for native Geode mod dependencies."""
+"""Lazy, universal declarations for Geode Index dependencies."""
 from __future__ import annotations
 from dataclasses import dataclass
-from geodepy.builtins.dependencies import find_dependency
+import re
+from typing import Iterable
+
+_MOD_ID = re.compile(r"^[a-z0-9][a-z0-9_.-]*$")
 
 @dataclass(frozen=True, slots=True)
 class DependencySpec:
-    """A Geode mod dependency; required=False produces an optional dependency."""
+    """A dependency identified by its real Geode mod ID."""
     id: str
     version: str = "any"
     required: bool = True
+    source: str = "index"
     def __post_init__(self) -> None:
-        if not self.id.strip() or not self.version.strip(): raise ValueError("Dependency ID and version must be non-empty.")
+        if not isinstance(self.id, str) or not _MOD_ID.fullmatch(self.id):
+            raise ValueError("Dependency ID must contain lowercase letters, digits, '.', '_' or '-'.")
+        if not isinstance(self.version, str) or not self.version.strip():
+            raise ValueError("Dependency version must be a non-empty string.")
+        if not isinstance(self.required, bool):
+            raise TypeError("Dependency required must be a boolean.")
+
+class DependencyNamespace:
+    """Factory exposed as geodepy.dependency."""
+    @staticmethod
+    def load(mod_id: str, version: str = "any", *, required: bool = True) -> DependencySpec:
+        """Declare any Geode Index mod by ID; no network access occurs here."""
+        return DependencySpec(mod_id, version, required)
+
+dependency = DependencyNamespace()
 
 class Deps:
-    """Declare required and optional dependencies by alias or actual Geode mod ID."""
-    def __init__(self, *, loaddep=None, optional=None) -> None:
+    """Collect dependency specs using positional dependency declarations."""
+    def __init__(self, *declarations: DependencySpec | str,
+                 optional: Iterable[DependencySpec | str] | DependencySpec | str | None = None,
+                 loaddep: Iterable[DependencySpec | str] | DependencySpec | str | None = None) -> None:
         self.dependencies: list[DependencySpec] = []
+        for declaration in declarations:
+            self._add(declaration, required=True)
         self._add(loaddep, required=True)
         self._add(optional, required=False)
+        unique: dict[str, DependencySpec] = {}
+        for spec in self.dependencies:
+            previous = unique.get(spec.id)
+            if previous and previous.version != spec.version:
+                raise ValueError(f"Conflicting versions declared for dependency {spec.id}.")
+            if previous:
+                unique[spec.id] = DependencySpec(spec.id, spec.version, previous.required or spec.required)
+            else:
+                unique[spec.id] = spec
+        self.dependencies = list(unique.values())
+
     def _add(self, values, *, required: bool) -> None:
-        if values is None: return
-        values = [values] if isinstance(values, (str, DependencySpec)) else values
+        if values is None:
+            return
+        if isinstance(values, (str, DependencySpec)):
+            values = [values]
         for value in values:
             if isinstance(value, DependencySpec):
-                self.dependencies.append(DependencySpec(value.id, value.version, required and value.required))
+                self.dependencies.append(DependencySpec(value.id, value.version,
+                    required and value.required, value.source))
             elif isinstance(value, str):
-                builtin = find_dependency(value)
-                self.dependencies.append(DependencySpec(builtin["id"] if builtin else value, builtin.get("version", "any") if builtin else "any", required))
-            else: raise TypeError("Dependencies must be mod ID strings or DependencySpec objects.")
+                self.dependencies.append(DependencySpec(value, required=required))
+            else:
+                raise TypeError("Dependencies must be mod IDs or dependency.load declarations.")
