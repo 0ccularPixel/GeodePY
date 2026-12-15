@@ -6,7 +6,7 @@ from geodepy.compiler import compile_source
 
 def test_init_project_creates_native_geode_project(tmp_path):
     project = init_project(tmp_path / "new-mod", mod_id="example.my-mod",
-                           name="My Mod", developer="Example")
+                           name="My Mod", developer="Example", template="button")
     manifest = json.loads((project / "mod.json").read_text(encoding="utf-8"))
     assert manifest["id"] == "example.my-mod"
     assert manifest["name"] == "My Mod"
