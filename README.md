@@ -416,3 +416,5 @@ def pressed():
 ~~~
 
 Image buttons use a project resource sprite and a native CCMenuItemSpriteExtra callback.
+
+Additional node helpers are available for anchor points, independent X/Y scale, content size, z-order, cascade opacity and removal. See the [native UI chapter](docs/ui.md).
