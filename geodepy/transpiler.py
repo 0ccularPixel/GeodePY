@@ -106,16 +106,22 @@ class FunctionTranspiler:
                     self.fail("For-loop targets must be simple variable names.", statement)
                 name = statement.target.id
                 if name not in self.locals:
+                    if keyword.iskeyword(name) or name in _CPP_RESERVED:
+                        self.fail(f"Local name {name!r} cannot be represented safely in C++.", statement)
                     self.locals[name] = "gpy_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
                     self.locals[name + "__type"] = "long long"
+                    self.declarations.append(("long long", self.locals[name]))
+                if statement.orelse:
+                    self.fail("Python for-else is not supported.", statement)
                 self._collect(statement.body)
                 self._collect(statement.orelse)
             elif isinstance(statement, ast.If):
                 self._collect(statement.body)
                 self._collect(statement.orelse)
             elif isinstance(statement, ast.While):
+                if statement.orelse:
+                    self.fail("Python while-else is not supported.", statement)
                 self._collect(statement.body)
-                self._collect(statement.orelse)
 
     def expression(self, node: ast.expr) -> str:
         if isinstance(node, ast.Constant):
@@ -201,6 +207,9 @@ class FunctionTranspiler:
             if len(call.args) not in {2, 3} or call.keywords:
                 self.fail("geodepy.alert expects title, message and optional button text.", node)
             values = [self.expression(value) for value in call.args]
+            for index, argument in enumerate(call.args):
+                if self.infer_type(argument) == "std::string":
+                    values[index] += ".c_str()"
             if len(values) == 2:
                 values.append(_cpp_string("OK"))
             return [indent + "FLAlertLayer::create(" + ", ".join(values) + ")->show();"]
