@@ -42,7 +42,7 @@ def menu():
     geodepy.button("Press Me", on_click=pressed, position=(0, 0), id="press-button")
 @geodepy.on_click
 def pressed():
-    geodepy.log("Button was pressed")
+    geodepy.alert("Clicked", "Button was pressed", "OK")
 @geodepy.on_load
 def on_load():
     geodepy.log("Loaded")
@@ -53,7 +53,7 @@ def on_load():
     assert 'CCLabelBMFont::create("My Mod", "bigFont.fnt")' in cpp
     assert 'ButtonSprite::create("Press Me")' in cpp
     assert 'menu_selector(GeodePyMenuLayer::gpy_click_pressed)' in cpp
-    assert 'log::info("Button was pressed");' in cpp
+    assert 'FLAlertLayer::create("Clicked", "Button was pressed", "OK")->show();' in cpp
     assert 'gpyButton1->setID("press-button")' in cpp
     assert len(result["ui"]) == 2
 
