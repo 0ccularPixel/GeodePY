@@ -9,6 +9,7 @@ import re
 
 NODE_IDS_VERSION = "v1.25.1"
 NODE_IDS_GAME_VERSION = "2.2091"
+NODE_ID_GAME_VERSION = NODE_IDS_GAME_VERSION
 NODE_IDS_REPOSITORY = "https://github.com/geode-sdk/NodeIDs"
 
 _RAW_NODE_IDS = {
