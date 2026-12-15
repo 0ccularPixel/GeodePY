@@ -26,7 +26,7 @@ def _literal(node: ast.expr, filename: str, line: int):
 
 
 def _dependency_node(node: ast.expr, filename: str, line: int, required: bool) -> dict[str, Any]:
-    version = "*"
+    version = "any"
     is_spec = isinstance(node, ast.Call) and (
         (isinstance(node.func, ast.Name) and node.func.id == "DependencySpec") or
         (isinstance(node.func, ast.Attribute) and node.func.attr == "DependencySpec" and
@@ -36,7 +36,7 @@ def _dependency_node(node: ast.expr, filename: str, line: int, required: bool) -
         positional = [_literal(arg, filename, line) for arg in node.args]
         values = {kw.arg: _literal(kw.value, filename, line) for kw in node.keywords if kw.arg}
         dep_id = values.get("id", positional[0] if positional else None)
-        version = values.get("version", positional[1] if len(positional) > 1 else "*")
+        version = values.get("version", positional[1] if len(positional) > 1 else "any")
         required = required and values.get("required", positional[2] if len(positional) > 2 else True)
     else:
         dep_id = _literal(node, filename, line)
@@ -48,7 +48,7 @@ def _dependency_node(node: ast.expr, filename: str, line: int, required: bool) -
         raise GeodePyError("Dependency required flag must be a boolean.", filename=filename, line=line, code="GPY1005")
     builtin = find_dependency(dep_id)
     return {"id": builtin["id"] if builtin else dep_id,
-            "version": (version if version != "*" else builtin.get("version", "*")) if builtin else version,
+            "version": (version if version != "any" else builtin.get("version", "any")) if builtin else version,
             "required": required}
 
 
