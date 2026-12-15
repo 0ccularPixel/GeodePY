@@ -31,7 +31,7 @@ class ClangASTScanner:
     index, not a complete C++ semantic model or Python binding generator.
     """
 
-    _RECORD_KINDS = {"CXXRecordDecl", "RecordDecl", "ClassTemplateDecl"}
+    _RECORD_KINDS = {"CXXRecordDecl", "RecordDecl"}
     _FUNCTION_KINDS = {
         "FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl",
         "CXXDestructorDecl", "ConversionFunctionDecl",
