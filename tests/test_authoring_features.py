@@ -115,5 +115,7 @@ def test_documented_menu_button_example_compiles():
     from pathlib import Path
     example = Path(__file__).parents[1] / "examples" / "menu_buttons" / "main.py"
     result = compile_source(example.read_text(encoding="utf-8"))
-    assert len(result["ui"]) == 2
+    assert len(result["ui"]) == 3
     assert "FLAlertLayer::create" in result["cpp"]
+    assert "CCMenuItemToggler::create" in result["cpp"]
+    assert "->isToggled()" in result["cpp"]
