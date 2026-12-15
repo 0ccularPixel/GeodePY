@@ -257,7 +257,7 @@ geodepy.is_toggled(id) reads a declared toggle's current state, and geodepy.set_
 
 ## Generic Geode method hooks
 
-GeodePy can now generate native $modify hooks for no-argument void methods whose declarations are known from the target Geode/Geometry Dash SDK:
+GeodePy can generate native $modify hooks when you provide the method signature from the target Geode/Geometry Dash SDK. For example, PlayLayer::resetLevel() is a no-argument void method:
 
 ~~~python
 @geodepy.hook("PlayLayer", "resetLevel")
@@ -274,3 +274,14 @@ def replace_reset():
 ~~~
 
 This initial hook form intentionally supports only no-argument void methods. It validates C++ identifiers and includes the corresponding Geode modify header automatically. It does not infer method signatures from names; use a method whose signature is confirmed in the selected SDK/bindings. See examples/gameplay_hook/main.py for a complete example.
+
+Parameterized methods can declare C++ argument types explicitly. The Python function's positional parameter names are used in the generated C++ method:
+
+~~~python
+@geodepy.hook("PlayLayer", "postUpdate", parameters=["float"])
+def monitor_frame_time(dt):
+    if dt > 0.05:
+        geodepy.debug(f"Long frame: {dt} seconds")
+~~~
+
+Supported hook argument and return types are bool, int, float, double and std::string. For non-void hooks, the original method must be called; its result is returned automatically unless the Python-authored body returns an override value. Hook signatures are declarations, not guessed from a method name, so verify them against the target Geode bindings/SDK before compiling.
