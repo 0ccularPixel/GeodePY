@@ -33,9 +33,9 @@ def _extract_configuration(tree: ast.Module, filename: str):
                     call = node.value
                     if (isinstance(call, ast.Call) and ((isinstance(call.func, ast.Name) and call.func.id == "Deps") or (isinstance(call.func, ast.Attribute) and call.func.attr == "Deps" and isinstance(call.func.value, ast.Name) and call.func.value.id == "geodepy"))):
                         for keyword in call.keywords:
-                            if keyword.arg not in {"loaddep", "optional"}:
+                            if keyword.arg != "loaddep":
                                 continue
-                            required = keyword.arg == "loaddep"
+                            required = True
                             values = keyword.value.elts if isinstance(keyword.value, (ast.List, ast.Tuple)) else [keyword.value]
                             for value in values:
                                 alias = _literal(value, filename, node.lineno)
