@@ -451,11 +451,16 @@ class FunctionTranspiler:
             elif method == "set_opacity":
                 code = f"static_cast<CCNodeRGBA*>({variable})->setOpacity(static_cast<GLubyte>({args[0]}));"
             elif method == "set_color":
-                code = f"static_cast<CCNodeRGBA*>({variable})->setColor(ccColor3B{{{args[0]}, {args[1]}, {args[2]}}});"
+                code = f"static_cast<CCNodeRGBA*>({variable})->setColor(ccColor3B{{static_cast<GLubyte>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]})}});"
             elif method == "set_enabled":
                 code = f"static_cast<CCMenuItem*>({variable})->setEnabled({args[0]});"
             elif method == "set_text":
-                code = f"static_cast<CCLabelBMFont*>({variable})->setString({args[0]}.c_str());"
+                value = args[0]
+                if isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str):
+                    value = "std::string(" + value + ").c_str()"
+                elif self.infer_type(call.args[0]) == "std::string":
+                    value += ".c_str()"
+                code = f"static_cast<CCLabelBMFont*>({variable})->setString({value});"
             elif method == "remove":
                 code = f"{variable}->removeFromParentAndCleanup(true);"
             else:
