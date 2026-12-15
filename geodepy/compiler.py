@@ -450,7 +450,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 if element["scale"] != 1:
                     append_mapped("            gpyImageButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
                 append_mapped("            gpyMenu->addChild(gpyImageButton" + str(index) + ");")
-                append_mapped("            gpyImageButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + " + gpyWinSize.width / 2.f, " + _cpp_number(element["y"]) + " + gpyWinSize.height / 2.f));")
+                append_mapped("            gpyImageButton" + str(index) + "->setPosition(CCPointMake(" + _cpp_number(element["x"]) + ", " + _cpp_number(element["y"]) + "));")
                 append_mapped("        }")
             elif element["kind"] == "button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
