@@ -26,7 +26,9 @@ class IndexMod:
         """Public headers declared by this mod's Geode API metadata."""
         if not isinstance(self.api, dict):
             return ()
-        headers = self.api.get("headers", [])
+        headers = self.api.get("headers", self.api.get("include", []))
+        if isinstance(headers, str):
+            headers = [headers]
         if not isinstance(headers, list):
             return ()
         return tuple(header for header in headers if isinstance(header, str))
