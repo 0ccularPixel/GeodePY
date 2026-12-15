@@ -104,14 +104,18 @@ def init_project(path: str | Path, *, mod_id: str, name: str, developer: str,
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+
 project({cpp_name} VERSION {version.lstrip("v")})
+
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
-add_library({cpp_name} SHARED ${{SOURCES}})
+add_library(${{PROJECT_NAME}} SHARED ${{SOURCES}})
+
 if (NOT DEFINED ENV{{GEODE_SDK}})
     message(FATAL_ERROR "Unable to find Geode SDK! Define GEODE_SDK to point to your Geode SDK.")
 endif()
+
 add_subdirectory($ENV{{GEODE_SDK}} ${{CMAKE_CURRENT_BINARY_DIR}}/geode)
-setup_geode_mod({cpp_name})
+setup_geode_mod(${{PROJECT_NAME}})
 """
     files: dict[str, str] = {
         "mod.json": json.dumps({
