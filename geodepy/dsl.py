@@ -32,6 +32,10 @@ def on_click(function: F) -> F:
     """Mark a native menu-button callback."""
     return _mark("Click", function)
 
+def alert(title: str, message: str, button: str = "OK") -> None:
+    """Show a native Geode alert popup from a compiled callback."""
+    raise RuntimeError("GeodePy DSL calls are compiled into native Geode code.")
+
 def log(message: str) -> None:
     """Emit a native Geode info log when compiled."""
     raise RuntimeError("GeodePy DSL calls are compiled into native Geode code.")
