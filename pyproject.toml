@@ -21,7 +21,8 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]\ndocs = ["mkdocs-material>=9.5"]
+dev = ["pytest>=8", "ruff>=0.6"]
+docs = ["mkdocs-material>=9.5"]
 
 [project.scripts]
 geodepy = "geodepy.cli:main"
