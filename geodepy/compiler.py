@@ -48,7 +48,7 @@ def _dependency_node(node: ast.expr, filename: str, line: int, required: bool) -
         raise GeodePyError("Dependency required flag must be a boolean.", filename=filename, line=line, code="GPY1005")
     builtin = find_dependency(dep_id)
     return {"id": builtin["id"] if builtin else dep_id,
-            "version": builtin.get("version", version) if builtin else version,
+            "version": (version if version != "*" else builtin.get("version", "*")) if builtin else version,
             "required": required}
 
 
@@ -83,6 +83,11 @@ def _extract_configuration(tree: ast.Module, filename: str):
                             values = keyword.value.elts if isinstance(keyword.value, (ast.List, ast.Tuple)) else [keyword.value]
                             for value in values:
                                 dependencies.append(_dependency_node(value, filename, node.lineno, required))
+                                dep_alias = _literal(value.args[0], filename, node.lineno) if isinstance(value, ast.Call) and value.args else _literal(value, filename, node.lineno) if not isinstance(value, ast.Call) else None
+                                if isinstance(dep_alias, str):
+                                    builtin = find_dependency(dep_alias)
+                                    if builtin and builtin.get("header"):
+                                        includes.append(builtin["header"])
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             call = node.value
             if _call_is(call, "use"):
