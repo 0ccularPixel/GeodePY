@@ -98,6 +98,12 @@ def _extract_configuration(tree: ast.Module, filename: str):
     includes: list[str] = []
     global_cpp: list[tuple[str, int]] = []
     legacy_mod = None
+    def add_dependency(value: ast.expr, line: int, required: bool) -> None:
+        dependency = _dependency_node(value, filename, line, required)
+        dependencies.append(dependency)
+        builtin = find_dependency(dependency["id"])
+        if required and builtin and builtin.get("header"):
+            includes.append(builtin["header"])
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:
@@ -115,14 +121,14 @@ def _extract_configuration(tree: ast.Module, filename: str):
                          and isinstance(call.func.value, ast.Name) and call.func.value.id == "geodepy"))
                     if is_deps:
                         for value in call.args:
-                            dependencies.append(_dependency_node(value, filename, node.lineno, True))
+                            add_dependency(value, node.lineno, True)
                         for keyword in call.keywords:
                             if keyword.arg not in {"loaddep", "optional"}:
                                 raise GeodePyError(f"Unknown Deps argument: {keyword.arg}", filename=filename, line=node.lineno, code="GPY1005")
                             required = keyword.arg == "loaddep"
                             values = keyword.value.elts if isinstance(keyword.value, (ast.List, ast.Tuple)) else [keyword.value]
                             for value in values:
-                                dependencies.append(_dependency_node(value, filename, node.lineno, required))
+                                add_dependency(value, node.lineno, required)
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             call = node.value
             if _is_geodepy_call(call, "use"):
@@ -130,6 +136,9 @@ def _extract_configuration(tree: ast.Module, filename: str):
                     raise GeodePyError("geodepy.use expects a dependency ID and optional headers=[...].", filename=filename, line=node.lineno, code="GPY1006")
                 dep = _dependency_node(call.args[0], filename, node.lineno, True)
                 dependencies.append(dep)
+                builtin = find_dependency(dep["id"])
+                if builtin and builtin.get("header"):
+                    includes.append(builtin["header"])
                 header_node = call.args[1] if len(call.args) == 2 else next((kw.value for kw in call.keywords if kw.arg == "headers"), None)
                 if header_node is not None:
                     values = _literal(header_node, filename, node.lineno)
