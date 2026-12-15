@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     init_parser.add_argument("--developer", required=True)
     init_parser.add_argument("--description", default="A Geometry Dash Geode mod authored with GeodePy.")
     init_parser.add_argument("--version", default="v1.0.0")
-    init_parser.add_argument("--geode-version", default="6.0.0")
+    init_parser.add_argument("--geode-version", default="6.1.0")
     init_parser.add_argument("--gd-version", default="2.2091")
 
     compile_parser = commands.add_parser("compile", help="Translate Python source into generated C++.")
