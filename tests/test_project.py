@@ -1,6 +1,7 @@
 import json
 import pytest
 from geodepy.project import init_project
+from geodepy.compiler import compile_source
 
 
 def test_init_project_creates_native_geode_project(tmp_path):
@@ -17,6 +18,7 @@ def test_init_project_creates_native_geode_project(tmp_path):
     assert "@geodepy.on_menu" in entrypoint
     assert "geodepy.button(" in entrypoint
     assert "geodepy.alert(" in entrypoint
+    assert len(compile_source(entrypoint)["ui"]) == 2
     assert (project / "src").is_dir()
     cmake = (project / "CMakeLists.txt").read_text(encoding="utf-8")
     assert "setup_geode_mod" in cmake
