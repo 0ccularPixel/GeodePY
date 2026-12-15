@@ -98,3 +98,20 @@ def hook(class_name: str, method_name: str, *, call_original: bool = True):
         })
         return function
     return decorate
+
+
+def get_setting(key: str, default: bool | int | float | str):
+    """Read a declared Geode mod setting using its native C++ value type."""
+    raise RuntimeError("GeodePy setting access is compiled into native Geode code.")
+
+def set_setting(key: str, value: bool | int | float | str) -> None:
+    """Update a declared Geode mod setting."""
+    raise RuntimeError("GeodePy setting access is compiled into native Geode code.")
+
+def get_saved(key: str, default: bool | int | float | str):
+    """Read a persistently saved Geode mod value, creating its default if absent."""
+    raise RuntimeError("GeodePy saved values are compiled into native Geode code.")
+
+def set_saved(key: str, value: bool | int | float | str) -> None:
+    """Persist a value in the Geode mod save container."""
+    raise RuntimeError("GeodePy saved values are compiled into native Geode code.")
