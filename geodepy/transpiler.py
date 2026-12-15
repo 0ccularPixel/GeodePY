@@ -189,7 +189,7 @@ class FunctionTranspiler:
             if node.value is False:
                 return "false"
             if node.value is None:
-                return "nullptr"
+                self.fail("None is not supported as a native value; use an explicit pointer check in geodepy.cpp().", node)
             if isinstance(node.value, (int, float)):
                 return repr(node.value)
         if isinstance(node, ast.Name):
@@ -303,7 +303,18 @@ class FunctionTranspiler:
                 if isinstance(value, ast.Constant) and isinstance(value.value, str):
                     fmt += value.value.replace("{", "{{").replace("}", "}}")
                 elif isinstance(value, ast.FormattedValue):
-                    fmt += "{}"
+                    if value.conversion not in {-1, 115}:
+                        self.fail("Only default and !s f-string conversions are supported.", value)
+                    if value.format_spec is not None:
+                        if not isinstance(value.format_spec, ast.JoinedStr) or any(
+                            not isinstance(part, ast.Constant) or not isinstance(part.value, str)
+                            for part in value.format_spec.values
+                        ):
+                            self.fail("F-string format specifications must be literal strings.", value)
+                        spec = "".join(part.value for part in value.format_spec.values)
+                        fmt += "{:" + spec + "}"
+                    else:
+                        fmt += "{}"
                     args.append(self.expression(value.value))
                 else:
                     self.fail("Unsupported f-string component.", value)
