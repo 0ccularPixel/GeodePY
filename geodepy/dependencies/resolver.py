@@ -75,7 +75,9 @@ class DependencyResolver:
         if source_path:
             for pattern in headers:
                 normalized = pattern.replace(chr(92), "/").lstrip("./")
-                for candidate in source_path.rglob("*.hpp"):
+                for candidate in source_path.rglob("*"):
+                    if not candidate.is_file() or candidate.suffix.lower() not in {".h", ".hpp", ".hh", ".hxx"}:
+                        continue
                     relative = candidate.relative_to(source_path).as_posix()
                     if fnmatch.fnmatchcase(relative, normalized):
                         discovered.append(relative)
