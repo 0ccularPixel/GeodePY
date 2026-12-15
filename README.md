@@ -254,3 +254,23 @@ def on_toggle():
 ~~~
 
 geodepy.is_toggled(id) reads a declared toggle's current state, and geodepy.set_toggled(id, value) changes it. GeodePy validates that toggle operations target actual toggle elements.
+
+## Generic Geode method hooks
+
+GeodePy can now generate native $modify hooks for no-argument void methods whose declarations are known from the target Geode/Geometry Dash SDK:
+
+~~~python
+@geodepy.hook("PlayLayer", "resetLevel")
+def after_level_reset():
+    geodepy.log("The level was reset")
+~~~
+
+The default behavior calls the original C++ method first, then runs the Python-authored callback lowered to C++. Set call_original=False to replace the original implementation:
+
+~~~python
+@geodepy.hook("PlayLayer", "resetLevel", call_original=False)
+def replace_reset():
+    geodepy.log("Original reset skipped")
+~~~
+
+This initial hook form intentionally supports only no-argument void methods. It validates C++ identifiers and includes the corresponding Geode modify header automatically. It does not infer method signatures from names; use a method whose signature is confirmed in the selected SDK/bindings. See examples/gameplay_hook/main.py for a complete example.
