@@ -58,3 +58,33 @@ def test_resolver_falls_back_to_source_mod_json_api_headers(tmp_path, monkeypatc
     result = resolver.resolve(DependencySpec("author.header-api"))
     assert result.api_headers == ["include/*.h"]
     assert result.discovered_headers == ["include/Public.h"]
+
+
+def test_resolver_invalidates_source_cache_when_version_or_repository_changes(tmp_path, monkeypatch):
+    cache = tmp_path / "cache"
+    root = cache / "author.cached-api"
+    old_source = root / "source"
+    old_source.mkdir(parents=True)
+    (old_source / "stale.hpp").write_text("// stale", encoding="utf-8")
+    (root / "resolved-version.txt").write_text("v1.0.0", encoding="utf-8")
+    (root / "resolved-source-url.txt").write_text("https://github.com/old/api", encoding="utf-8")
+    fresh_source = tmp_path / "fresh"
+    fresh_source.mkdir()
+    mod = IndexMod.from_payload({
+        "id": "author.cached-api",
+        "version": "v2.0.0",
+        "links": {"source": "https://github.com/new/api"},
+    })
+    resolver = DependencyResolver(cache, index=SimpleNamespace(get_mod=lambda mod_id: mod))
+
+    def checkout(url, destination, version=None):
+        assert not destination.exists()
+        assert url == "https://github.com/new/api"
+        assert version == "v2.0.0"
+        return fresh_source, None
+
+    monkeypatch.setattr(resolver, "_checkout_source", checkout)
+    result = resolver.resolve(DependencySpec("author.cached-api"))
+    assert result.source_path == str(fresh_source)
+    assert (root / "resolved-version.txt").read_text(encoding="utf-8") == "v2.0.0"
+    assert (root / "resolved-source-url.txt").read_text(encoding="utf-8") == "https://github.com/new/api"
