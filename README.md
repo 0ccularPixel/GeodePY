@@ -336,3 +336,18 @@ Const-qualified C++ methods can set const_method=True:
 def is_paused():
     return True
 ~~~
+
+### Python NodeIDs references
+
+Curated NodeIDs can be referenced directly in compiled Python expressions. GeodePy resolves them at compile time and emits the actual ID string:
+
+~~~python
+import geodepy
+
+@geodepy.on_load
+def on_load():
+    menu_id = geodepy.node_ids.MenuLayer.main_menu
+    geodepy.log(f"Main menu node ID: {menu_id}")
+~~~
+
+The equivalent imported alias is supported with from geodepy import node_ids. Unknown layer or element names are compiler errors. These compile-time constants do not require loading Python in Geometry Dash.
