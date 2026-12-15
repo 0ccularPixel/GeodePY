@@ -10,7 +10,7 @@ import subprocess
 from urllib.parse import urlsplit, urlunsplit
 from typing import Any
 from geodepy.dependencies.declarations import DependencySpec
-from geodepy.index import IndexClient, IndexMod
+from geodepy.index import GeodeWebsiteClient, IndexClient, IndexMod
 from geodepy.sdk import ClangASTScanner
 
 @dataclass(slots=True)
@@ -31,9 +31,11 @@ class ResolvedDependency:
 class DependencyResolver:
     """Resolve arbitrary mod IDs; Geode CLI remains responsible for linking packages."""
     def __init__(self, cache_dir: str | Path = ".geodepy/dependencies",
-                 index: IndexClient | None = None, timeout: float = 20.0):
+                 index: IndexClient | None = None, timeout: float = 20.0,
+                 website: GeodeWebsiteClient | None = None):
         self.cache_dir = Path(cache_dir)
         self.index = index or IndexClient(timeout=timeout)
+        self.website = website or GeodeWebsiteClient(timeout=timeout)
 
     @staticmethod
     def _source_url(mod: IndexMod) -> str | None:
@@ -54,6 +56,8 @@ class DependencyResolver:
     def resolve(self, spec: DependencySpec) -> ResolvedDependency:
         mod = self.index.get_mod(spec.id)
         source_url = self._source_url(mod)
+        if not source_url:
+            source_url = self.website.get_source_url(spec.id)
         root = self.cache_dir / spec.id
         root.mkdir(parents=True, exist_ok=True)
         (root / "index-metadata.json").write_text(
@@ -72,7 +76,7 @@ class DependencyResolver:
         if source_url:
             source_path, warning = self._checkout_source(source_url, source_dir, mod.version)
         else:
-            warning = "The Geode listing does not advertise a public source repository."
+            warning = "Neither the Geode Index metadata nor the Geode website listing exposed a public source repository."
         headers = list(mod.api_headers)
         if source_path and not headers:
             source_manifest = source_path / "mod.json"
