@@ -10,6 +10,7 @@ def test_init_project_creates_native_geode_project(tmp_path):
     assert manifest["id"] == "example.my-mod"
     assert manifest["name"] == "My Mod"
     assert manifest["gd"]["win"] == "2.2091"
+    assert manifest["geode"] == "6.1.0"
     assert (project / "CMakeLists.txt").is_file()
     assert (project / "main.py").is_file()
     assert (project / "src").is_dir()
