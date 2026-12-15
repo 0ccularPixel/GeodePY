@@ -4,19 +4,31 @@ from geodepy.diagnostics import GeodePyError
 from geodepy.dsl import Mod, log, on_load
 from geodepy.dependencies import Deps, DependencySpec
 from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES, NODE_IDS_DEPENDENCY, NodeIDsIntegration
+from geodepy.index import GeodeIndexError, IndexClient, IndexMod
+from geodepy.sdk import ClangASTScanner, SDKScanner
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 name: str | None = None
 id: str | None = None
 desc: str | None = None
 version: str | None = None
 developer: str | None = None
+developers: list[str] | None = None
 geode: str | None = None
 gd: dict[str, str] | str | None = None
+repository: str | None = None
+issues: dict | None = None
+tags: list[str] | None = None
+settings: list[dict] | None = None
+resources: dict | None = None
+early_load: bool | None = None
+api: dict | None = None
 
 __all__ = [
-    "BUILTIN_APIS", "COMMON_DEPENDENCIES", "Deps", "DependencySpec",
-    "GeodePyError", "Mod", "NODE_IDS_DEPENDENCY", "NodeIDsIntegration",
-    "compile_project", "compile_source", "developer", "desc", "geode", "gd",
-    "id", "log", "name", "on_load", "version",
+    "BUILTIN_APIS", "COMMON_DEPENDENCIES", "ClangASTScanner", "Deps",
+    "DependencySpec", "GeodeIndexError", "GeodePyError", "IndexClient",
+    "IndexMod", "Mod", "NODE_IDS_DEPENDENCY", "NodeIDsIntegration",
+    "SDKScanner", "compile_project", "compile_source", "developer", "developers",
+    "desc", "early_load", "geode", "gd", "id", "issues", "log", "name",
+    "on_load", "repository", "resources", "settings", "tags", "api", "version",
 ]
