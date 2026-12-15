@@ -60,63 +60,138 @@ def _run_geode(args: list[str], project: Path) -> int:
 
 
 
+def _enable_ansi() -> None:
+    """Enable ANSI escape sequences in modern Windows terminals."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-11)
+        mode = ctypes.c_uint()
+        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            kernel32.SetConsoleMode(handle, mode.value | 0x0004)
+    except (AttributeError, OSError):
+        pass
+
+
+class _UI:
+    RESET = "\x1b[0m"
+    BOLD = "\x1b[1m"
+    BLUE = "\x1b[38;5;39m"
+    CYAN = "\x1b[38;5;51m"
+    GREEN = "\x1b[38;5;82m"
+    WHITE = "\x1b[97m"
+    MUTED = "\x1b[38;5;245m"
+    SELECTED = "\x1b[48;5;24m\x1b[97m\x1b[1m"
+
+    @classmethod
+    def line(cls, label: str, value: str = "") -> None:
+        print(f"  {cls.CYAN}{label:<13}{cls.RESET}{value}")
+
+    @classmethod
+    def prompt(cls, label: str, default: str) -> str:
+        answer = input(f"  {cls.BLUE}› {cls.WHITE}{label}{cls.RESET} {cls.MUTED}[{default}]{cls.RESET}\n  {cls.CYAN}» {cls.RESET}").strip()
+        return answer or default
+
+
+_TEMPLATE_INFO = {
+    "empty": ("Minimal starting point", "Just import geodepy in main.py, with the native project skeleton."),
+    "structured": ("Organised mod foundation", "Metadata plus empty on_load, on_menu and on_click handlers."),
+    "button": ("Interactive example", "A menu button that displays one of five random messages."),
+}
+
+
 def _choose_option(title: str, options: list[tuple[str, str]]) -> str:
-    """Arrow-key terminal selector with a numbered-input fallback."""
+    """Render a blue, arrow-key-driven terminal template picker."""
+    if not options:
+        raise ValueError("No templates are available.")
     if not sys.stdin.isatty() or os.name != "nt":
         print(title)
-        for index, (_, label) in enumerate(options, 1):
-            print(f"  {index}. {label}")
+        for index, (key, label) in enumerate(options, 1):
+            print(f"  {index}. {label} ({key})")
         while True:
             answer = input("Choose a number: ").strip()
             if answer.isdigit() and 1 <= int(answer) <= len(options):
                 return options[int(answer) - 1][0]
             print("Invalid choice.")
+
     import msvcrt
+    _enable_ansi()
     selected = 0
+    descriptions = {key: _TEMPLATE_INFO.get(key, ("", "")) for key, _ in options}
     while True:
-        os.system("cls")
-        print(title)
-        print("Use Up / Down to move, Enter to select.\\n")
-        for index, (_, label) in enumerate(options):
-            cursor = ">" if index == selected else " "
-            print(f" {cursor} {label}")
-        key = msvcrt.getwch()
-        if key in {"\x00", "\xe0"}:
-            key = msvcrt.getwch()
-            if key == "H":
+        print("\x1b[2J\x1b[H", end="")
+        print(f"{_UI.BLUE}{_UI.BOLD}  ╔══════════════════════════════════════════════════════════════╗")
+        print("  ║   ◈  G E O D E P Y                         PROJECT WIZARD   ║")
+        print(f"  ╚══════════════════════════════════════════════════════════════╝{_UI.RESET}")
+        print()
+        print(f"  {_UI.WHITE}{_UI.BOLD}{title}{_UI.RESET}")
+        print(f"  {_UI.MUTED}Choose a starting point for your next Geometry Dash mod.{_UI.RESET}")
+        print()
+        for index, (key, label) in enumerate(options):
+            subtitle, description = descriptions[key]
+            number = f"{index + 1:02}"
+            if index == selected:
+                print(f"  {_UI.SELECTED}  ❯  {number}  {label:<43}  {_UI.RESET}")
+                print(f"  {_UI.BLUE}       {subtitle}{_UI.RESET}")
+                print(f"  {_UI.WHITE}       {description}{_UI.RESET}")
+            else:
+                print(f"  {_UI.MUTED}     {number}  {label}{_UI.RESET}")
+        print()
+        print(f"  {_UI.MUTED}  ↑ / ↓  Navigate       Enter  Select       Esc  Cancel{_UI.RESET}")
+        print(f"  {_UI.BLUE}  {'━' * 62}{_UI.RESET}")
+        keypress = msvcrt.getwch()
+        if keypress in {"\x00", "\xe0"}:
+            keypress = msvcrt.getwch()
+            if keypress == "H":
                 selected = (selected - 1) % len(options)
-            elif key == "P":
+            elif keypress == "P":
                 selected = (selected + 1) % len(options)
-        elif key in {"\r", "\n"}:
+        elif keypress in {"\r", "\n"}:
+            print(f"\n  {_UI.GREEN}✓ Selected: {options[selected][1]}{_UI.RESET}\n")
             return options[selected][0]
-        elif key == "\x1b":
+        elif keypress == "\x1b":
             raise KeyboardInterrupt
 
 
 def _new_project_wizard() -> int:
-    print("GeodePy project creator\\n")
-    template = _choose_option("Select a starter template:", list(TEMPLATES.items()))
-    print("\\nProject details (press Enter to accept a shown default).")
+    _enable_ansi()
+    print(f"{_UI.BLUE}{_UI.BOLD}")
+    print("   ╔══════════════════════════════════════════════════════════════╗")
+    print("   ║   ◈  G E O D E P Y                         NEW PROJECT     ║")
+    print("   ╚══════════════════════════════════════════════════════════════╝")
+    print(f"{_UI.RESET}")
+    print(f"  {_UI.MUTED}Let's set up your next native Geode mod.{_UI.RESET}\n")
+    template = _choose_option("SELECT A TEMPLATE", list(TEMPLATES.items()))
+    print(f"  {_UI.BLUE}{_UI.BOLD}PROJECT CONFIGURATION{_UI.RESET}")
+    print(f"  {_UI.MUTED}Press Enter to use each suggested default.{_UI.RESET}\n")
     default_path = str(Path.cwd() / "MyGeodePyMod")
-    path = input(f"Project folder [{default_path}]: ").strip() or default_path
-    name = input("Mod name [My GeodePy Mod]: ").strip() or "My GeodePy Mod"
+    path = _UI.prompt("Project folder", default_path)
+    name = _UI.prompt("Mod name", "My GeodePy Mod")
     default_id = re.sub(r"[^A-Za-z0-9_.-]+", "-", name.lower()).strip("-.") or "username.my-mod"
-    mod_id = input(f"Mod ID [{default_id}]: ").strip() or default_id
-    developer = input("Developer name [Developer]: ").strip() or "Developer"
-    description = input("Description [A Geometry Dash Geode mod authored with GeodePy.]: ").strip() or "A Geometry Dash Geode mod authored with GeodePy."
-    version = input("Mod version [v1.0.0]: ").strip() or "v1.0.0"
-    geode_version = input("Geode version [6.1.0]: ").strip() or "6.1.0"
-    gd_version = input("Geometry Dash version [2.2091]: ").strip() or "2.2091"
+    mod_id = _UI.prompt("Mod ID", default_id)
+    developer = _UI.prompt("Developer", "Developer")
+    description = _UI.prompt("Description", "A Geometry Dash Geode mod authored with GeodePy.")
+    version = _UI.prompt("Mod version", "v1.0.0")
+    geode_version = _UI.prompt("Geode version", "6.1.0")
+    gd_version = _UI.prompt("GD version", "2.2091")
+    print()
     try:
         project = init_project(path, mod_id=mod_id, name=name, developer=developer,
             description=description, version=version, geode_version=geode_version,
             gd_version=gd_version, template=template)
     except (OSError, ValueError, FileExistsError) as error:
-        print(f"GeodePy new: {error}", file=sys.stderr)
+        print(f"  {_UI.BLUE}✖{_UI.RESET} {_UI.WHITE}GeodePy new:{_UI.RESET} {error}", file=sys.stderr)
         return 1
-    print(f"\\nCreated {TEMPLATES[template]} project: {project}")
-    print(f"Next: cd {project} && geodepy build .")
+    print(f"  {_UI.GREEN}{_UI.BOLD}✓ PROJECT CREATED{_UI.RESET}")
+    _UI.line("Template", TEMPLATES[template])
+    _UI.line("Location", str(project))
+    print(f"\n  {_UI.BLUE}{_UI.BOLD}NEXT STEP{_UI.RESET}")
+    print(f"  {_UI.WHITE}cd \"{project}\"{_UI.RESET}")
+    print(f"  {_UI.CYAN}geodepy build .{_UI.RESET}\n")
     return 0
+
 
 
 def main(argv: list[str] | None = None) -> int:
