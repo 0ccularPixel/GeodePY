@@ -27,7 +27,7 @@ deps = geodepy.Deps(
 @geodepy.on_load
 def on_load():
     geodepy.log("Hello from my native Geode mod!")
-    geodepy.cpp("auto count = this->getChildrenCount();")
+    geodepy.cpp('log::info("Native C++ escape block");')
 ```
 
 Module-level metadata fields map to mod.json. Dictionary and list literals are supported for structured metadata.
