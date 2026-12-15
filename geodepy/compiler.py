@@ -7,7 +7,7 @@ from typing import Any
 from geodepy.diagnostics import GeodePyError
 from geodepy.builtins.dependencies import find_dependency
 
-METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer", "developers", "geode", "gd", "repository", "issues", "tags", "settings", "resources", "early_load", "api", "links"}
+METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer", "developers", "geode", "gd", "repository", "issues", "incompatibilities", "tags", "settings", "resources", "early_load", "api", "links"}
 
 
 def _literal(node: ast.expr, filename: str, line: int):
