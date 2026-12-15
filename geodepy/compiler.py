@@ -12,6 +12,22 @@ from geodepy.dependencies.resolver import DependencyResolver, ResolvedDependency
 from geodepy.dependencies.declarations import DependencySpec
 from geodepy.transpiler import compile_function_body
 
+def _write_if_changed(path: Path, content: str) -> bool:
+    """Write generated text only when its contents actually changed.
+
+    Preserving timestamps lets Ninja/CMake reuse existing object files on
+    subsequent builds instead of recompiling the entire mod every time.
+    """
+    try:
+        if path.is_file() and path.read_text(encoding="utf-8") == content:
+            return False
+    except (OSError, UnicodeError):
+        pass
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8", newline="\n")
+    return True
+
+
 METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer",
     "developers", "geode", "gd", "repository", "issues", "incompatibilities",
     "tags", "settings", "resources", "early_load", "api", "links"}
@@ -611,11 +627,11 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
         raise GeodePyError("mod.json dependencies must be an object.", filename=str(manifest_path), code="GPY2004")
     for dep in result["dependencies"]:
         dep_map[dep["id"]] = dep["version"] if dep["required"] else {"version": dep["version"], "required": False}
-    manifest_path.write_text(json.dumps(manifest, indent=4) + "\n", encoding="utf-8")
+    _write_if_changed(manifest_path, json.dumps(manifest, indent=4) + "\n")
     output_dir = project / "src"
     output_dir.mkdir(exist_ok=True)
     cpp_path = output_dir / "main.cpp"
-    cpp_path.write_text(result["cpp"], encoding="utf-8")
-    (output_dir / "geodepy_node_ids.hpp").write_text(render_cpp_header(), encoding="utf-8")
-    (project / ".geodepy-map.json").write_text(json.dumps(result["source_map"], indent=2), encoding="utf-8")
+    _write_if_changed(cpp_path, result["cpp"])
+    _write_if_changed(output_dir / "geodepy_node_ids.hpp", render_cpp_header())
+    _write_if_changed(project / ".geodepy-map.json", json.dumps(result["source_map"], indent=2))
     return cpp_path
