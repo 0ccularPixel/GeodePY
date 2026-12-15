@@ -189,3 +189,21 @@ def on_load():
         assert error.code == "GPY1302"
     else:
         raise AssertionError("Expected unsafe C++ type to be rejected")
+
+
+def test_const_qualified_hook_signature_is_preserved():
+    source = '''
+import geodepy
+geodepy.name = "Const Hook"
+geodepy.id = "test.const-hook"
+@geodepy.hook("PlayLayer", "isPaused", returns="bool", const_method=True)
+def is_paused():
+    return True
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "bool isPaused() const {" in cpp
+    assert "auto gpyOriginalResult = PlayLayer::isPaused();" in cpp
+    assert "return true;" in cpp
