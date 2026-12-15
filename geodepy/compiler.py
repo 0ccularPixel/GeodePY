@@ -296,8 +296,8 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
     return elements
 
 
-def _callback_body(function: ast.FunctionDef, filename: str):
-    return compile_function_body(function, filename, base_indent=2)
+def _callback_body(function: ast.FunctionDef, filename: str, node_id_aliases: frozenset[str]):
+    return compile_function_body(function, filename, base_indent=2, node_id_aliases=node_id_aliases)
 
 
 def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
@@ -306,6 +306,17 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     except SyntaxError as error:
         raise GeodePyError(error.msg, filename=filename, line=error.lineno, code="GPY0001") from error
     metadata, dependencies, includes, global_cpp = _extract_configuration(tree, filename)
+    node_id_aliases = set()
+    for top_level in tree.body:
+        if isinstance(top_level, ast.ImportFrom) and top_level.module == "geodepy":
+            for alias in top_level.names:
+                if alias.name == "node_ids":
+                    node_id_aliases.add(alias.asname or "node_ids")
+        elif isinstance(top_level, ast.Import):
+            for alias in top_level.names:
+                if alias.name == "geodepy.node_ids" and alias.asname:
+                    node_id_aliases.add(alias.asname)
+    node_id_aliases = frozenset(node_id_aliases)
     functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
     menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
@@ -437,7 +448,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         for callback_name, callback in callbacks.items():
             method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", callback_name)
             append_mapped("    void " + method + "(CCObject*) {")
-            for line in _callback_body(callback, filename):
+            for line in _callback_body(callback, filename, node_id_aliases):
                 append_mapped(line, callback.lineno)
             append_mapped("    }")
         append_mapped("};")
@@ -472,7 +483,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         append_mapped("};")
         append_mapped("")
     append_mapped("$on_mod(Loaded) {")
-    for line in compile_function_body(load_handlers[0], filename, base_indent=1):
+    for line in compile_function_body(load_handlers[0], filename, base_indent=1,\n                                      node_id_aliases=node_id_aliases):
         append_mapped(line, load_handlers[0].lineno)
     append_mapped("}")
     append_mapped("")
