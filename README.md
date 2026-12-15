@@ -328,3 +328,11 @@ geodepy geode index mods create
 ~~~
 
 The native build pipeline remains the official Geode CLI. GeodePy compiles the Python entrypoint to C++ first, then invokes geode build/test/run.
+
+Const-qualified C++ methods can set const_method=True:
+
+~~~python
+@geodepy.hook("PlayLayer", "isPaused", returns="bool", const_method=True)
+def is_paused():
+    return True
+~~~
