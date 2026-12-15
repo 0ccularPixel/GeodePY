@@ -81,7 +81,7 @@ def extract_source_repository(html: str) -> str | None:
             parsed = urlsplit(href)
             host = (parsed.hostname or "").lower()
             parts = [part for part in parsed.path.split("/") if part]
-            if parsed.scheme in {"http", "https"} and host not in {"geode-sdk.org", "www.geode-sdk.org"} and parts:
+            if parsed.scheme in {"http", "https"} and host not in {"geode-sdk.org", "www.geode-sdk.org"} and len(parts) >= 2:
                 normalized = urlunsplit((parsed.scheme, parsed.netloc, parsed.path.rstrip("/"), "", ""))
         if not normalized:
             continue
