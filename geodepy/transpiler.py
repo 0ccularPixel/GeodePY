@@ -475,15 +475,30 @@ class FunctionTranspiler:
             method = "setSettingValue" if name == "set_setting" else "setSavedValue"
             return [indent + f"Mod::get()->{method}<{value_type}>({key}, {value});"]
         state_operations = {"set_visible", "set_scale", "set_text", "set_position",
-                             "set_rotation", "set_opacity", "set_color", "set_enabled", "set_toggled"}
+                             "set_rotation", "set_opacity", "set_color", "set_enabled", "set_toggled",
+                             "set_anchor", "set_scale_xy", "set_content_size", "set_z_order",
+                             "set_cascade_opacity", "remove_node"}
         if name in state_operations:
-            expected = {"set_position": 3, "set_color": 4}.get(name, 2)
+            expected = {"set_position": 3, "set_color": 4, "set_anchor": 3,
+                        "set_scale_xy": 3, "set_content_size": 3}.get(name, 2)
             if len(call.args) != expected or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail(f"geodepy.{name} expects a literal UI ID and {expected - 1} value argument(s).", node)
             element_id = _cpp_string(call.args[0].value)
             values = [self.expression(arg) for arg in call.args[1:]]
             if name == "set_toggled":
                 return [indent + f'if (auto* gpyToggle = static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive({element_id}))) gpyToggle->toggle({values[0]});']
+            if name == "remove_node":
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->removeFromParentAndCleanup(true);']
+            if name == "set_anchor":
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setAnchorPoint(CCPointMake({values[0]}, {values[1]}));']
+            if name == "set_scale_xy":
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) {{ gpyNode->setScaleX({values[0]}); gpyNode->setScaleY({values[1]}); }}']
+            if name == "set_content_size":
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setContentSize(CCSizeMake({values[0]}, {values[1]}));']
+            if name == "set_z_order":
+                return [indent + f'if (auto* gpyNode = this->getChildByIDRecursive({element_id})) gpyNode->setZOrder({values[0]});']
+            if name == "set_cascade_opacity":
+                return [indent + f'if (auto* gpyNode = static_cast<CCNodeRGBA*>(this->getChildByIDRecursive({element_id}))) gpyNode->setCascadeOpacityEnabled({values[0]});']
             if name == "set_enabled":
                 return [indent + f'if (auto* gpyItem = static_cast<CCMenuItem*>(this->getChildByIDRecursive({element_id}))) gpyItem->setEnabled({values[0]});']
             if name == "set_visible":
