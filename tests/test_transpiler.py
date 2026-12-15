@@ -152,3 +152,12 @@ ratio = 3.14159
 geodepy.log(f"Ratio: {ratio:.2f}")
 """)
     assert 'fmt::format("Ratio: {:.2f}", gpy_ratio)' in cpp
+
+
+def test_native_cpp_escape_fstrings_interpolate_compiled_variables():
+    cpp = _compile("""
+count = 7
+enabled = True
+geodepy.cpp(f'if ({enabled}) {{ log::info("Count: {{}}", {count}); }}')
+""")
+    assert "if (gpy_enabled) { log::info(\"Count: {}\", gpy_count); }" in cpp
