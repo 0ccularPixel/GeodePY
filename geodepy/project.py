@@ -15,7 +15,7 @@ def _cpp_project_name(mod_id: str) -> str:
 def init_project(path: str | Path, *, mod_id: str, name: str, developer: str,
                  version: str = "v1.0.0",
                  description: str = "A Geometry Dash Geode mod authored with GeodePy.",
-                 geode_version: str = "6.0.0", gd_version: str = "2.2091") -> Path:
+                 geode_version: str = "6.1.0", gd_version: str = "2.2091") -> Path:
     """Create a native Geode CLI project with a Python authoring entrypoint."""
     if not mod_id.strip() or not name.strip() or not developer.strip():
         raise ValueError("mod_id, name, and developer are required.")
