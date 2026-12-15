@@ -178,3 +178,18 @@ def menu():
 ~~~
 
 For backwards compatibility, ordinary UI elements default to `parent="center"` and `relative=False`.
+
+
+## 3.15 Targeting a page layer
+
+Every declarative UI element accepts `page_layer_id` and `page_layer_class`. `page_layer_class` selects the C++ layer class GeodePy hooks (default `"MenuLayer"`). `page_layer_id` optionally locates a page node by its Geode node ID inside that layer; if it is not found, GeodePy falls back to the hooked layer instance. Existing `parent` and `parent_id` selection is then resolved inside the selected page layer.
+
+~~~python
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open", page_layer_id="my-page-layer",
+                   page_layer_class="MenuLayer", parent="custom",
+                   parent_id="my-button-container", on_click=open_page)
+~~~
+
+All UI declarations in one `@geodepy.on_menu` function must use the same page-layer target because they share one generated C++ hook. The selected class must expose a compatible `init()` method and have a Geode modify header in the SDK.
