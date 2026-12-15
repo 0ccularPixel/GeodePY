@@ -196,7 +196,7 @@ class FunctionTranspiler:
 
     def _call(self, call: ast.Call, indent: str, node: ast.AST) -> list[str]:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
-            self.fail("Only supported geodepy logging, alert and C++ calls are allowed in callbacks.", node)
+            self.fail("Only supported geodepy logging, alert and C++ calls are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
         if name == "log":
             if len(call.args) != 1 or call.keywords:
