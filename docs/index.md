@@ -15,7 +15,7 @@ GeodePy is a Python authoring layer that compiles a supported Python subset into
 7. Compiler internals — AST lowering, C++ output, source maps and diagnostics.
 8. Command-line reference — GeodePy and Geode CLI commands.
 9. Limitations and roadmap — current boundaries and work required for a full port.
-10. Geode API coverage map — subsystem-by-subsystem status and full-port requirements.\n11. Architecture — system overview and design contracts.
+10. Geode API coverage map — subsystem-by-subsystem status and full-port requirements.\n11. Examples — complete code samples in the repository's examples directory.\n11. Architecture — system overview and design contracts.
 
 ## Core design
 
