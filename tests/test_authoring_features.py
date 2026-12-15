@@ -76,3 +76,35 @@ def on_load():
         assert "not decorated with @geodepy.on_click" in str(error)
     else:
         raise AssertionError("Expected callback validation error")
+
+def test_compile_project_adds_resolved_public_headers_and_keeps_source_map(tmp_path):
+    import json
+    from geodepy.compiler import compile_project
+    from geodepy.dependencies.resolver import ResolvedDependency
+
+    (tmp_path / "mod.json").write_text(json.dumps({
+        "id": "test.mod", "name": "Test", "version": "v1.0.0", "dependencies": {}
+    }), encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text("project(Test)", encoding="utf-8")
+    (tmp_path / "main.py").write_text('''
+import geodepy
+geodepy.name = "Test"
+geodepy.id = "test.mod"
+deps = geodepy.Deps(geodepy.dependency.load("author.public-api"))
+@geodepy.on_load
+def on_load():
+    geodepy.log("compiled")
+''', encoding="utf-8")
+    resolved = ResolvedDependency(
+        id="author.public-api", version="v1.0.0", required=True,
+        website_url="https://geode-sdk.org/mods/author.public-api",
+        source_url="https://github.com/author/public-api", source_path="cache/source",
+        api_headers=["include/*.hpp"], discovered_headers=["include/API.hpp"],
+    )
+    output = compile_project(tmp_path, resolved_dependencies=[resolved])
+    generated = output.read_text(encoding="utf-8")
+    assert "#include <author.public-api/include/API.hpp>" in generated
+    mapping = json.loads((tmp_path / ".geodepy-map.json").read_text(encoding="utf-8"))
+    for item in mapping:
+        lines = generated.splitlines()
+        assert lines[item["cpp_line"] - 1].strip()
