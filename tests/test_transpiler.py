@@ -99,3 +99,14 @@ def on_load():
         assert "Expression List" in str(error)
     else:
         raise AssertionError("Expected unsupported-expression diagnostic")
+
+
+def test_multiple_geode_log_levels_are_lowered():
+    cpp = _compile("""
+geodepy.debug("debug")
+geodepy.warn("warning")
+geodepy.error("failure")
+""")
+    assert 'log::debug("debug");' in cpp
+    assert 'log::warn("warning");' in cpp
+    assert 'log::error("failure");' in cpp
