@@ -304,3 +304,7 @@ def toggle_setting():
 The default argument provides the C++ type and fallback when the setting key is not present. Supported setting values are bool, int, float and string.
 
 For values saved by Geode automatically with the mod's save container, use get_saved(key, default) and set_saved(key, value). These are separate from user-facing mod settings.
+
+### Geode website source fallback
+
+The resolver does not guess repository URLs from mod IDs. It first reads the official Index metadata, then falls back to the mod's public Geode website listing and looks for its Source Code or Repository anchor. It supports common Git hosting providers and normalizes branch/tree URLs to the repository root. If the listing has no public source link, the dependency remains declared and the resolver reports that source inspection was unavailable.
