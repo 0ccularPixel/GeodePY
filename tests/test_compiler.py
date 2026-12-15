@@ -304,7 +304,8 @@ def on_load():
     cpp = compile_source(source, "other_layer.py")["cpp"]
     assert "#include <Geode/modify/PauseLayer.hpp>" in cpp
     assert "class $modify(GeodePyPauseLayer, PauseLayer)" in cpp
-    assert "if (!PauseLayer::init()) return false;" in cpp
+    assert "void customSetup()" in cpp
+    assert "PauseLayer::customSetup();" in cpp
 
 
 def test_ui_rejects_different_page_layer_targets_in_one_menu():
@@ -322,3 +323,41 @@ def on_load():
 '''
     with pytest.raises(GeodePyError, match="same page_layer_id and page_layer_class"):
         compile_source(source, "mixed_layers.py")
+
+
+
+def test_multiple_menu_handlers_target_main_menu_and_pause_layer():
+    source = '''
+import geodepy
+geodepy.name = "Quote example"
+geodepy.id = "test.quote-example"
+
+@geodepy.on_menu
+def main_menu():
+    geodepy.info_button(text="Quote", id="quotes-main-menu-button",
+                         parent="bottom-menu", on_click=show_quote)
+
+@geodepy.on_menu
+def pause_menu():
+    geodepy.info_button(text="Quote", id="quotes-pause-menu-button",
+                         parent="custom", parent_id="right-button-menu",
+                         page_layer_class="PauseLayer", on_click=show_quote)
+
+@geodepy.on_click
+def show_quote():
+    geodepy.alert("Quote", "Hello!")
+
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "quotes.py")["cpp"]
+    assert cpp.count("class $modify(") == 2
+    assert "class $modify(GeodePyMenuLayer, MenuLayer)" in cpp
+    assert "class $modify(GeodePyPauseLayer, PauseLayer)" in cpp
+    assert "bool init()" in cpp
+    assert "void customSetup()" in cpp
+    assert "PauseLayer::customSetup();" in cpp
+    assert 'gpyPageLayer->getChildByID("right-button-menu")' in cpp
+    assert "gpyButtonMenu->updateLayout();" in cpp
+    assert "menu_selector(GeodePyPauseLayer::gpy_click_show_quote)" in cpp
