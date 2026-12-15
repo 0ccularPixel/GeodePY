@@ -1,0 +1,62 @@
+# 4. Native UI
+
+## 4.1 UI model
+
+The first UI backend creates controls in a native MenuLayer modification. UI declarations are placed inside the single on_menu function. The compiler creates native Cocos2d nodes and menu items.
+
+Coordinates are Cocos2d points relative to the layer's coordinate space, not desktop pixels.
+
+## 4.2 Buttons
+
+~~~python
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open settings", on_click=open_settings,
+                   position=(0, 0), id="open-settings", scale=1.0)
+
+@geodepy.on_click
+def open_settings():
+    geodepy.alert("Settings", "Button callback executed.")
+~~~
+
+The callback must be a top-level function decorated with on_click. Inline lambdas are not supported. Buttons use ButtonSprite and CCMenuItemSpriteExtra.
+
+## 4.3 Toggles
+
+~~~python
+@geodepy.on_menu
+def menu():
+    geodepy.toggle("Enable feature", on_click=toggle_feature,
+                   position=(0, -40), id="feature-toggle", default=False)
+
+@geodepy.on_click
+def toggle_feature():
+    enabled = geodepy.is_toggled("feature-toggle")
+    geodepy.set_saved("feature-enabled", enabled)
+~~~
+
+Toggles use Geometry Dash checkbox sprites and CCMenuItemToggler. The text label is rendered beside the toggle.
+
+## 4.4 Labels
+
+~~~python
+geodepy.label("Current status", position=(0, 80), id="status", scale=0.8)
+~~~
+
+Labels use CCLabelBMFont with bigFont.fnt. set_text changes the string.
+
+## 4.5 Sprites and resources
+
+~~~python
+geodepy.sprite("icons/status.png", position=(100, 50), id="status-icon", scale=0.5)
+~~~
+
+Paths are relative to resources/. PNG, JPG and JPEG are supported. Absolute paths, parent traversal and files outside resources are rejected. The asset must exist when compiling the project.
+
+## 4.6 State manipulation
+
+set_visible, set_scale, set_text, set_position, set_rotation, set_opacity, set_color, set_enabled, set_toggled and is_toggled target declared IDs. They are not yet a general arbitrary Cocos2d node API.
+
+## 4.7 Current UI limitations
+
+The current declarative UI backend does not yet expose arbitrary nested layouts, touch listeners, text fields, scroll views, table views, custom drawing, general animations or complete event propagation. Those require additional native wrappers and lifecycle/ownership rules.
