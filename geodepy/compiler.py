@@ -91,14 +91,25 @@ def _extract_configuration(tree: ast.Module, filename: str):
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             call = node.value
             if _call_is(call, "use"):
-                if len(call.args) != 1 or call.keywords:
-                    raise GeodePyError("geodepy.use expects one dependency ID or alias.", filename=filename, line=node.lineno, code="GPY1006")
+                if not call.args or len(call.args) > 2 or any(kw.arg != "headers" for kw in call.keywords):
+                    raise GeodePyError("geodepy.use expects a dependency ID and optional headers=[...].", filename=filename, line=node.lineno, code="GPY1006")
                 dep = _dependency_node(call.args[0], filename, node.lineno, True)
                 dependencies.append(dep)
                 raw_id = _literal(call.args[0], filename, node.lineno)
                 builtin = find_dependency(raw_id)
                 if builtin and builtin.get("header"):
                     includes.append(builtin["header"])
+                header_node = call.args[1] if len(call.args) == 2 else next((kw.value for kw in call.keywords if kw.arg == "headers"), None)
+                if header_node is not None:
+                    header_values = _literal(header_node, filename, node.lineno)
+                    if isinstance(header_values, str):
+                        header_values = [header_values]
+                    if not isinstance(header_values, list):
+                        raise GeodePyError("headers must be a string or list of strings.", filename=filename, line=node.lineno, code="GPY1006")
+                    for header in header_values:
+                        if not isinstance(header, str) or not header or any(ch in header for ch in '<>\\\"\\r\\n'):
+                            raise GeodePyError("Header paths must be safe literal paths.", filename=filename, line=node.lineno, code="GPY1006")
+                        includes.append(header)
             elif _call_is(call, "include"):
                 if len(call.args) != 1 or call.keywords:
                     raise GeodePyError("geodepy.include expects one header path.", filename=filename, line=node.lineno, code="GPY1006")
