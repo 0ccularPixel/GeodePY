@@ -483,7 +483,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         append_mapped("};")
         append_mapped("")
     append_mapped("$on_mod(Loaded) {")
-    for line in compile_function_body(load_handlers[0], filename, base_indent=1,\n                                      node_id_aliases=node_id_aliases):
+    for line in compile_function_body(load_handlers[0], filename, base_indent=1,
+                                      node_id_aliases=node_id_aliases):
         append_mapped(line, load_handlers[0].lineno)
     append_mapped("}")
     append_mapped("")
