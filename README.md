@@ -447,3 +447,5 @@ def move_status():
 The compiler lowers these methods to native CCNode calls. See the [node handle documentation](docs/ui.md#410-pythonic-node-handles) for the full list and type requirements.
 
 See the [examples index](examples/README.md) for complete small projects covering menus, gameplay hooks, helpers and node handles.
+
+Node handles also support Cocos2d actions such as move_to, move_by, scale_to, rotate_to, fade_to, fade_in, fade_out, tint_to, blink, jump_to, jump_by and stop_actions. Durations are specified in seconds. See the [UI chapter](docs/ui.md) for the full reference.
