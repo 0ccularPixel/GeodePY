@@ -8,7 +8,7 @@ from geodepy.index import GeodeIndexError, IndexClient, IndexMod
 from geodepy.sdk import ClangASTScanner, SDKScanner
 from geodepy.project import init_project
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 API_CATALOG = BUILTIN_APIS
 name: str | None = None
 id: str | None = None
