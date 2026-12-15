@@ -22,6 +22,7 @@ developers: list[str] | None = None
 geode: str | None = None
 gd: dict[str, str] | str | None = None
 repository: str | None = None
+links: dict | None = None
 issues: dict | None = None
 incompatibilities: dict | None = None
 tags: list[str] | None = None
@@ -36,5 +37,5 @@ __all__ = [
     "IndexMod", "Mod", "NODE_IDS_DEPENDENCY", "NODE_ID_CATALOG", "NODE_ID_SOURCES", "NODE_IDS_VERSION", "NodeIDCatalog", "NodeIDLayer", "NodeIDsIntegration", "render_cpp_header", "SDKScanner",
     "compile_project", "compile_source", "resolve_project_dependencies", "alert", "cpp", "include", "use", "on_menu", "on_click", "button", "label", "developer", "developers", "desc",
     "early_load", "geode", "gd", "id", "issues", "incompatibilities", "init_project", "log",
-    "name", "node_ids", "on_load", "repository", "resources", "settings", "tags", "api", "version",
+    "name", "node_ids", "on_load", "repository", "links", "resources", "settings", "tags", "api", "version",
 ]
