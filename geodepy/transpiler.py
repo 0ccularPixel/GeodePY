@@ -1,0 +1,278 @@
+"""Translate the deliberately supported Python function subset into native C++."""
+from __future__ import annotations
+
+import ast
+import json
+import keyword
+import re
+from dataclasses import dataclass
+
+from geodepy.diagnostics import GeodePyError
+
+_CPP_RESERVED = {
+    "alignas", "alignof", "and", "asm", "auto", "bool", "break", "case", "catch",
+    "char", "class", "const", "continue", "default", "delete", "do", "double",
+    "else", "enum", "explicit", "export", "extern", "false", "float", "for",
+    "friend", "goto", "if", "inline", "int", "long", "namespace", "new",
+    "noexcept", "not", "nullptr", "operator", "or", "private", "protected",
+    "public", "register", "return", "short", "signed", "sizeof", "static",
+    "struct", "switch", "template", "this", "throw", "true", "try", "typedef",
+    "typename", "union", "unsigned", "using", "virtual", "void", "volatile",
+    "while", "xor",
+}
+
+
+def _cpp_string(value: str) -> str:
+    return json.dumps(value, ensure_ascii=True)
+
+
+@dataclass
+class FunctionTranspiler:
+    filename: str
+    function_name: str
+
+    def __post_init__(self):
+        self.locals: dict[str, str] = {}
+        self.declarations: list[tuple[str, str]] = []
+        self._collect_types = True
+
+    def fail(self, message: str, node: ast.AST, code: str = "GPY1200"):
+        raise GeodePyError(message, filename=self.filename,
+                           line=getattr(node, "lineno", None), code=code)
+
+    def cpp_name(self, name: str) -> str:
+        if name not in self.locals:
+            if not name.isidentifier() or keyword.iskeyword(name) or name in _CPP_RESERVED:
+                self.fail(f"Local name {name!r} cannot be represented safely in C++.", ast.Pass())
+            self.locals[name] = "gpy_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
+        return self.locals[name]
+
+    def infer_type(self, node: ast.expr) -> str:
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, bool):
+                return "bool"
+            if isinstance(node.value, int):
+                return "long long"
+            if isinstance(node.value, float):
+                return "double"
+            if isinstance(node.value, str):
+                return "std::string"
+        if isinstance(node, ast.UnaryOp):
+            return self.infer_type(node.operand)
+        if isinstance(node, ast.BinOp):
+            left, right = self.infer_type(node.left), self.infer_type(node.right)
+            if "std::string" in {left, right} and isinstance(node.op, ast.Add):
+                return "std::string"
+            return "double" if "double" in {left, right} or isinstance(node.op, ast.Div) else "long long"
+        if isinstance(node, ast.BoolOp) or isinstance(node, ast.Compare):
+            return "bool"
+        if isinstance(node, ast.JoinedStr):
+            return "std::string"
+        if isinstance(node, ast.Name) and node.id in self.locals:
+            return self.locals[node.id + "__type"]
+        return "long long"
+
+    def _collect(self, statements: list[ast.stmt]):
+        for statement in statements:
+            if isinstance(statement, ast.Assign):
+                if len(statement.targets) != 1 or not isinstance(statement.targets[0], ast.Name):
+                    self.fail("Only simple local-variable assignments are supported.", statement)
+                name = statement.targets[0].id
+                if name not in self.locals:
+                    cpp_type = self.infer_type(statement.value)
+                    self.locals[name] = "gpy_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
+                    self.locals[name + "__type"] = cpp_type
+                    self.declarations.append((cpp_type, self.locals[name]))
+            elif isinstance(statement, ast.AnnAssign):
+                if not isinstance(statement.target, ast.Name) or statement.value is None:
+                    self.fail("Annotated assignments must initialize a simple local variable.", statement)
+                name = statement.target.id
+                if name not in self.locals:
+                    cpp_type = self.infer_type(statement.value)
+                    self.locals[name] = "gpy_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
+                    self.locals[name + "__type"] = cpp_type
+                    self.declarations.append((cpp_type, self.locals[name]))
+            elif isinstance(statement, ast.AugAssign):
+                if not isinstance(statement.target, ast.Name):
+                    self.fail("Augmented assignment requires a local variable.", statement)
+                name = statement.target.id
+                if name not in self.locals:
+                    self.locals[name] = "gpy_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
+                    cpp_type = self.infer_type(statement.value)
+                    self.locals[name + "__type"] = cpp_type
+                    self.declarations.append((cpp_type, self.locals[name]))
+            elif isinstance(statement, ast.For):
+                if not isinstance(statement.target, ast.Name):
+                    self.fail("For-loop targets must be simple variable names.", statement)
+                name = statement.target.id
+                if name not in self.locals:
+                    self.locals[name] = "gpy_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
+                    self.locals[name + "__type"] = "long long"
+                self._collect(statement.body)
+                self._collect(statement.orelse)
+            elif isinstance(statement, ast.If):
+                self._collect(statement.body)
+                self._collect(statement.orelse)
+            elif isinstance(statement, ast.While):
+                self._collect(statement.body)
+                self._collect(statement.orelse)
+
+    def expression(self, node: ast.expr) -> str:
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, str):
+                return _cpp_string(node.value)
+            if node.value is True:
+                return "true"
+            if node.value is False:
+                return "false"
+            if node.value is None:
+                return "nullptr"
+            if isinstance(node.value, (int, float)):
+                return repr(node.value)
+        if isinstance(node, ast.Name):
+            if node.id in self.locals:
+                return self.locals[node.id]
+            if node.id in {"True", "False"}:
+                return node.id.lower()
+            self.fail(f"Unknown local variable {node.id!r}.", node)
+        if isinstance(node, ast.BinOp):
+            operators = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/",
+                         ast.FloorDiv: "/", ast.Mod: "%"}
+            op = operators.get(type(node.op))
+            if op is None:
+                self.fail("This arithmetic operator is not supported yet.", node)
+            left, right = self.expression(node.left), self.expression(node.right)
+            if isinstance(node.op, ast.Add) and (
+                self.infer_type(node.left) == "std::string" or self.infer_type(node.right) == "std::string"
+            ):
+                if isinstance(node.left, ast.Constant) and isinstance(node.left.value, str):
+                    left = "std::string(" + left + ")"
+                if isinstance(node.right, ast.Constant) and isinstance(node.right.value, str):
+                    right = "std::string(" + right + ")"
+            return f"({left} {op} {right})"
+        if isinstance(node, ast.UnaryOp):
+            operators = {ast.USub: "-", ast.UAdd: "+", ast.Not: "!"}
+            op = operators.get(type(node.op))
+            if op is None:
+                self.fail("Unsupported unary operator.", node)
+            return f"({op}{self.expression(node.operand)})"
+        if isinstance(node, ast.Compare):
+            operators = {ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "<", ast.LtE: "<=",
+                         ast.Gt: ">", ast.GtE: ">="}
+            if len(node.ops) != 1 or len(node.comparators) != 1:
+                self.fail("Chained comparisons are not supported yet.", node)
+            op = operators.get(type(node.ops[0]))
+            if op is None:
+                self.fail("Unsupported comparison operator.", node)
+            return f"({self.expression(node.left)} {op} {self.expression(node.comparators[0])})"
+        if isinstance(node, ast.BoolOp):
+            op = " && " if isinstance(node.op, ast.And) else " || "
+            return "(" + op.join(self.expression(value) for value in node.values) + ")"
+        if isinstance(node, ast.JoinedStr):
+            fmt = ""
+            args = []
+            for value in node.values:
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    fmt += value.value.replace("{", "{{").replace("}", "}}")
+                elif isinstance(value, ast.FormattedValue):
+                    fmt += "{}"
+                    args.append(self.expression(value.value))
+                else:
+                    self.fail("Unsupported f-string component.", value)
+            if not args:
+                return _cpp_string(fmt)
+            return "fmt::format(" + ", ".join([_cpp_string(fmt), *args]) + ")"
+        self.fail(f"Expression {type(node).__name__} is not supported by the native compiler.", node)
+
+    def _call(self, call: ast.Call, indent: str, node: ast.AST) -> list[str]:
+        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
+            self.fail("Only supported geodepy logging, alert and C++ calls are allowed in callbacks.", node)
+        name = call.func.attr
+        if name == "log":
+            if len(call.args) != 1 or call.keywords:
+                self.fail("geodepy.log expects one message argument.", node)
+            value = call.args[0]
+            if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                return [indent + "log::info(" + _cpp_string(value.value) + ");"]
+            if isinstance(value, ast.JoinedStr):
+                return [indent + "log::info(" + self.expression(value) + ");"]
+            return [indent + "log::info(\"{}\", " + self.expression(value) + ");"]
+        if name == "alert":
+            if len(call.args) not in {2, 3} or call.keywords:
+                self.fail("geodepy.alert expects title, message and optional button text.", node)
+            values = [self.expression(value) for value in call.args]
+            if len(values) == 2:
+                values.append(_cpp_string("OK"))
+            return [indent + "FLAlertLayer::create(" + ", ".join(values) + ")->show();"]
+        if name == "cpp":
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("geodepy.cpp expects one literal C++ string.", node)
+            return [indent + line for line in call.args[0].value.splitlines()]
+        self.fail(f"geodepy.{name}() is not supported in callbacks.", node)
+
+    def statements(self, body: list[ast.stmt], level: int = 0) -> list[str]:
+        lines: list[str] = []
+        indent = "    " * level
+        for statement in body:
+            if isinstance(statement, ast.Pass):
+                continue
+            if isinstance(statement, ast.Assign):
+                name = statement.targets[0].id
+                lines.append(indent + self.cpp_name(name) + " = " + self.expression(statement.value) + ";")
+            elif isinstance(statement, ast.AnnAssign):
+                lines.append(indent + self.cpp_name(statement.target.id) + " = " + self.expression(statement.value) + ";")
+            elif isinstance(statement, ast.AugAssign):
+                operators = {ast.Add: "+=", ast.Sub: "-=", ast.Mult: "*=", ast.Div: "/=", ast.Mod: "%="}
+                op = operators.get(type(statement.op))
+                if op is None:
+                    self.fail("Unsupported augmented assignment operator.", statement)
+                lines.append(indent + self.cpp_name(statement.target.id) + " " + op + " " + self.expression(statement.value) + ";")
+            elif isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call):
+                lines.extend(self._call(statement.value, indent, statement))
+            elif isinstance(statement, ast.If):
+                lines.append(indent + "if (" + self.expression(statement.test) + ") {")
+                lines.extend(self.statements(statement.body, level + 1))
+                if statement.orelse:
+                    lines.append(indent + "} else {")
+                    lines.extend(self.statements(statement.orelse, level + 1))
+                lines.append(indent + "}")
+            elif isinstance(statement, ast.While):
+                lines.append(indent + "while (" + self.expression(statement.test) + ") {")
+                lines.extend(self.statements(statement.body, level + 1))
+                lines.append(indent + "}")
+            elif isinstance(statement, ast.For):
+                if not isinstance(statement.iter, ast.Call) or not isinstance(statement.iter.func, ast.Name) or statement.iter.func.id != "range":
+                    self.fail("For loops currently require range(...).", statement)
+                args = [self.expression(arg) for arg in statement.iter.args]
+                if not 1 <= len(args) <= 3:
+                    self.fail("range() requires one, two or three arguments.", statement)
+                start, stop, step = ("0", args[0], "1") if len(args) == 1 else (
+                    args[0], args[1], args[2] if len(args) == 3 else "1")
+                comparator = ">" if step.startswith("-") else "<"
+                increment = " -= " + step[1:] if step.startswith("-") else " += " + step
+                target = self.cpp_name(statement.target.id)
+                lines.append(indent + f"for ({target} = {start}; {target} {comparator} {stop}; {target}{increment}) {{")
+                lines.extend(self.statements(statement.body, level + 1))
+                lines.append(indent + "}")
+            elif isinstance(statement, ast.Return):
+                if statement.value is not None:
+                    self.fail("Lifecycle and click callbacks currently return no value.", statement)
+                lines.append(indent + "return;")
+            elif isinstance(statement, ast.Break):
+                lines.append(indent + "break;")
+            elif isinstance(statement, ast.Continue):
+                lines.append(indent + "continue;")
+            else:
+                self.fail(f"Statement {type(statement).__name__} is not supported by the native compiler.", statement)
+        return lines
+
+    def compile(self, function: ast.FunctionDef, base_indent: int = 0) -> list[str]:
+        self._collect(function.body)
+        indent = "    " * base_indent
+        lines = [indent + cpp_type + " " + name + "{};" for cpp_type, name in self.declarations]
+        lines.extend(self.statements(function.body, base_indent))
+        return lines
+
+
+def compile_function_body(function: ast.FunctionDef, filename: str, base_indent: int = 0) -> list[str]:
+    return FunctionTranspiler(filename, function.name).compile(function, base_indent)
