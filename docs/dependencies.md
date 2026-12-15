@@ -50,3 +50,14 @@ Dependency metadata, source checkouts and API symbol data are stored below .geod
 ## 6.7 Current boundary
 
 The resolver discovers APIs and concrete headers, but it does not yet make every C++ function callable as a Python function. A general automatic binding generator must map C++ types, overloads, pointers, references, templates and ownership. Until then, use an existing high-level helper, typed hook or small C++ escape block.
+
+
+## 6.8 Index the local SDK
+
+The CLI also supports a whole-SDK Clang pass:
+
+~~~powershell
+geodepy scan-sdk C:\GeodeSDK --clang --max-headers 0 --output .geodepy\sdk-index.json
+~~~
+
+The output records discovered signatures and failed headers. This is a searchable discovery index; it is not yet a complete wrapper generator.
