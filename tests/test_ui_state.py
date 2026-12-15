@@ -1,3 +1,4 @@
+from geodepy.compiler import compile_source
 import json
 
 from geodepy.compiler import compile_project, compile_source
@@ -186,3 +187,32 @@ def on_load():
         assert "only target a toggle" in str(error)
     else:
         raise AssertionError("Expected non-toggle state query to be rejected")
+
+
+def test_extended_cocos_node_operations_compile_to_native_calls():
+    source = '''
+import geodepy
+geodepy.name = "Node Operations"
+geodepy.id = "test.node-operations"
+@geodepy.on_menu
+def menu():
+    geodepy.label("Status", position=(0, 0), id="status")
+@geodepy.on_click
+def pressed():
+    geodepy.set_anchor("status", 0.5, 0.5)
+    geodepy.set_scale_xy("status", 1.2, 0.8)
+    geodepy.set_content_size("status", 120, 30)
+    geodepy.set_z_order("status", 4)
+    geodepy.set_cascade_opacity("status", True)
+    geodepy.remove_node("status")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "setAnchorPoint(CCPointMake(0.5, 0.5))" in cpp
+    assert "setScaleX(1.2); gpyNode->setScaleY(0.8)" in cpp
+    assert "setContentSize(CCSizeMake(120, 30))" in cpp
+    assert "setZOrder(4)" in cpp
+    assert "setCascadeOpacityEnabled(true)" in cpp
+    assert "removeFromParentAndCleanup(true)" in cpp
