@@ -468,8 +468,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         append_mapped("class $modify(GeodePyMenuLayer, MenuLayer) {")
         append_mapped("    bool init() {")
         append_mapped("        if (!MenuLayer::init()) return false;")
-        if any(element["kind"] != "info_button" for element in ui_elements):
-            append_mapped("        auto gpyWinSize = CCDirector::sharedDirector()->getWinSize();")
+        append_mapped("        auto gpyWinSize = CCDirector::sharedDirector()->getWinSize();")
+        if any(element["parent"] == "center" for element in ui_elements):
             append_mapped("        auto gpyMenu = CCMenu::create();")
             append_mapped('        gpyMenu->setID("geodepy-menu");')
             append_mapped("        gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));")
