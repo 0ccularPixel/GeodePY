@@ -206,6 +206,8 @@ def main(argv: list[str] | None = None) -> int:
                 print("  Advertised API headers: " + ", ".join(item.api_headers))
             if item.discovered_headers:
                 print("  Found headers: " + ", ".join(item.discovered_headers))
+            if item.api_symbols:
+                print(f"  Clang declarations: {len(item.api_symbols)} (cached in api-symbols.json)")
             if item.warning:
                 print("  Warning: " + item.warning)
         if not results:
