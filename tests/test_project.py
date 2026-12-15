@@ -18,7 +18,7 @@ def test_init_project_creates_native_geode_project(tmp_path):
     assert "@geodepy.on_menu" in entrypoint
     assert "geodepy.button(" in entrypoint
     assert "geodepy.alert(" in entrypoint
-    assert len(compile_source(entrypoint)["ui"]) == 2
+    assert len(compile_source(entrypoint)["ui"]) == 3
     assert (project / "src").is_dir()
     cmake = (project / "CMakeLists.txt").read_text(encoding="utf-8")
     assert "setup_geode_mod" in cmake
