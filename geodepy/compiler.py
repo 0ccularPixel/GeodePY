@@ -414,7 +414,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         generated.append("#include <Geode/modify/MenuLayer.hpp>")
     generated.extend(f"#include <Geode/modify/{spec['class_name']}.hpp>"
                      for _, spec in hook_handlers)
-    generated.extend(["#include <algorithm>", "#include <cmath>", "#include <string>"])
+    generated.extend(["#include <algorithm>", "#include <cmath>", "#include <cstdlib>", "#include <string"])
     generated.extend(["using namespace geode::prelude;", ""])
     source_map = []
     def append_mapped(line: str, pyline: int | None = None):
