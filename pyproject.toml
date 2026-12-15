@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geodepy"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python-first framework for generating native Geometry Dash Geode mods"
 readme = "README.md"
 requires-python = ">=3.10"
