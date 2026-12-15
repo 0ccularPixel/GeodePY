@@ -214,8 +214,8 @@ def on_load():
     cpp = compile_source(source, "centered.py")["cpp"]
     assert "auto gpyWinSize = CCDirector::sharedDirector()->getWinSize();" in cpp
     assert "gpyMenu->setPosition(CCPointMake(gpyWinSize.width / 2.f, gpyWinSize.height / 2.f));" in cpp
-    assert 'gpyLabel0->setPosition(CCPointMake(0.0f + gpyWinSize.width / 2.f, 90.0f + gpyWinSize.height / 2.f));' in cpp
-    assert 'gpyButton1->setPosition(CCPointMake(0.0f, 0.0f));' in cpp
+    assert 'gpyLabel0->setPosition(gpyPosition0);' in cpp
+    assert 'gpyButton1->setPosition(gpyPosition1);' in cpp
     assert 'auto gpyToggleGroupWidth2 = gpyToggleWidth2 + gpyToggleGap2 + gpyToggleLabelWidth2;' in cpp
     assert 'gpyToggle2->setPosition(CCPointMake(gpyPosition2.x - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 / 2.f, gpyPosition2.y));' in cpp
     assert 'gpyToggleLabel2->setPosition(CCPointMake(gpyPosition2.x - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 + gpyToggleGap2, gpyPosition2.y));' in cpp
