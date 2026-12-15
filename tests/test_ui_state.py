@@ -275,3 +275,13 @@ def on_load():
         assert error.code == "GPY1410"
     else:
         raise AssertionError("Expected node lookup outside a hooked layer to be rejected")
+
+
+def test_node_handles_example_compiles():
+    from pathlib import Path
+    example = Path(__file__).parents[1] / "examples" / "node_handles" / "main.py"
+    cpp = compile_source(example.read_text(encoding="utf-8"))["cpp"]
+    assert 'getChildByIDRecursive("message")' in cpp
+    assert "isVisible()" in cpp
+    assert "setVisible(!" not in cpp
+    assert "setPosition(CCPointMake(0, 70))" in cpp
