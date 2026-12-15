@@ -84,7 +84,7 @@ def test_use_activates_index_api_and_includes_public_header():
 def test_cpp_escape_block_is_inserted_with_source_mapping():
     source = VALID_SOURCE.replace(
         '    geodepy.log("hello")',
-        '    geodepy.cpp('log::info("native C++");')',
+        "    geodepy.cpp('log::info(\"native C++\");')",
     )
     result = compile_source(source, "native.py")
     assert 'log::info("native C++");' in result["cpp"]
