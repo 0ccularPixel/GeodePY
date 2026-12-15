@@ -198,8 +198,10 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         call = statement.value
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label"}:
             raise GeodePyError("Menu declarations must use geodepy.button() or geodepy.label().", filename=filename, line=statement.lineno, code="GPY1101")
-        if not call.args:
-            raise GeodePyError("UI elements require a text argument.", filename=filename, line=statement.lineno, code="GPY1102")
+        if len(call.args) != 1:
+            raise GeodePyError("UI elements require exactly one text argument.", filename=filename, line=statement.lineno, code="GPY1102")
+        if any(keyword.arg is None for keyword in call.keywords):
+            raise GeodePyError("Unpacked UI keyword arguments are not supported.", filename=filename, line=statement.lineno, code="GPY1102")
         text_value = _literal(call.args[0], filename, statement.lineno)
         if not isinstance(text_value, str):
             raise GeodePyError("UI text must be a literal string.", filename=filename, line=statement.lineno, code="GPY1102")
@@ -236,7 +238,7 @@ def _callback_body(function: ast.FunctionDef, filename: str):
         if isinstance(statement, ast.Pass):
             continue
         if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
-            raise GeodePyError("Click callbacks currently support geodepy.log(), geodepy.cpp(), and pass.", filename=filename, line=statement.lineno, code="GPY1104")
+            raise GeodePyError("Click callbacks currently support geodepy.log(), geodepy.alert(), geodepy.cpp(), and pass.", filename=filename, line=statement.lineno, code="GPY1104")
         call = statement.value
         if _is_geodepy_call(call, "alert"):
             if len(call.args) not in {2, 3} or call.keywords:
