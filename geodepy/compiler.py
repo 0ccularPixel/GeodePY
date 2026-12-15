@@ -308,6 +308,27 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     metadata, dependencies, includes, global_cpp = _extract_configuration(tree, filename)
     node_id_aliases = set()
     for top_level in tree.body:
+        if isinstance(top_level, ast.Import):
+            for alias in top_level.names:
+                if alias.name == "geodepy" and alias.asname is None:
+                    continue
+                if alias.name == "geodepy.node_ids" and alias.asname is not None:
+                    node_id_aliases.add(alias.asname)
+                    continue
+                if alias.name == "geodepy.node_ids" and alias.asname is None:
+                    continue
+                raise GeodePyError("Only import geodepy and NodeIDs aliases are supported in compiled Python files.",
+                                   filename=filename, line=top_level.lineno, code="GPY1009")
+        elif isinstance(top_level, ast.ImportFrom):
+            if top_level.module == "geodepy" and top_level.level == 0 and all(
+                alias.name == "node_ids" for alias in top_level.names
+            ):
+                for alias in top_level.names:
+                    node_id_aliases.add(alias.asname or "node_ids")
+            else:
+                raise GeodePyError("Only 'from geodepy import node_ids' is supported in compiled Python files.",
+                                   filename=filename, line=top_level.lineno, code="GPY1009")
+    for top_level in tree.body:
         if isinstance(top_level, ast.ImportFrom) and top_level.module == "geodepy":
             for alias in top_level.names:
                 if alias.name == "node_ids":
@@ -318,6 +339,15 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     node_id_aliases.add(alias.asname)
     node_id_aliases = frozenset(node_id_aliases)
     functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
+    for node in tree.body:
+        if isinstance(node, (ast.ClassDef, ast.AsyncFunctionDef)):
+            raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
+                               filename=filename, line=node.lineno, code="GPY1010")
+        if isinstance(node, ast.FunctionDef) and not any(
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click")
+        ) and not _has_hook_decorator(node):
+            raise GeodePyError("Every compiled function must use a GeodePy lifecycle, click or hook decorator.",
+                               filename=filename, line=node.lineno, code="GPY1010")
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
     menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
     callbacks = {n.name: n for n in functions if _decorated(n, "on_click")}
