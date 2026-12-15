@@ -67,8 +67,17 @@ geodepy.gd = {{
     "ios": {gd_version!r},
 }}
 
-# Add Geode Index dependencies here, e.g.:
-# deps = geodepy.Deps(loaddep="geode.node_ids")
+# Add any Geode Index dependencies by their actual mod ID:
+# deps = geodepy.Deps(geodepy.dependency.load("author.mod-id"))
+
+@geodepy.on_menu
+def menu():
+    geodepy.label("Hello, GeodePy!", position=(0, 90), id="geodepy-greeting")
+    geodepy.button("Open Popup", on_click=on_button, position=(0, 0), id="geodepy-example-button")
+
+@geodepy.on_click
+def on_button():
+    geodepy.alert("Hello!", "Your first native GeodePy button works.")
 
 @geodepy.on_load
 def on_load():
