@@ -429,3 +429,19 @@ geodepy scan-sdk C:\GeodeSDK --clang --max-headers 250 --output .geodepy\sdk-cla
 ~~~
 
 Set --max-headers 0 to attempt every public header. The JSON includes parsed declarations and failures for headers that require additional compiler arguments.
+
+### Pythonic node handles
+
+Inside a layer callback, find a node by ID and call Cocos2d operations as ordinary Python method calls:
+
+~~~python
+@geodepy.on_click
+def move_status():
+    status = geodepy.node("status")
+    status.set_position(10, 20)
+    status.set_scale(1.25)
+    status.set_visible(False)
+    status.set_text("Hidden")
+~~~
+
+The compiler lowers these methods to native CCNode calls. See the [node handle documentation](docs/ui.md#410-pythonic-node-handles) for the full list and type requirements.
