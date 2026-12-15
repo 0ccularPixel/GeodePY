@@ -44,3 +44,31 @@ def test_scan_header_can_export_full_json_metadata(tmp_path, monkeypatch):
     data = json.loads(output.read_text(encoding="utf-8"))
     assert data[0]["qualified_name"] == "PlayLayer::resetLevel"
     assert data[0]["return_type"] == "void"
+
+
+def test_scan_sdk_clang_mode_indexes_public_headers(tmp_path, monkeypatch):
+    import json
+    from geodepy.sdk.clang import ClangDeclaration
+
+    sdk = tmp_path / "sdk"
+    include = sdk / "loader" / "include" / "Geode"
+    include.mkdir(parents=True)
+    (include / "Example.hpp").write_text("// fixture", encoding="utf-8")
+    output = tmp_path / "index.json"
+
+    class FakeScanner:
+        def __init__(self, extra_args=None):
+            self.extra_args = extra_args or []
+
+        def scan_header(self, header):
+            return [ClangDeclaration(
+                name="example", kind="FunctionDecl",
+                qualified_name="geode::example", header=str(header),
+                signature="void ()", return_type="void",
+            )]
+
+    monkeypatch.setattr(cli, "ClangASTScanner", FakeScanner)
+    assert cli.main(["scan-sdk", str(sdk), "--clang", "--output", str(output)]) == 0
+    data = json.loads(output.read_text(encoding="utf-8"))
+    assert data["headers_considered"] == 1
+    assert data["declarations"][0]["qualified_name"] == "geode::example"
