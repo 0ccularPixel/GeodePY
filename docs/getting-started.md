@@ -34,11 +34,11 @@ The Geode CLI is the authority for installed SDK state.
 ## 1.4 Create a project
 
 ~~~powershell
-geodepy init MyFirstMod --id username.my_first_mod --name "My First Mod" --developer "Username"
+geodepy new\n\n# Or use the non-interactive command:\ngeodepy init MyFirstMod --id username.my_first_mod --name "My First Mod" --developer "Username" --template structured
 cd MyFirstMod
 ~~~
 
-The initializer creates a conventional Geode project skeleton and a Python entrypoint. It preserves an existing native src/main.cpp.
+The interactive creator offers empty, structured and button-example templates. The initializer creates the native Geode project files and preserves an existing native src/main.cpp.
 
 ## 1.5 First mod
 
