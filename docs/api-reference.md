@@ -96,3 +96,5 @@ See the dependency, compiler and UI chapters for validation rules and examples.
 
 Inside a hooked layer callback, obtain a node with geodepy.node("node-id") and call its supported methods using Python attribute syntax. For example, node.set_position(x, y), node.set_visible(flag), node.set_scale(scale), node.set_text(text), and node.remove(). See the native UI chapter for the complete method list and type requirements.
 Node handle getter methods include is_visible(), is_toggled(), position_x(), position_y(), scale() and rotation().
+
+Node handles also support move_to/move_by, scale_to/scale_by, rotate_to/rotate_by, fade_to/fade_in/fade_out and stop_actions. Durations are expressed in seconds.
