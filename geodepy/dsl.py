@@ -145,3 +145,23 @@ def set_color(id: str, red: int, green: int, blue: int) -> None:
 def set_enabled(id: str, enabled: bool) -> None:
     """Enable or disable a declared menu button or toggle."""
     raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
+
+def play_sound(sound: str) -> None:
+    """Play a Geometry Dash sound/effect by its resource name."""
+    raise RuntimeError("GeodePy sound calls are compiled into native Geode code.")
+
+def window_width() -> float:
+    """Return the current Cocos2d window width."""
+    raise RuntimeError("GeodePy geometry queries are compiled into native Geode code.")
+
+def window_height() -> float:
+    """Return the current Cocos2d window height."""
+    raise RuntimeError("GeodePy geometry queries are compiled into native Geode code.")
+
+def random_int(minimum: int, maximum: int) -> int:
+    """Return a pseudo-random integer in the inclusive range."""
+    raise RuntimeError("GeodePy random helpers are compiled into native Geode code.")
+
+def random_float(minimum: float, maximum: float) -> float:
+    """Return a pseudo-random floating-point value in the given range."""
+    raise RuntimeError("GeodePy random helpers are compiled into native Geode code.")
