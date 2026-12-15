@@ -77,3 +77,12 @@ def warn(message: str) -> None:
 def error(message: str) -> None:
     """Emit a native Geode error log."""
     raise RuntimeError("GeodePy logging calls are compiled into native Geode code.")
+
+
+def is_toggled(id: str) -> bool:
+    """Read the current state of a declared native toggle in a callback."""
+    raise RuntimeError("GeodePy UI state reads are compiled into native C++.")
+
+def set_toggled(id: str, toggled: bool) -> None:
+    """Set the current state of a declared native toggle in a callback."""
+    raise RuntimeError("GeodePy UI state writes are compiled into native C++.")
