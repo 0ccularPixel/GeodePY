@@ -16,7 +16,7 @@ GeodePy is a Python authoring layer that compiles a supported Python subset into
 8. Command-line reference — GeodePy and Geode CLI commands.
 9. Limitations and roadmap — current boundaries and work required for a full port.
 10. Geode API coverage map — subsystem-by-subsystem status and full-port requirements.
-11. Examples — complete code samples in the repository's examples directory.
+11. Examples gallery — annotated sample mods and how to compile them.
 12. Architecture — system overview and design contracts.
 
 ## Core design
