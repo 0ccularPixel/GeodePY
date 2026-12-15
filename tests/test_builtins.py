@@ -11,7 +11,7 @@ def test_node_ids_is_a_required_external_mod_dependency():
     integration = NodeIDsIntegration()
     assert integration.dependency_manifest_entry() == {
         "id": "geode.node-ids",
-        "version": ">=1.10.0",
+        "version": "v1.10.0",
         "importance": "required",
     }
     assert integration.provide_for_snippet() == "NodeIDs::provideFor(this);"
