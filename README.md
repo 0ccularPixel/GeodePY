@@ -229,3 +229,28 @@ def update_ui():
 Place sprite assets under the project's resources directory. GeodePy validates that referenced images exist and prevents paths from escaping that directory.
 
 Lifecycle and click callbacks support a deliberately defined native subset: scalar local variables, assignments, augmented assignments, arithmetic, comparisons, boolean expressions, f-strings in log messages, if/else, while, range-based for loops, break, continue and return. The compiler reports unsupported expressions and statements with their Python source location.
+
+### Native toggles
+
+A toggle uses Geometry Dash's native checkbox sprites and CCMenuItemToggler:
+
+~~~python
+@geodepy.on_menu
+def menu():
+    geodepy.toggle(
+        "Enable feature",
+        on_click=on_toggle,
+        position=(0, -50),
+        id="feature-enabled",
+        default=True,
+    )
+
+@geodepy.on_click
+def on_toggle():
+    if geodepy.is_toggled("feature-enabled"):
+        geodepy.set_text("status-label", "Enabled")
+    else:
+        geodepy.set_text("status-label", "Disabled")
+~~~
+
+geodepy.is_toggled(id) reads a declared toggle's current state, and geodepy.set_toggled(id, value) changes it. GeodePy validates that toggle operations target actual toggle elements.
