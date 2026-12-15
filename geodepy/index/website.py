@@ -74,10 +74,17 @@ def extract_source_repository(html: str) -> str | None:
     parser.feed(html)
     candidates: list[tuple[int, str]] = []
     for href, label in parser.links:
+        text = label.lower()
+        explicit_source = any(word in text for word in ("source code", "source", "repository", "repo"))
         normalized = normalize_repository_url(href)
+        if not normalized and explicit_source:
+            parsed = urlsplit(href)
+            host = (parsed.hostname or "").lower()
+            parts = [part for part in parsed.path.split("/") if part]
+            if parsed.scheme in {"http", "https"} and host not in {"geode-sdk.org", "www.geode-sdk.org"} and parts:
+                normalized = urlunsplit((parsed.scheme, parsed.netloc, parsed.path.rstrip("/"), "", ""))
         if not normalized:
             continue
-        text = label.lower()
         if "source code" in text:
             score = 140
         elif "source" in text:
