@@ -364,6 +364,10 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         raise GeodePyError("The compiler requires exactly one @geodepy.on_load handler.", filename=filename, code="GPY1003")
     if len(menu_handlers) > 1:
         raise GeodePyError("Only one @geodepy.on_menu handler is currently supported.", filename=filename, code="GPY1100")
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "node")
+           for node in ast.walk(load_handlers[0])):
+        raise GeodePyError("geodepy.node() requires a hooked Cocos2d layer and cannot run in @geodepy.on_load.",
+                           filename=filename, line=load_handlers[0].lineno, code="GPY1410")
     ui_elements = _ui_declarations(menu_handlers[0], filename) if menu_handlers else []
     for handler in [*load_handlers, *menu_handlers, *callbacks.values()]:
         if handler.args.args or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg:
