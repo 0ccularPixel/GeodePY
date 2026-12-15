@@ -272,7 +272,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
             raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
         allowed = {"position", "id", "scale"}
-        if call.func.attr in {"button", "toggle"}:
+        if call.func.attr in {"button", "toggle", "image_button"}:
             allowed.add("on_click")
         if call.func.attr == "toggle":
             allowed.add("default")
@@ -289,7 +289,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if not isinstance(scale, (int, float)) or scale <= 0:
             raise GeodePyError("UI scale must be a positive number.", filename=filename, line=statement.lineno, code="GPY1102")
         callback = None
-        if call.func.attr in {"button", "toggle"}:
+        if call.func.attr in {"button", "toggle", "image_button"}:
             if "on_click" not in kwargs:
                 raise GeodePyError("Buttons require on_click=callback_function.", filename=filename, line=statement.lineno, code="GPY1103")
             value = kwargs["on_click"]
@@ -569,7 +569,7 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
         raise GeodePyError(f"Python source file not found inside project: {python_file}", filename=str(project), code="GPY2002")
     result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name)
     for element in result["ui"]:
-        if element["kind"] == "sprite":
+        if element["kind"] in {"sprite", "image_button"}:
             asset = (project / "resources" / element["text"]).resolve()
             resources_root = (project / "resources").resolve()
             if resources_root not in asset.parents or not asset.is_file():
