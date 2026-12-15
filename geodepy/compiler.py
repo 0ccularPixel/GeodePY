@@ -103,6 +103,16 @@ def _has_hook_decorator(function: ast.FunctionDef) -> bool:
     return any(isinstance(decorator, ast.Call) and _is_geodepy_call(decorator, "hook")
                for decorator in function.decorator_list)
 
+def _event_hook_configuration(function: ast.FunctionDef, filename: str) -> dict[str, Any] | None:
+    if _decorated(function, "on_update"):
+        if len(function.args.args) != 1 or function.args.args[0].arg != "dt":
+            raise GeodePyError("@geodepy.on_update handler must accept exactly one parameter named dt.",
+                               filename=filename, line=function.lineno, code="GPY1302")
+        return {"class_name": "PlayLayer", "method_name": "postUpdate",
+                "call_original": True, "parameters": ["float"],
+                "returns": "void", "const_method": False}
+    return None
+
 
 def _hook_configuration(function: ast.FunctionDef, filename: str) -> dict[str, Any]:
     decorator = next(item for item in function.decorator_list
@@ -335,15 +345,21 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update")
         ) and not _has_hook_decorator(node):
             raise GeodePyError("Every compiled function must use a GeodePy lifecycle, click or hook decorator.",
                                filename=filename, line=node.lineno, code="GPY1010")
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
     menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
     callbacks = {n.name: n for n in functions if _decorated(n, "on_click")}
-    hook_handlers = [(function, _hook_configuration(function, filename))
-                     for function in functions if _has_hook_decorator(function)]
+    hook_handlers = []
+    for function in functions:
+        if _has_hook_decorator(function):
+            hook_handlers.append((function, _hook_configuration(function, filename)))
+        else:
+            event_spec = _event_hook_configuration(function, filename)
+            if event_spec is not None:
+                hook_handlers.append((function, event_spec))
     if len(load_handlers) != 1:
         raise GeodePyError("The compiler requires exactly one @geodepy.on_load handler.", filename=filename, code="GPY1003")
     if len(menu_handlers) > 1:
