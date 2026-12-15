@@ -49,14 +49,12 @@ def on_button():
 '''
     if template == "button":
         return metadata + '''
-# Five messages are selected natively at random when the menu button is clicked.
+# Click the circular info icon beside the Geode icon for a random quote.
 @geodepy.on_menu
 def menu():
-    geodepy.button(
-        "Random Message",
+    geodepy.info_button(
         on_click=show_random_message,
-        position=(0, -110),
-        id="random-message-button",
+        id="geodepy-quote-info-button",
     )
 
 
