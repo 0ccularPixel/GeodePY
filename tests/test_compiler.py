@@ -109,3 +109,13 @@ def test_custom_include_is_added_to_generated_cpp():
     result = compile_source(source, "include.py")
     assert "my_api/Custom.hpp" in result["includes"]
     assert "#include <my_api/Custom.hpp>" in result["cpp"]
+
+
+def test_optional_api_dependency_does_not_include_unlinked_header():
+    source = VALID_SOURCE.replace(
+        'optional="someone.cool-api"',
+        'optional="geode.gmd_api"',
+    )
+    result = compile_source(source, "optional.py")
+    assert result["dependencies"][-1]["required"] is False
+    assert "hjfod.gmd-api/include/GMD.hpp" not in result["includes"]
