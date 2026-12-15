@@ -128,6 +128,13 @@ class FunctionTranspiler:
             return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "node":
             return "CCNode*"
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id in self.node_handles):
+            if node.func.attr in {"is_toggled", "is_visible"}:
+                return "bool"
+            if node.func.attr in {"position_x", "position_y", "scale", "rotation"}:
+                return "double"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
             return self.infer_type(node.args[1])
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -262,6 +269,23 @@ class FunctionTranspiler:
             if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                 self.fail("geodepy.node expects one literal node ID.", node)
             return "this->getChildByIDRecursive(" + _cpp_string(node.args[0].value) + ")"
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id in self.node_handles):
+            variable = self.locals[node.func.value.id]
+            if node.args or node.keywords:
+                self.fail("Node handle getter methods take no arguments.", node)
+            getters = {
+                "is_toggled": f"(static_cast<CCMenuItemToggler*>({variable}) && static_cast<CCMenuItemToggler*>({variable})->isToggled())",
+                "is_visible": f"({variable} && {variable}->isVisible())",
+                "position_x": f"({variable} ? {variable}->getPositionX() : 0.f)",
+                "position_y": f"({variable} ? {variable}->getPositionY() : 0.f)",
+                "scale": f"({variable} ? {variable}->getScale() : 1.f)",
+                "rotation": f"({variable} ? {variable}->getRotation() : 0.f)",
+            }
+            if node.func.attr not in getters:
+                self.fail(f"node.{node.func.attr}() is not a supported getter.", node)
+            return getters[node.func.attr]
         if isinstance(node, ast.Constant):
             if isinstance(node.value, str):
                 return _cpp_string(node.value)
