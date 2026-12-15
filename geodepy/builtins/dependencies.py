@@ -1,43 +1,34 @@
-"""Registry of common Geode ecosystem dependencies.
-
-Entries are metadata for dependency discovery and project generation. A listed
-dependency is not automatically downloaded or linked unless the user opts in.
-"""
+"""Curated metadata for commonly used Geode ecosystem dependencies."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-
-@dataclass(frozen=True, slots=True)
-class BuiltinDependency:
-    id: str
-    version: str
-    importance: str
-    description: str
-    repository: str
-
-
 COMMON_DEPENDENCIES = {
-    "node_ids": BuiltinDependency(
-        id="geode.node-ids",
-        version="v1.10.0",
-        importance="required",
-        description="Standard node IDs for Geode layers and mod compatibility.",
-        repository="https://github.com/geode-sdk/NodeIDs",
-    ),
+    "geode.node_ids": {
+        "id": "geode.node-ids",
+        "name": "Node IDs",
+        "version": ">=v1.24.1",
+        "description": "Standard node IDs for Geode layers.",
+        "repository": "https://github.com/geode-sdk/NodeIDs",
+        "documentation": "https://docs.geode-sdk.org/tutorials/nodetree",
+    },
+    "geode.node-ids": {
+        "id": "geode.node-ids",
+        "name": "Node IDs",
+        "version": ">=v1.24.1",
+        "description": "Standard node IDs for Geode layers.",
+        "repository": "https://github.com/geode-sdk/NodeIDs",
+        "documentation": "https://docs.geode-sdk.org/tutorials/nodetree",
+    },
 }
 
 
-def find_dependency(query: str) -> list[BuiltinDependency]:
-    """Search built-in dependency metadata by id, key, or description."""
-    needle = query.casefold().strip()
-    if not needle:
-        return list(COMMON_DEPENDENCIES.values())
-    return [
-        dependency
-        for key, dependency in COMMON_DEPENDENCIES.items()
-        if needle in key.casefold()
-        or needle in dependency.id.casefold()
-        or needle in dependency.description.casefold()
-    ]
+def find_dependency(query: str) -> dict[str, str] | None:
+    """Find a built-in integration by alias, name, or actual Geode mod ID."""
+    key = query.strip().lower()
+    item = COMMON_DEPENDENCIES.get(key)
+    if item:
+        return dict(item)
+    for candidate in COMMON_DEPENDENCIES.values():
+        if key in (candidate["id"].lower(), candidate["name"].lower()):
+            return dict(candidate)
+    return None
