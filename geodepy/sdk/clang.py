@@ -1,4 +1,4 @@
-"""Optional Clang AST inspection for individual Geode SDK headers."""
+"""Optional Clang AST inspection for public Geode and dependency headers."""
 from __future__ import annotations
 
 import json
@@ -14,15 +14,29 @@ class ClangDeclaration:
     kind: str
     qualified_name: str
     header: str
+    signature: str | None = None
+    access: str | None = None
+    parameters: tuple[str, ...] = ()
+    is_static: bool = False
+    is_virtual: bool = False
+    is_const: bool = False
+    line: int | None = None
 
 
 class ClangASTScanner:
-    """Use clang's real C++ parser for one header at a time.
+    """Use Clang's real C++ parser for one header at a time.
 
-    This requires a compatible clang executable and any extra include/define
-    flags needed by the selected SDK. It does not silently pretend that a
-    header parsed successfully when the compiler rejected it.
+    The scanner records namespaces, classes, enums, free functions, public
+    methods, constructors, fields, aliases and enum values. It is a discovery
+    index, not a complete C++ semantic model or Python binding generator.
     """
+
+    _RECORD_KINDS = {"CXXRecordDecl", "RecordDecl", "ClassTemplateDecl"}
+    _FUNCTION_KINDS = {
+        "FunctionDecl", "CXXMethodDecl", "CXXConstructorDecl",
+        "CXXDestructorDecl", "ConversionFunctionDecl",
+    }
+    _TYPE_KINDS = {"EnumDecl", "TypeAliasDecl", "TypedefDecl", "FieldDecl", "VarDecl"}
 
     def __init__(self, clang: str | None = None, extra_args: list[str] | None = None):
         self.clang = clang or shutil.which("clang++") or shutil.which("clang")
@@ -47,23 +61,87 @@ class ClangASTScanner:
 
         declarations: list[ClangDeclaration] = []
 
-        def visit(node: dict, namespaces: list[str]) -> None:
+        def add(node: dict, scopes: list[str], access: str | None) -> None:
+            name = node.get("name")
+            kind = node.get("kind")
+            if not name or node.get("isImplicit"):
+                return
+            qualified = "::".join([*scopes, name])
+            type_info = node.get("type") if isinstance(node.get("type"), dict) else {}
+            signature = type_info.get("qualType")
+            parameters = tuple(
+                child.get("type", {}).get("qualType", "")
+                for child in node.get("inner", [])
+                if isinstance(child, dict) and child.get("kind") == "ParmVarDecl"
+            )
+            location = node.get("loc") or {}
+            line = location.get("line")
+            declarations.append(ClangDeclaration(
+                name=name,
+                kind=kind or "Unknown",
+                qualified_name=qualified,
+                header=str(path),
+                signature=signature,
+                access=access,
+                parameters=parameters,
+                is_static=node.get("storageClass") == "static",
+                is_virtual=bool(node.get("virtual")),
+                is_const=bool(signature and signature.rstrip().endswith(" const")),
+                line=line if isinstance(line, int) else None,
+            ))
+
+        def visit(node: dict, scopes: list[str], access: str | None = None) -> None:
             kind = node.get("kind")
             name = node.get("name")
-            scope = namespaces
-            if kind == "NamespaceDecl" and name:
-                scope = [*namespaces, name]
-            elif kind in {"CXXRecordDecl", "RecordDecl", "EnumDecl", "FunctionDecl"} and name:
-                declarations.append(ClangDeclaration(
-                    name=name,
-                    kind=kind,
-                    qualified_name="::".join([*namespaces, name]),
-                    header=str(path),
-                ))
+            if node.get("isImplicit"):
+                return
+            if kind == "NamespaceDecl":
+                next_scopes = [*scopes, name] if name else scopes
+                for child in node.get("inner", []):
+                    if isinstance(child, dict):
+                        visit(child, next_scopes, access)
+                return
+            if kind in self._RECORD_KINDS:
+                if name and (kind != "ClassTemplateDecl" or node.get("completeDefinition", True)):
+                    add(node, scopes, access)
+                if not name:
+                    return
+                member_access = "public" if node.get("tagUsed") == "struct" or kind == "ClassTemplateDecl" else "private"
+                nested_scopes = [*scopes, name]
+                for child in node.get("inner", []):
+                    if not isinstance(child, dict):
+                        continue
+                    if child.get("kind") == "AccessSpecDecl":
+                        member_access = child.get("access", member_access)
+                        continue
+                    visit(child, nested_scopes, member_access)
+                return
+            if kind == "EnumDecl":
+                add(node, scopes, access)
+                enum_scopes = [*scopes, name] if name else scopes
+                for child in node.get("inner", []):
+                    if isinstance(child, dict):
+                        visit(child, enum_scopes, access)
+                return
+            if kind == "EnumConstantDecl":
+                add(node, scopes, access)
+                return
+            if kind in self._FUNCTION_KINDS:
+                if access in {None, "public"}:
+                    add(node, scopes, access)
+                return
+            if kind in self._TYPE_KINDS:
+                if access in {None, "public"}:
+                    add(node, scopes, access)
+                return
             for child in node.get("inner", []):
                 if isinstance(child, dict):
-                    visit(child, scope)
+                    visit(child, scopes, access)
 
         visit(tree, [])
-        unique = {(item.kind, item.qualified_name): item for item in declarations}
+        unique = {}
+        for item in declarations:
+            key = (item.kind, item.qualified_name, item.signature)
+            unique[key] = item
         return sorted(unique.values(), key=lambda item: (item.qualified_name, item.kind))
+
