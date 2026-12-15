@@ -78,7 +78,14 @@ def extract_source_repository(html: str) -> str | None:
         if not normalized:
             continue
         text = label.lower()
-        score = 100 if any(word in text for word in ("source code", "source", "repository", "repo")) else 10
+        if "source code" in text:
+            score = 140
+        elif "source" in text:
+            score = 130
+        elif "repository" in text or "repo" in text:
+            score = 100
+        else:
+            score = 10
         candidates.append((score, normalized))
     if not candidates:
         return None
