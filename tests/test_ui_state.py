@@ -243,6 +243,10 @@ def pressed():
     status.rotate_to(0.3, 45)
     status.rotate_by(0.3, 15)
     status.fade_to(0.5, 180)
+    status.tint_to(0.5, 255, 128, 64)
+    status.blink(1.0, 3)
+    status.jump_to(0.8, 100, 200, 50, 2)
+    status.jump_by(0.8, 10, 20, 25, 1)
     status.fade_in(0.2)
     status.fade_out(0.2)
     status.stop_actions()
@@ -272,6 +276,10 @@ def on_load():
     assert "CCScaleTo::create(0.3, 1.5)" in cpp
     assert "CCRotateTo::create(0.3, 45)" in cpp
     assert "CCFadeTo::create(0.5, static_cast<GLubyte>(180))" in cpp
+    assert "CCTintTo::create(0.5, static_cast<GLubyte>(255), static_cast<GLubyte>(128), static_cast<GLubyte>(64))" in cpp
+    assert "CCBlink::create(1.0, 3)" in cpp
+    assert "CCJumpTo::create(0.8, CCPointMake(100, 200), 50, 2)" in cpp
+    assert "CCJumpBy::create(0.8, CCPointMake(10, 20), 25, 1)" in cpp
     assert "CCFadeIn::create(0.2)" in cpp
     assert "CCFadeOut::create(0.2)" in cpp
     assert "stopAllActions()" in cpp
