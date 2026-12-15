@@ -470,6 +470,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("                gpyInfoButton->setScale(" + _cpp_number(element["scale"]) + ");")
                 append_mapped("                float gpyRightEdge = -100000.f;")
                 append_mapped("                float gpyAnchorY = 0.f;")
+                append_mapped("                CCObject* gpyObject = nullptr;")
                 append_mapped("                CCARRAY_FOREACH(gpyBottomMenu->getChildren(), gpyObject) {")
                 append_mapped("                    auto gpyExisting = typeinfo_cast<CCNode*>(gpyObject);")
                 append_mapped("                    if (gpyExisting) {")
