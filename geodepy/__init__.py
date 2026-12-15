@@ -11,7 +11,7 @@ from geodepy.node_ids import NODE_ID_CATALOG, NODE_ID_SOURCES, NODE_IDS_VERSION,
 import geodepy.node_ids as node_ids
 from geodepy.ui import button, label, sprite, toggle
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 API_CATALOG = BUILTIN_APIS
 name: str | None = None
 id: str | None = None
