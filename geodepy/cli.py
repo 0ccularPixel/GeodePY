@@ -98,6 +98,9 @@ def main(argv: list[str] | None = None) -> int:
     scan_parser.add_argument("sdk", nargs="?", type=Path,
         default=Path(os.environ.get("GEODE_SDK", "C:/GeodeSDK")))
     scan_parser.add_argument("--output", type=Path, default=Path(".geodepy/sdk-index.json"))
+    scan_parser.add_argument("--clang", action="store_true", help="Use Clang AST parsing instead of the lightweight regex index.")
+    scan_parser.add_argument("--max-headers", type=int, default=250, help="Maximum headers to parse with Clang; use 0 for all.")
+    scan_parser.add_argument("--arg", action="append", default=[], help="Extra Clang argument; repeat as needed.")
     header_parser = commands.add_parser("scan-header", help="Parse one C++ header with Clang's AST.")
     header_parser.add_argument("header", type=Path)
     header_parser.add_argument("--arg", action="append", default=[], help="Extra Clang argument; repeat as needed.")
@@ -181,14 +184,61 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "scan-sdk":
         try:
-            result = SDKScanner(args.sdk).scan()
-            output = result.to_json(args.output)
+            if not args.clang:
+                result = SDKScanner(args.sdk).scan()
+                output = result.to_json(args.output)
+                print(f"Scanned {result.headers_scanned} headers; indexed {len(result.symbols)} declarations.")
+                print("Regex scan is for discovery only; use --clang for semantic parsing.")
+            else:
+                roots = [args.sdk / "loader" / "include",
+                         args.sdk / "bindings" / "bindings",
+                         args.sdk / "include"]
+                headers = sorted({header for root in roots if root.is_dir()
+                                  for header in root.rglob("*")
+                                  if header.suffix.lower() in {".h", ".hpp", ".hh", ".hxx"}})
+                if not headers:
+                    raise FileNotFoundError(f"No public headers found under {args.sdk}")
+                if args.max_headers > 0:
+                    headers = headers[:args.max_headers]
+                include_args = [f"-I{root}" for root in roots if root.is_dir()]
+                scanner = ClangASTScanner(extra_args=[*include_args, *args.arg])
+                declarations = []
+                failures = []
+                for header in headers:
+                    try:
+                        declarations.extend(scanner.scan_header(header))
+                    except (OSError, RuntimeError) as error:
+                        failures.append({"header": str(header), "error": str(error)})
+                unique = {}
+                for item in declarations:
+                    key = (item.kind, item.qualified_name, item.signature)
+                    unique[key] = item
+                output = args.output
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_text(json.dumps({
+                    "sdk_path": str(args.sdk.resolve()),
+                    "headers_considered": len(headers),
+                    "headers_failed": len(failures),
+                    "declarations": [
+                        {"name": item.name, "kind": item.kind,
+                         "qualified_name": item.qualified_name, "header": item.header,
+                         "signature": item.signature, "return_type": item.return_type,
+                         "parameters": list(item.parameters),
+                         "parameter_names": list(item.parameter_names),
+                         "access": item.access, "is_static": item.is_static,
+                         "is_virtual": item.is_virtual, "is_const": item.is_const,
+                         "line": item.line}
+                        for item in sorted(unique.values(), key=lambda value: value.qualified_name)
+                    ],
+                    "failures": failures,
+                }, indent=2), encoding="utf-8")
+                print(f"Clang parsed {len(headers) - len(failures)}/{len(headers)} headers; indexed {len(unique)} declarations.")
+                if failures:
+                    print(f"{len(failures)} headers could not be parsed; details are in the JSON report.")
+            print(f"Index written to: {output}")
         except (OSError, ValueError) as error:
             print(f"GeodePy SDK scan failed: {error}", file=sys.stderr)
             return 1
-        print(f"Scanned {result.headers_scanned} headers; indexed {len(result.symbols)} declarations.")
-        print(f"Index written to: {output}")
-        print("Regex scan is for discovery only; use scan-header for Clang parsing.")
         return 0
     if args.command == "scan-header":
         try:
