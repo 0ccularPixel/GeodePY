@@ -215,3 +215,58 @@ def on_load():
     assert "setZOrder(4)" in cpp
     assert "setCascadeOpacityEnabled(true)" in cpp
     assert "removeFromParentAndCleanup(true)" in cpp
+
+
+def test_pythonic_node_handle_methods_compile_to_cocos2d_calls():
+    source = '''
+import geodepy
+geodepy.name = "Node Handle"
+geodepy.id = "test.node-handle"
+@geodepy.on_click
+def pressed():
+    status = geodepy.node("status")
+    status.set_position(10, 20)
+    status.set_scale(1.25)
+    status.set_scale_xy(1.0, 0.8)
+    status.set_visible(False)
+    status.set_rotation(15)
+    status.set_anchor(0.5, 0.5)
+    status.set_content_size(100, 40)
+    status.set_z_order(3)
+    status.set_opacity(200)
+    status.set_color(255, 200, 100)
+    status.set_text("Hidden")
+    status.remove()
+@geodepy.on_menu
+def menu():
+    geodepy.label("Status", position=(0, 0), id="status")
+    geodepy.button("Press", on_click=pressed, position=(0, 0), id="press")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "CCNode* gpy_status{};" in cpp
+    assert "gpy_status = this->getChildByIDRecursive(\"status\");" in cpp
+    assert "gpy_status->setPosition(CCPointMake(10, 20))" in cpp
+    assert "gpy_status->setScale(1.25)" in cpp
+    assert "gpy_status->setVisible(false)" in cpp
+    assert "setString(std::string(\"Hidden\").c_str())" in cpp
+    assert "removeFromParentAndCleanup(true)" in cpp
+
+
+def test_node_handle_is_rejected_from_mod_load_handler():
+    source = '''
+import geodepy
+geodepy.name = "Bad Node Context"
+geodepy.id = "test.bad-node-context"
+@geodepy.on_load
+def on_load():
+    current = geodepy.node("status")
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert error.code == "GPY1410"
+    else:
+        raise AssertionError("Expected node lookup outside a hooked layer to be rejected")
