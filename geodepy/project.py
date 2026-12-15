@@ -77,7 +77,7 @@ def on_load():
         ".gitignore": "build/\nbuild-*/\n.geodepy/\n.geodepy-map.json\n__pycache__/\n*.py[cod]\n",
         "about.md": f"# {name}\n\n{description}\n\nAuthored with GeodePy.\n",
     }
-    existing = [filename for filename in files if (root / filename).exists()]
+    existing = [filename for filename in [*files, "src/main.cpp"] if (root / filename).exists()]
     if existing:
         raise FileExistsError("Refusing to overwrite existing project files: " + ", ".join(existing))
     for relative, text in files.items():
