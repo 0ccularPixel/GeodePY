@@ -59,3 +59,8 @@ def test_website_client_fetches_mod_listing_and_finds_source_link(monkeypatch):
     assert client.get_source_url("author.mod") == "https://github.com/author/mod"
     assert captured["url"] == "https://geode-sdk.org/mods/author.mod"
     assert captured["timeout"] == 7
+
+
+def test_explicit_self_hosted_source_link_is_supported():
+    html = '<a href="https://git.example.net/group/mod">Source Code</a>'
+    assert extract_source_repository(html) == "https://git.example.net/group/mod"
