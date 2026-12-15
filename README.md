@@ -62,7 +62,7 @@ The legacy aliases `geode.node_ids`, `geode.gmd_api`, and `geode.texture_loader`
 
 ## Basic native UI
 
-The first native UI layer supports main-menu buttons, labels and click callbacks:
+The native UI layer supports main-menu buttons, bitmap-font labels, resource sprites and state updates from callbacks:
 
 ```python
 import geodepy
@@ -198,7 +198,7 @@ The target for compile/build must currently be a Geode CLI project with mod.json
 
 The compiler supports literal mod metadata, arbitrary required/optional dependency IDs, lazy dependency.load declarations, dependency source/API-header discovery, header includes, one @geodepy.on_load handler, one @geodepy.on_menu handler, buttons, labels, decorated click callbacks, logging, and native C++ escape blocks. It is a Python DSL compiler, not an implementation of the full Python language. Unsupported Python is reported with its source filename and line rather than silently producing incorrect C++.
 
-The SDK scanner is for discovery; the optional Clang AST scanner parses individual headers. GeodePy does not yet synthesize Python-callable wrappers for arbitrary C++ APIs; the cached symbol index is discovery data, not an automatic Python binding. The current route for calling a discovered dependency API is to include its public header and use a native C++ escape block. Broader native UI controls, stateful callbacks, scene/layer hooks, general Python control-flow lowering, and automatic C++ API-to-Python binding generation remain future compiler work.
+The SDK scanner is for discovery; the optional Clang AST scanner parses individual headers. GeodePy does not yet synthesize Python-callable wrappers for arbitrary C++ APIs; the cached symbol index is discovery data, not an automatic Python binding. The current route for calling a discovered dependency API is to include its public header and use a native C++ escape block. Broader native UI controls, scene/layer/gameplay/editor lifecycle hooks, classes, arbitrary Python imports, collections, exceptions, async functions and automatic C++ API-to-Python binding generation remain future compiler work.
 
 ## Geode references
 
@@ -206,3 +206,26 @@ The SDK scanner is for discovery; the optional Clang AST scanner parses individu
 - Geode documentation: https://docs.geode-sdk.org/
 - Geode Mod Index API: https://api.geode-sdk.org/
 - NodeIDs: https://github.com/geode-sdk/NodeIDs
+
+
+## Stateful UI, sprites and Python control flow
+
+The UI compiler also supports resource sprites and runtime updates:
+
+~~~python
+@geodepy.on_menu
+def menu():
+    geodepy.sprite("icons/logo.png", position=(0, 20), id="logo")
+    geodepy.label("Ready", position=(0, -40), id="status")
+    geodepy.button("Update", on_click=update_ui)
+
+@geodepy.on_click
+def update_ui():
+    geodepy.set_visible("logo", False)
+    geodepy.set_scale("logo", 1.5)
+    geodepy.set_text("status", "Updated!")
+~~~
+
+Place sprite assets under the project's resources directory. GeodePy validates that referenced images exist and prevents paths from escaping that directory.
+
+Lifecycle and click callbacks support a deliberately defined native subset: scalar local variables, assignments, augmented assignments, arithmetic, comparisons, boolean expressions, f-strings in log messages, if/else, while, range-based for loops, break, continue and return. The compiler reports unsupported expressions and statements with their Python source location.
