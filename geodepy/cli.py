@@ -20,7 +20,8 @@ from geodepy.node_ids import node_ids
 def _doctor() -> int:
     print("GeodePy environment")
     print(f"Python: {sys.version.split()[0]}")
-    print(f"GEODE_SDK: {os.environ.get('GEODE_SDK', 'not set')}")
+    sdk = Path(os.environ.get("GEODE_SDK", "C:/GeodeSDK"))
+    print(f"GEODE_SDK: {sdk} ({'found' if sdk.is_dir() else 'not found'})")
     for executable in ("geode", "cmake", "ninja", "clang++", "clang", "git"):
         print(f"{executable:8} {'found' if shutil.which(executable) else 'not found'}")
     return 0
@@ -31,7 +32,10 @@ def _run_geode(args: list[str], project: Path) -> int:
     if not executable:
         print("Geode CLI was not found on PATH.", file=sys.stderr)
         return 1
-    result = subprocess.run([executable, *args], cwd=project, text=True,
+    env = os.environ.copy()
+    if not env.get("GEODE_SDK") and Path("C:/GeodeSDK").is_dir():
+        env["GEODE_SDK"] = str(Path("C:/GeodeSDK").resolve())
+    result = subprocess.run([executable, *args], cwd=project, env=env, text=True,
                             capture_output=True, check=False)
     if result.stdout:
         print(result.stdout, end="")
