@@ -20,6 +20,7 @@ geode: str | None = None
 gd: dict[str, str] | str | None = None
 repository: str | None = None
 issues: dict | None = None
+incompatibilities: dict | None = None
 tags: list[str] | None = None
 settings: list[dict] | None = None
 resources: dict | None = None
@@ -31,6 +32,6 @@ __all__ = [
     "Deps", "DependencySpec", "find_dependency", "get_api", "GeodeIndexError", "GeodePyError", "IndexClient",
     "IndexMod", "Mod", "NODE_IDS_DEPENDENCY", "NodeIDsIntegration", "SDKScanner",
     "compile_project", "compile_source", "cpp", "include", "use", "developer", "developers", "desc",
-    "early_load", "geode", "gd", "id", "issues", "init_project", "log",
+    "early_load", "geode", "gd", "id", "issues", "incompatibilities", "init_project", "log",
     "name", "on_load", "repository", "resources", "settings", "tags", "api", "version",
 ]
