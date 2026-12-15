@@ -420,6 +420,22 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         append_mapped("};")
         append_mapped("")
 
+    hook_groups: dict[str, list[tuple[ast.FunctionDef, dict[str, Any]]]] = {}
+    for function, spec in hook_handlers:
+        hook_groups.setdefault(spec["class_name"], []).append((function, spec))
+    for class_name, class_hooks in hook_groups.items():
+        append_mapped("")
+        append_mapped(f"class $modify(GeodePy{class_name}Hooks, {class_name}) {{")
+        for function, spec in class_hooks:
+            method_name = spec["method_name"]
+            append_mapped(f"    void {method_name}() {{", function.lineno)
+            if spec["call_original"]:
+                append_mapped(f"        {class_name}::{method_name}();")
+            for line in compile_function_body(function, filename, base_indent=2):
+                append_mapped(line, function.lineno)
+            append_mapped("    }")
+        append_mapped("};")
+        append_mapped("")
     append_mapped("$on_mod(Loaded) {")
     for line in compile_function_body(load_handlers[0], filename, base_indent=1):
         append_mapped(line, load_handlers[0].lineno)
