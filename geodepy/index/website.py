@@ -39,7 +39,7 @@ class _LinkParser(HTMLParser):
             self._current = None
 
 
-def _normalize_repository_url(url: str) -> str | None:
+def normalize_repository_url(url: str) -> str | None:
     parsed = urlsplit(url)
     host = (parsed.hostname or "").lower()
     if parsed.scheme not in {"http", "https"} or host not in _SOURCE_HOSTS:
@@ -74,7 +74,7 @@ def extract_source_repository(html: str) -> str | None:
     parser.feed(html)
     candidates: list[tuple[int, str]] = []
     for href, label in parser.links:
-        normalized = _normalize_repository_url(href)
+        normalized = normalize_repository_url(href)
         if not normalized:
             continue
         text = label.lower()
