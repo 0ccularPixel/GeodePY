@@ -104,3 +104,22 @@ Currently supported methods are set_position, set_scale, set_scale_xy, set_rotat
 Node handles are scoped to the currently hooked layer. They cannot be used in the global on_load callback, because that callback has no layer instance. Type-specific methods such as set_text and set_opacity require a compatible runtime node type; choose the handle target accordingly.
 
 Node handles also expose read-only getters: is_visible(), is_toggled(), position_x(), position_y(), scale() and rotation(). These are expressions and can be assigned to local variables or used in if conditions. is_toggled() is intended for CCMenuItemToggler nodes.
+
+## 4.11 Cocos2d actions
+
+Node handles can start common Cocos2d actions:
+
+~~~python
+node.move_to(0.5, 100, 200)
+node.move_by(0.5, 10, 20)
+node.scale_to(0.3, 1.5)
+node.scale_by(0.3, 0.5)
+node.rotate_to(0.3, 45)
+node.rotate_by(0.3, 15)
+node.fade_to(0.5, 180)
+node.fade_in(0.2)
+node.fade_out(0.2)
+node.stop_actions()
+~~~
+
+Durations are seconds. Movement coordinates are in Cocos2d points. Opacity is in the 0–255 range. These methods lower to Cocos2d action objects and CCNode::runAction; stop_actions calls stopAllActions. Actions run on the game thread and are owned by the target node.
