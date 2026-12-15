@@ -59,6 +59,7 @@ def test_scan_sdk_clang_mode_indexes_public_headers(tmp_path, monkeypatch):
     class FakeScanner:
         def __init__(self, extra_args=None):
             self.extra_args = extra_args or []
+            self.clang = "fake-clang"
 
         def scan_header(self, header):
             return [ClangDeclaration(
@@ -72,3 +73,7 @@ def test_scan_sdk_clang_mode_indexes_public_headers(tmp_path, monkeypatch):
     data = json.loads(output.read_text(encoding="utf-8"))
     assert data["headers_considered"] == 1
     assert data["declarations"][0]["qualified_name"] == "geode::example"
+
+
+def test_scan_sdk_clang_rejects_negative_header_limit(tmp_path):
+    assert cli.main(["scan-sdk", str(tmp_path), "--clang", "--max-headers", "-1"]) == 1
