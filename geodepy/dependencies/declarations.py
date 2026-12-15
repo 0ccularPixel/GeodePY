@@ -7,7 +7,7 @@ from geodepy.builtins.dependencies import find_dependency
 class DependencySpec:
     """A Geode mod dependency; required=False produces an optional dependency."""
     id: str
-    version: str = "*"
+    version: str = "any"
     required: bool = True
     def __post_init__(self) -> None:
         if not self.id.strip() or not self.version.strip(): raise ValueError("Dependency ID and version must be non-empty.")
@@ -26,5 +26,5 @@ class Deps:
                 self.dependencies.append(DependencySpec(value.id, value.version, required and value.required))
             elif isinstance(value, str):
                 builtin = find_dependency(value)
-                self.dependencies.append(DependencySpec(builtin["id"] if builtin else value, builtin.get("version", "*") if builtin else "*", required))
+                self.dependencies.append(DependencySpec(builtin["id"] if builtin else value, builtin.get("version", "any") if builtin else "any", required))
             else: raise TypeError("Dependencies must be mod ID strings or DependencySpec objects.")
