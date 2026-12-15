@@ -68,6 +68,7 @@ Useful commands:
 
 ```powershell
 geodepy doctor
+geodepy init C:/Mods/MyMod --id username.my-mod --name MyMod --developer Username
 geodepy apis
 geodepy deps
 geodepy index-mod geode.node-ids
@@ -78,7 +79,7 @@ geodepy build C:\Path\To\GeodeMod
 geodepy run C:\Path\To\GeodeMod
 ```
 
-scan-sdk is a best-effort regex discovery index. scan-header invokes Clang's C++ AST parser and may need extra include/define arguments for complex SDK headers. build first compiles Python source and then invokes the official geode build command. run invokes geode run.
+init creates a native Geode CLI project and Python entrypoint. scan-sdk is a best-effort regex discovery index. scan-header invokes Clang's C++ AST parser and may need extra include/define arguments for complex SDK headers. build compiles Python source and invokes the official geode build command. test builds and then launches Geometry Dash with geode run. run launches Geometry Dash without rebuilding.
 
 The target for compile and build must currently be a normal Geode CLI project with mod.json and CMakeLists.txt.
 
