@@ -475,7 +475,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 else:
                     append_mapped(f"        auto gpyOriginalResult = {class_name}::{method_name}({original_args});")
             for line in compile_function_body(function, filename, base_indent=2,
-                                              parameters=parameters, return_type=spec["returns"]):
+                                              parameters=parameters, return_type=spec["returns"],
+                                              node_id_aliases=node_id_aliases):
                 append_mapped(line, function.lineno)
             if spec["returns"] != "void":
                 append_mapped("        return gpyOriginalResult;")
