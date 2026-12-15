@@ -308,3 +308,23 @@ For values saved by Geode automatically with the mod's save container, use get_s
 ### Geode website source fallback
 
 The resolver does not guess repository URLs from mod IDs. It first reads the official Index metadata, then falls back to the mod's public Geode website listing and looks for its Source Code or Repository anchor. It supports common Git hosting providers and normalizes branch/tree URLs to the repository root. If the listing has no public source link, the dependency remains declared and the resolver reports that source inspection was unavailable.
+
+## Geode CLI integration
+
+GeodePy does not reimplement SDK installation or Geometry Dash profile management. It forwards those operations to the official Geode CLI, preserving the official behavior:
+
+~~~powershell
+geodepy sdk install
+geodepy sdk install-binaries
+geodepy sdk update stable
+geodepy config setup
+geodepy profile list
+~~~
+
+For any Geode CLI command not given a dedicated GeodePy wrapper, use:
+
+~~~powershell
+geodepy geode index mods create
+~~~
+
+The native build pipeline remains the official Geode CLI. GeodePy compiles the Python entrypoint to C++ first, then invokes geode build/test/run.
