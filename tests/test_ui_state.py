@@ -126,3 +126,58 @@ def on_load():
         assert "only target a label" in str(error)
     else:
         raise AssertionError("Expected set_text button target to be rejected")
+
+
+def test_native_toggle_generation_and_state_queries():
+    source = '''
+import geodepy
+geodepy.name = "Toggle Test"
+geodepy.id = "test.toggle"
+@geodepy.on_menu
+def menu():
+    geodepy.toggle("Enable feature", on_click=changed, id="feature-toggle", default=True)
+@geodepy.on_click
+def changed():
+    if geodepy.is_toggled("feature-toggle"):
+        geodepy.log("enabled")
+    else:
+        geodepy.log("disabled")
+        geodepy.set_toggled("feature-toggle", True)
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    result = compile_source(source)
+    cpp = result["cpp"]
+    assert 'CCMenuItemToggler::create' in cpp
+    assert 'gpyToggle0->toggle(true);' in cpp
+    assert '->isToggled()' in cpp
+    assert 'gpyToggle->toggle(true)' in cpp
+    assert 'log::info("enabled");' in cpp
+    assert result["ui"][0]["kind"] == "toggle"
+
+
+def test_toggle_state_api_rejects_non_toggle_node_ids():
+    source = '''
+import geodepy
+geodepy.name = "Wrong Toggle"
+geodepy.id = "test.wrong-toggle"
+@geodepy.on_menu
+def menu():
+    geodepy.label("Not a toggle", id="status")
+    geodepy.button("Run", on_click=pressed)
+@geodepy.on_click
+def pressed():
+    if geodepy.is_toggled("status"):
+        geodepy.log("bad")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert error.code == "GPY1108"
+        assert "only target a toggle" in str(error)
+    else:
+        raise AssertionError("Expected non-toggle state query to be rejected")
