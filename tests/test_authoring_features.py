@@ -191,3 +191,27 @@ def test_gameplay_basics_example_compiles():
     assert "FMODAudioEngine" not in cpp
     assert "getSavedValue<long long>" in cpp
     assert "CCDirector::sharedDirector()->getWinSize().width" in cpp
+
+
+def test_image_button_compiles_to_sprite_backed_native_menu_item():
+    source = '''
+import geodepy
+geodepy.name = "Image Button"
+geodepy.id = "test.image-button"
+@geodepy.on_menu
+def menu():
+    geodepy.image_button("icons/action.png", on_click=pressed,
+                         position=(25, 40), id="action-image", scale=0.75)
+@geodepy.on_click
+def pressed():
+    geodepy.log("Image button pressed")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    result = compile_source(source)
+    assert result["ui"][0]["kind"] == "image_button"
+    assert 'CCSprite::create("icons/action.png")' in result["cpp"]
+    assert "CCMenuItemSpriteExtra::create(gpyImageButton0Sprite" not in result["cpp"]
+    assert "CCMenuItemSpriteExtra::create(gpyImageButtonSprite0" in result["cpp"]
+    assert 'gpyImageButton0->setID("action-image")' in result["cpp"]
