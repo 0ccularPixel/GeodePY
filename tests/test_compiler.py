@@ -10,6 +10,8 @@ geodepy.id = "username.mod_name"
 geodepy.desc = "Example Desc"
 geodepy.version = "1.0.0"
 geodepy.gd = {"win": "2.2091", "android": "2.2091"}
+geodepy.early_load = True
+geodepy.incompatibilities = {"old.broken-mod": ">=v1.0.0"}
 deps = geodepy.Deps(loaddep="geode.node_ids", optional="someone.cool-api")
 
 @geodepy.on_load
@@ -24,6 +26,8 @@ def test_compile_source_reads_package_metadata_and_dependencies():
     assert result["metadata"]["name"] == "Mod Name"
     assert result["metadata"]["description"] == "Example Desc"
     assert result["metadata"]["gd"] == {"win": "2.2091", "android": "2.2091"}
+    assert result["metadata"]["early-load"] is True
+    assert result["metadata"]["incompatibilities"] == {"old.broken-mod": ">=v1.0.0"}
     assert "Geode/modify/EditorUI.hpp" in result["includes"]
     assert result["dependencies"] == [
         {"id": "geode.node-ids", "version": ">=v1.25.1", "required": True},
@@ -64,6 +68,8 @@ def test_compile_project_updates_manifest_and_generates_cpp(tmp_path):
     assert output.is_file()
     assert manifest["id"] == "username.mod_name"
     assert manifest["description"] == "Example Desc"
+    assert manifest["early-load"] is True
+    assert manifest["incompatibilities"] == {"old.broken-mod": ">=v1.0.0"}
     assert manifest["dependencies"]["geode.node-ids"] == ">=v1.25.1"
     assert manifest["dependencies"]["someone.cool-api"] == {
         "version": "any", "required": False
