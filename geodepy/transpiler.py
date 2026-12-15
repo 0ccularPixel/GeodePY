@@ -464,7 +464,8 @@ class FunctionTranspiler:
             expected = {"set_position": 2, "set_scale_xy": 2, "set_anchor": 2,
                         "set_content_size": 2, "set_color": 3, "move_to": 3,
                         "move_by": 3, "fade_to": 2, "scale_to": 2,
-                        "scale_by": 2, "rotate_to": 2, "rotate_by": 2}.get(method, 1)
+                        "scale_by": 2, "rotate_to": 2, "rotate_by": 2,
+                        "tint_to": 4, "blink": 2, "jump_to": 5, "jump_by": 5}.get(method, 1)
             if method in {"remove", "stop_actions"}:
                 expected = 0
             if method in {"fade_in", "fade_out"}:
@@ -514,6 +515,14 @@ class FunctionTranspiler:
                 code = f"{variable}->runAction(CCRotateBy::create({args[0]}, {args[1]}));"
             elif method == "fade_to":
                 code = f"{variable}->runAction(CCFadeTo::create({args[0]}, static_cast<GLubyte>({args[1]})));"
+            elif method == "tint_to":
+                code = f"{variable}->runAction(CCTintTo::create({args[0]}, static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]}), static_cast<GLubyte>({args[3]})));"
+            elif method == "blink":
+                code = f"{variable}->runAction(CCBlink::create({args[0]}, {args[1]}));"
+            elif method == "jump_to":
+                code = f"{variable}->runAction(CCJumpTo::create({args[0]}, CCPointMake({args[1]}, {args[2]}), {args[3]}, {args[4]}));"
+            elif method == "jump_by":
+                code = f"{variable}->runAction(CCJumpBy::create({args[0]}, CCPointMake({args[1]}, {args[2]}), {args[3]}, {args[4]}));"
             elif method == "fade_in":
                 code = f"{variable}->runAction(CCFadeIn::create({args[0]}));"
             elif method == "fade_out":
