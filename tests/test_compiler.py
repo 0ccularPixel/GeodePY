@@ -150,3 +150,13 @@ def test_use_supports_public_headers_for_unregistered_index_mods():
     assert any(dep["id"] == "author.some-api" for dep in result["dependencies"])
     assert "include/SomeAPI.hpp" in result["includes"]
     assert "#include <include/SomeAPI.hpp>" in result["cpp"]
+
+
+def test_use_activates_texture_loader_public_api_header():
+    source = VALID_SOURCE.replace(
+        "deps = geodepy.Deps",
+        'geodepy.use("geode.texture_loader")\ndeps = geodepy.Deps',
+    )
+    result = compile_source(source, "texture_api.py")
+    assert "geode.texture-loader" in [dep["id"] for dep in result["dependencies"]]
+    assert "geode.texture-loader/include/TextureLoader.hpp" in result["includes"]
