@@ -463,7 +463,8 @@ class FunctionTranspiler:
                 self.fail("Node handle methods do not accept keyword arguments.", node)
             expected = {"set_position": 2, "set_scale_xy": 2, "set_anchor": 2,
                         "set_content_size": 2, "set_color": 3, "move_to": 3,
-                        "move_by": 3, "fade_to": 2}.get(method, 1)
+                        "move_by": 3, "fade_to": 2, "scale_to": 2,
+                        "scale_by": 2, "rotate_to": 2, "rotate_by": 2}.get(method, 1)
             if method in {"remove", "stop_actions", "fade_in", "fade_out"}:
                 expected = 0
             if len(args) != expected:
