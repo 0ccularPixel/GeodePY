@@ -107,8 +107,17 @@ def main(argv: list[str] | None = None) -> int:
     node_parser.add_argument("--search", default=None, help="Search node IDs and layer names.")
     index_parser = commands.add_parser("index-mod", help="Look up a mod by its exact Geode Index ID.")
     index_parser.add_argument("mod_id")
+    for passthrough in ("sdk", "profile", "config"):
+        passthrough_parser = commands.add_parser(
+            passthrough, help=f"Run the official Geode CLI {passthrough} commands.")
+        passthrough_parser.add_argument("geode_args", nargs=argparse.REMAINDER)
+    geode_parser = commands.add_parser("geode", help="Pass any command directly to the official Geode CLI.")
+    geode_parser.add_argument("geode_args", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
 
+    if args.command in {"sdk", "profile", "config", "geode"}:
+        return _run_geode([args.command, *args.geode_args] if args.command != "geode"
+                          else args.geode_args, Path.cwd())
     if args.command == "doctor":
         return _doctor()
     if args.command == "init":
