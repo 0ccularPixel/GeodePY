@@ -110,3 +110,37 @@ geodepy.error("failure")
     assert 'log::debug("debug");' in cpp
     assert 'log::warn("warning");' in cpp
     assert 'log::error("failure");' in cpp
+
+
+def test_common_python_numeric_and_string_builtins_are_lowered():
+    cpp = _compile("""
+absolute = abs(-4)
+largest = max(absolute, min(10, 6))
+ratio = 5 / 2
+whole = 5 // 2
+length = len("Geode")
+message = str(largest)
+rounded = round(ratio)
+power = pow(2, 3)
+geodepy.log(f"{message}: {length}, {whole}, {rounded}, {power}")
+""")
+    assert "std::abs((-4))" in cpp
+    assert "std::max(gpy_absolute, std::min(10, 6))" in cpp
+    assert "static_cast<double>(5) / static_cast<double>(2)" in cpp
+    assert "std::floor(static_cast<double>(5) / static_cast<double>(2))" in cpp
+    assert 'std::string("Geode").size()' in cpp
+    assert "std::to_string(gpy_largest)" in cpp
+    assert "std::round(gpy_ratio)" in cpp
+    assert "std::pow(2, 3)" in cpp
+
+
+def test_conditional_expression_and_floating_modulo_are_lowered():
+    cpp = _compile("""
+ratio = 7.5
+label = "fast" if ratio > 5.0 else "slow"
+remainder = ratio % 2.0
+geodepy.log(label)
+""")
+    assert '("fast" if' not in cpp
+    assert 'gpy_label = ((gpy_ratio > 5.0) ? "fast" : "slow");' in cpp
+    assert "std::fmod(gpy_ratio, 2.0)" in cpp
