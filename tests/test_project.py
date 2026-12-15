@@ -38,3 +38,33 @@ def test_init_project_validates_semver(tmp_path):
     with pytest.raises(ValueError):
         init_project(tmp_path / "bad", mod_id="example.mod", name="Example",
                      developer="Dev", version="release")
+
+
+def test_empty_template_keeps_python_entrypoint_minimal(tmp_path):
+    project = init_project(tmp_path / "empty", mod_id="example.empty",
+        name="Empty", developer="Dev", template="empty")
+    assert (project / "main.py").read_text(encoding="utf-8") == "import geodepy\\n"
+    assert (project / "src").is_dir()
+    assert (project / "resources").is_dir()
+    assert (project / "mod.json").is_file()
+    assert (project / "CMakeLists.txt").is_file()
+
+
+def test_structured_template_has_empty_lifecycle_and_click_handlers(tmp_path):
+    project = init_project(tmp_path / "structured", mod_id="example.structured",
+        name="Structured", developer="Dev", template="structured")
+    source = (project / "main.py").read_text(encoding="utf-8")
+    assert "geodepy.name = " in source
+    assert "@geodepy.on_load" in source and "@geodepy.on_menu" in source
+    assert "@geodepy.on_click" in source
+    assert "    pass" in source
+
+
+def test_random_message_template_compiles_to_native_ui(tmp_path):
+    project = init_project(tmp_path / "button", mod_id="example.button",
+        name="Button", developer="Dev", template="button")
+    source = (project / "main.py").read_text(encoding="utf-8")
+    compiled = compile_source(source)
+    assert len(compiled["ui"]) == 1
+    assert "geodepy.random_int(1, 5)" in source
+    assert source.count('geodepy.alert("GeodePy"') == 5
