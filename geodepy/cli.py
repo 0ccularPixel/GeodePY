@@ -190,6 +190,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Scanned {result.headers_scanned} headers; indexed {len(result.symbols)} declarations.")
                 print("Regex scan is for discovery only; use --clang for semantic parsing.")
             else:
+                if args.max_headers < 0:
+                    raise ValueError("--max-headers must be zero or a positive integer.")
                 roots = [args.sdk / "loader" / "include",
                          args.sdk / "bindings" / "bindings",
                          args.sdk / "include"]
@@ -202,6 +204,8 @@ def main(argv: list[str] | None = None) -> int:
                     headers = headers[:args.max_headers]
                 include_args = [f"-I{root}" for root in roots if root.is_dir()]
                 scanner = ClangASTScanner(extra_args=[*include_args, *args.arg])
+                if not scanner.clang:
+                    raise FileNotFoundError("Clang was not found on PATH; install LLVM/Clang or pass a valid clang executable.")
                 declarations = []
                 failures = []
                 for header in headers:
