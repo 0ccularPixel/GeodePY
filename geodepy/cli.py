@@ -1,7 +1,9 @@
 """Command-line interface for GeodePy."""
 from __future__ import annotations
 import argparse
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -10,6 +12,7 @@ from geodepy.builtins import BUILTIN_APIS, COMMON_DEPENDENCIES
 from geodepy.compiler import compile_project
 from geodepy.diagnostics import GeodePyError
 from geodepy.index import GeodeIndexError, IndexClient
+from geodepy.project import init_project
 from geodepy.sdk import SDKScanner, ClangASTScanner
 
 
@@ -27,7 +30,27 @@ def _run_geode(args: list[str], project: Path) -> int:
     if not executable:
         print("Geode CLI was not found on PATH.", file=sys.stderr)
         return 1
-    return subprocess.run([executable, *args], cwd=project, check=False).returncode
+    result = subprocess.run([executable, *args], cwd=project, text=True,
+                            capture_output=True, check=False)
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+    if result.returncode:
+        map_path = project / ".geodepy-map.json"
+        try:
+            source_map = json.loads(map_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            source_map = []
+        output = (result.stdout or "") + "\n" + (result.stderr or "")
+        reported = set()
+        for match in re.finditer(r"main\.cpp:(\d+)(?::\d+)?", output):
+            cpp_line = int(match.group(1))
+            for entry in source_map:
+                if entry.get("cpp_line") == cpp_line and cpp_line not in reported:
+                    print(f"GeodePy source: {entry['python_file']}:{entry['python_line']}", file=sys.stderr)
+                    reported.add(cpp_line)
+    return result.returncode
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,6 +58,17 @@ def main(argv: list[str] | None = None) -> int:
         description="Python-first tooling for native Geode mod development.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor", help="Inspect the local development toolchain.")
+
+    init_parser = commands.add_parser("init", help="Create a new native Geode project with a Python entrypoint.")
+    init_parser.add_argument("path", type=Path)
+    init_parser.add_argument("--id", required=True, dest="mod_id")
+    init_parser.add_argument("--name", required=True)
+    init_parser.add_argument("--developer", required=True)
+    init_parser.add_argument("--description", default="A Geometry Dash Geode mod authored with GeodePy.")
+    init_parser.add_argument("--version", default="v1.0.0")
+    init_parser.add_argument("--geode-version", default="6.0.0")
+    init_parser.add_argument("--gd-version", default="2.2091")
+
     compile_parser = commands.add_parser("compile", help="Translate Python source into generated C++.")
     compile_parser.add_argument("project", type=Path)
     compile_parser.add_argument("--file", default="main.py")
@@ -42,8 +76,13 @@ def main(argv: list[str] | None = None) -> int:
     build_parser.add_argument("project", type=Path)
     build_parser.add_argument("--file", default="main.py")
     build_parser.add_argument("--ninja", action="store_true")
+    test_parser = commands.add_parser("test", help="Build the mod and launch Geometry Dash.")
+    test_parser.add_argument("project", type=Path)
+    test_parser.add_argument("--file", default="main.py")
+    test_parser.add_argument("--ninja", action="store_true")
     run_parser = commands.add_parser("run", help="Launch Geometry Dash using the Geode CLI.")
     run_parser.add_argument("project", type=Path)
+
     scan_parser = commands.add_parser("scan-sdk", help="Index declarations in a local Geode SDK checkout.")
     scan_parser.add_argument("sdk", nargs="?", type=Path,
         default=Path(os.environ.get("GEODE_SDK", "C:/GeodeSDK")))
@@ -59,9 +98,20 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "doctor":
         return _doctor()
+    if args.command == "init":
+        try:
+            project = init_project(args.path, mod_id=args.mod_id, name=args.name,
+                developer=args.developer, description=args.description, version=args.version,
+                geode_version=args.geode_version, gd_version=args.gd_version)
+        except (OSError, ValueError, FileExistsError) as error:
+            print(f"GeodePy init: {error}", file=sys.stderr)
+            return 1
+        print(f"Created GeodePy project: {project}")
+        print("Next: geodepy build " + str(project))
+        return 0
     if args.command == "apis":
         for name, info in sorted(BUILTIN_APIS.items()):
-            print(f"{name:28} {info['kind']:10} {info.get('cpp', '')}")
+            print(f"{name:28} {info['kind']:20} {info.get('cpp', info.get('mod_id', ''))}")
         return 0
     if args.command == "deps":
         for alias, info in sorted(COMMON_DEPENDENCIES.items()):
@@ -103,8 +153,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "run":
         return _run_geode(["run"], args.project.resolve())
+
+    project = args.project.resolve()
     try:
-        output = compile_project(args.project, args.file)
+        output = compile_project(project, args.file)
     except (GeodePyError, OSError) as error:
         print(f"GeodePy: {error}", file=sys.stderr)
         return 1
@@ -114,7 +166,10 @@ def main(argv: list[str] | None = None) -> int:
     command = ["build"]
     if args.ninja:
         command.append("--ninja")
-    return _run_geode(command, args.project.resolve())
+    result = _run_geode(command, project)
+    if result or args.command == "build":
+        return result
+    return _run_geode(["run"], project)
 
 
 if __name__ == "__main__":
