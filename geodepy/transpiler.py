@@ -283,7 +283,7 @@ class FunctionTranspiler:
                         "double" if isinstance(default.value, float) else "std::string")
             key = _cpp_string(node.args[0].value)
             if name == "get_setting":
-                return f"Mod::get()->getSettingValue<{cpp_type}>({key})"
+                return f"(Mod::get()->hasSetting({key}) ? Mod::get()->getSettingValue<{cpp_type}>({key}) : {self.expression(default)})"
             return f"Mod::get()->getSavedValue<{cpp_type}>({key}, {self.expression(default)})"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
