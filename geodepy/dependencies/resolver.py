@@ -126,7 +126,8 @@ class DependencyResolver:
                     symbols.extend({
                         "name": item.name, "kind": item.kind,
                         "qualified_name": item.qualified_name, "header": header,
-                        "signature": item.signature, "parameters": list(item.parameters),
+                        "signature": item.signature, "return_type": item.return_type,
+                        "parameters": list(item.parameters), "parameter_names": list(item.parameter_names),
                         "access": item.access, "is_static": item.is_static,
                         "is_virtual": item.is_virtual, "is_const": item.is_const,
                         "line": item.line,
