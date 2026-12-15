@@ -22,8 +22,10 @@ def test_init_project_creates_native_geode_project(tmp_path):
     assert len(compiled["ui"]) == 1
     assert compiled["ui"][0]["kind"] == "info_button"
     assert 'getChildByID("bottom-menu")' in compiled["cpp"]
-    assert 'createWithSpriteFrameName("GJ_infoBtn_001.png")' in compiled["cpp"]
-    assert "gpyFoundGeodeIcon" in compiled["cpp"]
+    assert 'CCLabelBMFont::create("Quote", "bigFont.fnt")' in compiled["cpp"]
+    assert "CircleButtonSprite::create" in compiled["cpp"]
+    assert 'getChildByID("bottom-menu")' in compiled["cpp"]
+    assert "gpyBottomMenu->updateLayout()" in compiled["cpp"]
     assert (project / "src").is_dir()
     cmake = (project / "CMakeLists.txt").read_text(encoding="utf-8")
     assert "setup_geode_mod" in cmake
