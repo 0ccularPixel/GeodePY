@@ -198,15 +198,16 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported geodepy logging, alert and C++ calls are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
-        if name == "log":
+        if name in {"log", "debug", "warn", "error"}:
             if len(call.args) != 1 or call.keywords:
-                self.fail("geodepy.log expects one message argument.", node)
+                self.fail(f"geodepy.{name} expects one message argument.", node)
             value = call.args[0]
+            level = {"log": "info", "debug": "debug", "warn": "warn", "error": "error"}[name]
             if isinstance(value, ast.Constant) and isinstance(value.value, str):
-                return [indent + "log::info(" + _cpp_string(value.value) + ");"]
+                return [indent + "log::" + level + "(" + _cpp_string(value.value) + ");"]
             if isinstance(value, ast.JoinedStr):
-                return [indent + "log::info(" + self.expression(value) + ");"]
-            return [indent + "log::info(\"{}\", " + self.expression(value) + ");"]
+                return [indent + "log::" + level + "(" + self.expression(value) + ");"]
+            return [indent + "log::" + level + "(\"{}\", " + self.expression(value) + ");"]
         if name == "alert":
             if len(call.args) not in {2, 3} or call.keywords:
                 self.fail("geodepy.alert expects title, message and optional button text.", node)
