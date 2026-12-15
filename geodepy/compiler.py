@@ -31,7 +31,7 @@ def _extract_configuration(tree: ast.Module, filename: str):
                     legacy_mod = node.value
                 if isinstance(target, ast.Name) and target.id == "deps":
                     call = node.value
-                    if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "Deps":
+                    if (isinstance(call, ast.Call) and ((isinstance(call.func, ast.Name) and call.func.id == "Deps") or (isinstance(call.func, ast.Attribute) and call.func.attr == "Deps" and isinstance(call.func.value, ast.Name) and call.func.value.id == "geodepy"))):
                         for keyword in call.keywords:
                             if keyword.arg not in {"loaddep", "optional"}:
                                 continue
