@@ -45,7 +45,7 @@ def add_dependency(manifest_path: str | Path, dependency: dict[str, Any]) -> dic
     dep_id = dependency.get("id")
     if not isinstance(dep_id, str) or not dep_id.strip():
         raise ValueError("dependency requires a non-empty id")
-    version = dependency.get("version", "*")
+    version = dependency.get("version", "any")
     dep_map = manifest.setdefault("dependencies", {})
     if not isinstance(dep_map, dict):
         raise GeodePyError("mod.json dependencies must be an object.", filename=str(path), code="GPY3004")
