@@ -116,6 +116,8 @@ class FunctionTranspiler:
             return self.infer_type(node.args[1])
         if isinstance(node, ast.Attribute) and self._node_id_value(node) is not None:
             return "std::string"
+        if isinstance(node, ast.Call) and self._is_node_id_get(node):
+            return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
@@ -193,6 +195,14 @@ class FunctionTranspiler:
                     self.fail("Python while-else is not supported.", statement)
                 self._collect(statement.body)
 
+    def _is_node_id_get(self, node: ast.Call) -> bool:
+        if not isinstance(node.func, ast.Attribute) or node.func.attr != "get":
+            return False
+        base = node.func.value
+        if isinstance(base, ast.Attribute) and base.attr == "node_ids":
+            return isinstance(base.value, ast.Name) and base.value.id == "geodepy"
+        return isinstance(base, ast.Name) and base.id in self.node_id_aliases
+
     def _node_id_value(self, node: ast.Attribute) -> str | None:
         parts = []
         current: ast.expr = node
@@ -220,6 +230,15 @@ class FunctionTranspiler:
             value = self._node_id_value(node)
             if value is not None:
                 return _cpp_string(value)
+        if isinstance(node, ast.Call) and self._is_node_id_get(node):
+            if len(node.args) != 2 or node.keywords or not all(
+                isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in node.args
+            ):
+                self.fail("NodeIDs get() expects literal layer and node-ID strings.", node)
+            try:
+                return _cpp_string(_NODE_IDS.get(node.args[0].value, node.args[1].value))
+            except (AttributeError, KeyError) as error:
+                self.fail(str(error), node, code="GPY1400")
         if isinstance(node, ast.Constant):
             if isinstance(node.value, str):
                 return _cpp_string(node.value)
