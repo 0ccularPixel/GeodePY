@@ -10,6 +10,7 @@ from geodepy.diagnostics import GeodePyError
 from geodepy.builtins.dependencies import find_dependency
 from geodepy.builtins.node_ids_catalog import render_cpp_header
 from geodepy.dependencies.resolver import DependencyResolver, ResolvedDependency
+from geodepy.dependencies.declarations import DependencySpec
 
 METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer",
     "developers", "geode", "gd", "repository", "issues", "incompatibilities",
@@ -374,8 +375,8 @@ def resolve_project_dependencies(project_path: str | Path, python_file: str = "m
     if not source_path.is_file() or project not in source_path.parents:
         raise GeodePyError(f"Python source file not found inside project: {python_file}", filename=str(project), code="GPY2002")
     result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name)
-    specs = [__import__("geodepy.dependencies", fromlist=["DependencySpec"]).DependencySpec(
-        item["id"], item["version"], item["required"]) for item in result["dependencies"]]
+    specs = [DependencySpec(item["id"], item["version"], item["required"])
+             for item in result["dependencies"]]
     return DependencyResolver(project / ".geodepy" / "dependencies").resolve_all(specs)
 
 
