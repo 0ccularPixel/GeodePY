@@ -197,7 +197,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
             raise GeodePyError("An @geodepy.on_menu function may contain only button() and label() declarations.", filename=filename, line=statement.lineno, code="GPY1101")
         call = statement.value
-        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite"}:
+        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite", "toggle"}:
             raise GeodePyError("Menu declarations must use geodepy.button() or geodepy.label().", filename=filename, line=statement.lineno, code="GPY1101")
         if len(call.args) != 1:
             raise GeodePyError("UI elements require exactly one text argument.", filename=filename, line=statement.lineno, code="GPY1102")
@@ -210,8 +210,10 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
             raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
         allowed = {"position", "id", "scale"}
-        if call.func.attr == "button":
+        if call.func.attr in {"button", "toggle"}:
             allowed.add("on_click")
+        if call.func.attr == "toggle":
+            allowed.add("default")
         unknown = set(kwargs) - allowed
         if unknown:
             raise GeodePyError("Unknown UI argument: " + ", ".join(sorted(unknown)), filename=filename, line=statement.lineno, code="GPY1102")
@@ -225,7 +227,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if not isinstance(scale, (int, float)) or scale <= 0:
             raise GeodePyError("UI scale must be a positive number.", filename=filename, line=statement.lineno, code="GPY1102")
         callback = None
-        if call.func.attr == "button":
+        if call.func.attr in {"button", "toggle"}:
             if "on_click" not in kwargs:
                 raise GeodePyError("Buttons require on_click=callback_function.", filename=filename, line=statement.lineno, code="GPY1103")
             value = kwargs["on_click"]
@@ -233,8 +235,12 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
                 callback = value.id
             else:
                 raise GeodePyError("on_click must reference a top-level @geodepy.on_click function.", filename=filename, line=statement.lineno, code="GPY1103")
+        default = _literal(kwargs["default"], filename, statement.lineno) if "default" in kwargs else False
+        if call.func.attr == "toggle" and not isinstance(default, bool):
+            raise GeodePyError("toggle default must be a boolean.", filename=filename, line=statement.lineno, code="GPY1110")
         elements.append({"kind": call.func.attr, "text": text_value, "x": position[0], "y": position[1],
-                         "id": element_id, "scale": scale, "callback": callback, "line": statement.lineno})
+                         "id": element_id, "scale": scale, "callback": callback,
+                         "default": default, "line": statement.lineno})
     return elements
 
 
