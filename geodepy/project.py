@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-TEMPLATES = {"empty": "Empty project", "structured": "Structured project", "button": "Random-message button example"}
+TEMPLATES = {"empty": "Empty project", "structured": "Structured project", "button": "Button example"}
 
 def _cpp_project_name(mod_id: str) -> str:
     value = re.sub(r"[^A-Za-z0-9_]", "_", mod_id)
@@ -48,36 +48,17 @@ def on_button():
     pass
 '''
     if template == "button":
-        return metadata + '''
-# Click the circular quote button beside the Geode icon for a random message.
+        return metadata + """
+# Add your own button here. Nothing is spawned automatically.
 @geodepy.on_menu
 def menu():
-    geodepy.info_button(
-        text="Quote",
-        on_click=show_random_message,
-        id="geodepy-quote-info-button",
-    )
-
-
-@geodepy.on_click
-def show_random_message():
-    message = geodepy.random_int(1, 5)
-    if message == 1:
-        geodepy.alert("GeodePy", "Hello from your new mod!")
-    elif message == 2:
-        geodepy.alert("GeodePy", "You found the random message button.")
-    elif message == 3:
-        geodepy.alert("GeodePy", "Five messages. One button. Random chaos.")
-    elif message == 4:
-        geodepy.alert("GeodePy", "Keep building cool Geode mods.")
-    else:
-        geodepy.alert("GeodePy", "This message was picked at random!")
+    pass
 
 
 @geodepy.on_load
 def on_load():
-    geodepy.log("Random message example loaded.")
-'''
+    geodepy.log("GeodePy button project loaded.")
+"""
     raise ValueError(f"Unknown project template: {template}")
 
 def init_project(path: str | Path, *, mod_id: str, name: str, developer: str,
