@@ -69,3 +69,18 @@ set_visible, set_scale, set_text, set_position, set_rotation, set_opacity, set_c
 ## 4.8 Current UI limitations
 
 The current declarative UI backend does not yet expose arbitrary nested layouts, touch listeners, text fields, scroll views, table views, custom drawing, general animations or complete event propagation. Those require additional native wrappers and lifecycle/ownership rules.
+
+## 4.9 Extended Cocos2d node operations
+
+The following ID-based calls are also available:
+
+~~~python
+geodepy.set_anchor("status", 0.5, 0.5)
+geodepy.set_scale_xy("status", 1.2, 0.8)
+geodepy.set_content_size("status", 120, 30)
+geodepy.set_z_order("status", 4)
+geodepy.set_cascade_opacity("status", True)
+geodepy.remove_node("status")
+~~~
+
+These calls target nodes in the current menu layer. remove_node detaches the node from its parent and cleans up its actions. Do not call it repeatedly after a node has already been removed.
