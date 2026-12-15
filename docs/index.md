@@ -17,7 +17,8 @@ GeodePy is a Python authoring layer that compiles a supported Python subset into
 9. Limitations and roadmap — current boundaries and work required for a full port.
 10. Geode API coverage map — subsystem-by-subsystem status and full-port requirements.
 11. Examples gallery — annotated sample mods and how to compile them.
-12. Architecture — system overview and design contracts.\n13. Library API — programmatic compiler, project, dependency, Index and SDK scanner APIs.
+12. Architecture — system overview and design contracts.
+13. Library API — programmatic compiler, project, dependency, Index and SDK scanner APIs.
 
 ## Core design
 
