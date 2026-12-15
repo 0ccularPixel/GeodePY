@@ -9,6 +9,7 @@ def test_common_api_catalog_contains_core_types():
 
 
 def test_node_ids_is_a_required_external_mod_dependency():
+    assert NodeIDsIntegration.cpp_include() == "#include <Geode/utils/NodeIDs.hpp>"
     assert NodeIDsIntegration().dependency_manifest_entry() == {
         "geode.node-ids": ">=v1.25.1"
     }
