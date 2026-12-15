@@ -220,3 +220,47 @@ def on_load():
     assert 'gpyToggle2->setPosition(CCPointMake(0.0f - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 / 2.f, -55.0f));' in cpp
     assert 'gpyToggleLabel2->setPosition(CCPointMake(0.0f - gpyToggleGroupWidth2 / 2.f + gpyToggleWidth2 + gpyToggleGap2, -55.0f));' in cpp
     assert 'gpyMenu->addChild(gpyToggleLabel2);' in cpp
+
+
+def test_ui_parent_selects_main_menu_and_relative_corner_coordinates():
+    source = '''
+import geodepy
+geodepy.name = "Parented UI"
+geodepy.id = "test.parented-ui"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Settings", parent="main-menu",
+                    position=(0.96, 0.94), relative=True,
+                    on_click=clicked)
+    geodepy.label("Corner", parent="main-menu",
+                  position=(0.04, 0.94), relative=True)
+    geodepy.button("Custom", parent="custom", parent_id="my-container",
+                   position=(20, 30), on_click=clicked)
+@geodepy.on_click
+def clicked():
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "parents.py")["cpp"]
+    assert 'gpyMainMenu->setID("geodepy-main-menu")' in cpp
+    assert 'getChildByID("my-container")' in cpp
+    assert "0.96f * gpyWinSize.width - gpyWinSize.width / 2.f" in cpp
+    assert "0.94f * gpyWinSize.height - gpyWinSize.height / 2.f" in cpp
+
+
+def test_custom_parent_requires_parent_id():
+    source = '''
+import geodepy
+geodepy.name = "Missing Parent ID"
+geodepy.id = "test.missing-parent-id"
+@geodepy.on_menu
+def menu():
+    geodepy.label("Oops", parent="custom")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    with pytest.raises(GeodePyError, match="parent_id is required"):
+        compile_source(source, "missing_parent.py")
