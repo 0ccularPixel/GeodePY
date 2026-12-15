@@ -78,14 +78,14 @@ def menu():
 
 @geodepy.on_click
 def pressed():
-    geodepy.log("The button was pressed!")
+    geodepy.alert("Button clicked", "Your native callback ran!", "Nice")
 
 @geodepy.on_load
 def on_load():
     geodepy.log("Button Example loaded")
 ```
 
-GeodePy lowers this into a native `MenuLayer` hook, a `CCMenuItemSpriteExtra` button, a bitmap-font label and a C++ callback. UI positions are Cocos2d coordinates relative to the menu/layer. The currently supported callback body is `geodepy.log()`, `geodepy.cpp()`, or `pass`; unsupported Python statements produce source-located compiler diagnostics instead of being silently ignored.
+GeodePy lowers this into a native `MenuLayer` hook, a `CCMenuItemSpriteExtra` button, a bitmap-font label and a C++ callback. UI positions are Cocos2d coordinates relative to the menu/layer. The currently supported callback body is `geodepy.log()`, `geodepy.alert()`, `geodepy.cpp()`, or `pass`; unsupported Python statements produce source-located compiler diagnostics instead of being silently ignored.
 
 ## Built-in node IDs
 
