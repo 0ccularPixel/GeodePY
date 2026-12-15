@@ -236,6 +236,16 @@ def pressed():
     status.set_opacity(200)
     status.set_color(255, 200, 100)
     status.set_text("Hidden")
+    status.move_to(0.25, 100, 200)
+    status.move_by(0.5, 10, 20)
+    status.scale_to(0.3, 1.5)
+    status.scale_by(0.3, 0.5)
+    status.rotate_to(0.3, 45)
+    status.rotate_by(0.3, 15)
+    status.fade_to(0.5, 180)
+    status.fade_in(0.2)
+    status.fade_out(0.2)
+    status.stop_actions()
     visible = status.is_visible()
     x = status.position_x()
     y = status.position_y()
@@ -257,6 +267,14 @@ def on_load():
     assert "gpy_status->setScale(1.25)" in cpp
     assert "gpy_status->setVisible(false)" in cpp
     assert "setString(std::string(\"Hidden\").c_str())" in cpp
+    assert "CCMoveTo::create(0.25, CCPointMake(100, 200))" in cpp
+    assert "CCMoveBy::create(0.5, CCPointMake(10, 20))" in cpp
+    assert "CCScaleTo::create(0.3, 1.5)" in cpp
+    assert "CCRotateTo::create(0.3, 45)" in cpp
+    assert "CCFadeTo::create(0.5, static_cast<GLubyte>(180))" in cpp
+    assert "CCFadeIn::create(0.2)" in cpp
+    assert "CCFadeOut::create(0.2)" in cpp
+    assert "stopAllActions()" in cpp
     assert "removeFromParentAndCleanup(true)" in cpp
 
 
