@@ -89,7 +89,8 @@ def set_toggled(id: str, toggled: bool) -> None:
 
 
 def hook(class_name: str, method_name: str, *, call_original: bool = True,
-         parameters: list[str] | None = None, returns: str = "void"):
+         parameters: list[str] | None = None, returns: str = "void",
+         const_method: bool = False):
     """Declare a native C++ method hook with an explicitly supplied signature."""
     def decorate(function: F) -> F:
         setattr(function, "__geodepy_hook__", {
@@ -98,6 +99,7 @@ def hook(class_name: str, method_name: str, *, call_original: bool = True,
             "call_original": call_original,
             "parameters": parameters or [],
             "returns": returns,
+            "const_method": const_method,
         })
         return function
     return decorate
