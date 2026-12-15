@@ -7,10 +7,9 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-from urllib.parse import urlsplit, urlunsplit
 from typing import Any
 from geodepy.dependencies.declarations import DependencySpec
-from geodepy.index import GeodeWebsiteClient, IndexClient, IndexMod
+from geodepy.index import GeodeWebsiteClient, IndexClient, IndexMod, normalize_repository_url
 from geodepy.sdk import ClangASTScanner
 
 @dataclass(slots=True)
@@ -46,18 +45,12 @@ class DependencyResolver:
             candidate = candidate.get("url")
         if not isinstance(candidate, str) or not candidate.startswith(("https://", "http://")):
             return None
-        parsed = urlsplit(candidate)
-        if parsed.hostname == "github.com":
-            parts = [part for part in parsed.path.split("/") if part]
-            if len(parts) >= 2:
-                return urlunsplit((parsed.scheme, parsed.netloc, "/" + "/".join(parts[:2]), "", ""))
-        return candidate.rstrip("/")
+        return normalize_repository_url(candidate) or candidate.rstrip("/")
 
     def resolve(self, spec: DependencySpec) -> ResolvedDependency:
         mod = self.index.get_mod(spec.id)
-        source_url = self._source_url(mod)
-        if not source_url:
-            source_url = self.website.get_source_url(spec.id)
+        index_source_url = self._source_url(mod)
+        source_url = index_source_url or self.website.get_source_url(spec.id)
         root = self.cache_dir / spec.id
         root.mkdir(parents=True, exist_ok=True)
         (root / "index-metadata.json").write_text(
@@ -70,12 +63,17 @@ class DependencyResolver:
         if (previous_version != (mod.version or "") or previous_source_url != (source_url or "")) and source_dir.exists():
             shutil.rmtree(source_dir)
         version_file.write_text(mod.version or "", encoding="utf-8")
-        source_url_file.write_text(source_url or "", encoding="utf-8")
         source_path = None
         warning = None
         if source_url:
             source_path, warning = self._checkout_source(source_url, source_dir, mod.version)
-        else:
+        if source_path is None and index_source_url:
+            website_source_url = self.website.get_source_url(spec.id)
+            if website_source_url and website_source_url != source_url:
+                source_url = website_source_url
+                source_path, warning = self._checkout_source(source_url, source_dir, mod.version)
+        source_url_file.write_text(source_url or "", encoding="utf-8")
+        if not source_url:
             warning = "Neither the Geode Index metadata nor the Geode website listing exposed a public source repository."
         headers = list(mod.api_headers)
         if source_path and not headers:
