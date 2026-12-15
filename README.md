@@ -376,3 +376,27 @@ def style_button():
     geodepy.set_color("logo", 255, 160, 90)
     geodepy.set_enabled("action-button", False)
 ~~~
+
+
+## Full documentation
+
+The chaptered developer manual is in the [documentation index](docs/index.md). It covers setup, the supported Python language, every currently exposed API, native UI, lifecycle hooks, dependency/source discovery, compiler internals, CLI commands, known limitations and the roadmap.
+
+### Gameplay lifecycle and native helpers
+
+~~~python
+@geodepy.on_update
+def update(dt):
+    if dt > 0.1:
+        geodepy.warn(f"Frame delta: {dt}")
+
+@geodepy.on_load
+def on_load():
+    width = geodepy.window_width()
+    height = geodepy.window_height()
+    geodepy.play_sound("click")
+    roll = geodepy.random_int(1, 100)
+    geodepy.log(f"View: {width} x {height}; roll: {roll}")
+~~~
+
+The update decorator lowers to a typed PlayLayer postUpdate hook. Window dimensions, random helpers and sound playback lower to native Geode/Cocos2d calls. See the API reference for exact constraints.
