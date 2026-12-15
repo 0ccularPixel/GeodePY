@@ -21,6 +21,11 @@ def pressed():
     geodepy.set_visible("logo", False)
     geodepy.set_scale("logo", 1.5)
     geodepy.set_text("status", "Updated")
+    geodepy.set_position("logo", 5, 6)
+    geodepy.set_rotation("logo", 90)
+    geodepy.set_opacity("logo", 128)
+    geodepy.set_color("logo", 255, 100, 50)
+    geodepy.set_enabled("hide", False)
 
 @geodepy.on_load
 def on_load():
