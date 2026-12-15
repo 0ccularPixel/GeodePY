@@ -418,3 +418,14 @@ def pressed():
 Image buttons use a project resource sprite and a native CCMenuItemSpriteExtra callback.
 
 Additional node helpers are available for anchor points, independent X/Y scale, content size, z-order, cascade opacity and removal. See the [native UI chapter](docs/ui.md).
+
+
+### Index the installed Geode SDK
+
+The regular scan-sdk command provides a quick regex inventory. For a semantic Clang AST index of the installed SDK:
+
+~~~powershell
+geodepy scan-sdk C:\GeodeSDK --clang --max-headers 250 --output .geodepy\sdk-clang-index.json
+~~~
+
+Set --max-headers 0 to attempt every public header. The JSON includes parsed declarations and failures for headers that require additional compiler arguments.
