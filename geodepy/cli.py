@@ -82,7 +82,6 @@ def main(argv: list[str] | None = None) -> int:
     resolve_parser = commands.add_parser("resolve", help="Resolve dependencies and inspect their public API source.")
     resolve_parser.add_argument("project", type=Path)
     resolve_parser.add_argument("--file", default="main.py")
-    resolve_parser.add_argument("--cache", type=Path, default=None)
     build_parser = commands.add_parser("build", help="Compile Python source, then run geode build.")
     build_parser.add_argument("project", type=Path)
     build_parser.add_argument("--file", default="main.py")
