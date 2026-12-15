@@ -78,9 +78,9 @@ def on_load():
     try:
         compile_source(source)
     except GeodePyError as error:
-        assert error.code == "GPY1109"
+        assert error.code == "GPY1302"
     else:
-        raise AssertionError("Expected Python hook parameters to be rejected")
+        raise AssertionError("Expected hook parameter mismatch to be rejected")
 
 
 def test_parameterized_void_hook_forwards_typed_arguments():
