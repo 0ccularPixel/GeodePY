@@ -49,10 +49,11 @@ def on_button():
 '''
     if template == "button":
         return metadata + '''
-# Click the circular info icon beside the Geode icon for a random quote.
+# Click the circular quote button beside the Geode icon for a random message.
 @geodepy.on_menu
 def menu():
     geodepy.info_button(
+        text="Quote",
         on_click=show_random_message,
         id="geodepy-quote-info-button",
     )
