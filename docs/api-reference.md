@@ -433,3 +433,44 @@ def create_search():
 ```
 
 Controller input can currently be configured through Geode keybind settings and handled with `@geodepy.on_keybind`; a separate raw controller-event callback is not exposed yet. The keyboard callback reports the SDK's key/action/modifier values as integers rather than converting them into Python enums.
+
+
+## 3.22 Mutable JSON objects and arrays
+
+GeodePy uses Geode's `matjson::Value` type for native JSON values.
+
+```python
+data = geodepy.json_object()
+items = geodepy.json_array()
+
+geodepy.json_set_string(data, "name", "GeodePy")
+geodepy.json_set_int(data, "version", 2)
+geodepy.json_set_number(data, "progress", 0.75)
+geodepy.json_set_bool(data, "enabled", True)
+geodepy.json_set(data, "items", items)
+
+geodepy.json_push(items, "first")
+geodepy.json_push(items, 2)
+
+nested = geodepy.json_get_value(data, "items")
+first = geodepy.json_value_at(nested, 0)
+text = geodepy.json_dump(data)
+```
+
+The setter functions mutate the native object in place. Object keys must be literal strings. `json_get_value` returns a nested object value, and `json_value_at` returns a nested array value or a null JSON value when the index is out of range. Existing typed getters and `json_size` remain available. Full Python-style iteration over object keys and arbitrary JSON arrays is not implemented yet; use `range(geodepy.json_size(array))` with `json_value_at` for array traversal.
+
+## 3.23 Audio and resource loading
+
+```python
+geodepy.preload_sound("click.ogg")
+geodepy.preload_music("menu.mp3")
+geodepy.play_music("menu.mp3", True, 0.5, 0)
+geodepy.stop_music(0)
+geodepy.set_music_volume(0.6)
+geodepy.set_sound_volume(0.8)
+
+geodepy.load_sprite_sheet("sprites.plist")
+icon = geodepy.sprite_file("icons/tool.png")
+```
+
+Audio calls use Geometry Dash's FMODAudioEngine. Resource paths must be literal strings so the compiler can validate the generated calls. `load_sprite_sheet` loads a Cocos2d plist and its associated texture into the sprite-frame cache; `sprite_file` creates a sprite directly from an image path. These APIs do not package assets automatically: include the files in your mod resources and reference their runtime paths.
