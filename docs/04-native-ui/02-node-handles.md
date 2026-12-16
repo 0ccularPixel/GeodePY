@@ -128,3 +128,22 @@ formatted = geodepy.json_dump(response, 2)
 Available helpers: `json_parse(source)`, `json_get_string(value, key, default)`, `json_get_int(...)`, `json_get_number(...)`, `json_get_bool(...)`, `json_has(value, key)`, `json_size(value)`, `json_string_at(value, index, default)` and `json_dump(value, indentation=2)`.
 
 The getters are intentionally typed and return the supplied default when a key is absent or has the wrong type. Keys must be literal strings so the compiler can validate and safely lower the call. `json_size` works for arrays and objects; `json_string_at` reads string array entries only. This is an initial read-oriented API: nested object handles, object iteration, JSON mutation and typed serialization are still planned. Parsing errors currently produce an empty object; use `geodepy.cpp()` with `matjson::Value::parse` if your mod needs detailed parse diagnostics.
+
+## Mod-private file storage
+
+`read_file(path, default="")` and `write_file(path, contents)` operate relative to the mod's private Geode save directory:
+
+~~~python
+config = geodepy.read_file("settings.json", "{}")
+settings = geodepy.json_parse(config)
+volume = geodepy.json_get_number(settings, "volume", 0.8)
+
+updated = geodepy.write_file(
+    "settings.json",
+    '{"volume": 0.8}'
+)
+if updated:
+    geodepy.notify("Settings saved", "success")
+~~~
+
+Paths are intended to be relative filenames inside the mod's save directory. `read_file` returns the default when reading fails; `write_file` returns whether Geode's write operation succeeded. These wrappers do not create missing parent directories, provide binary I/O, or expose arbitrary filesystem access. Keep user-controlled paths validated by your own mod before passing them to file helpers.
