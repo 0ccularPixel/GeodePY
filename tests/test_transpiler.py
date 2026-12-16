@@ -235,3 +235,27 @@ def on_load():
     assert "gpyInput->setEnabled(true)" in cpp
     assert 'getChildByIDRecursive("search-results")' in cpp
     assert "removeAllChildrenWithCleanup(true)" in cpp
+
+
+def test_native_matjson_parse_and_typed_accessors():
+    cpp = _compile("""
+payload = geodepy.json_parse('{"mods":[{"name":"Example"}],"enabled":true,"count":3}')
+name = geodepy.json_get_string(payload, "name", "unknown")
+count = geodepy.json_get_int(payload, "count", 0)
+ratio = geodepy.json_get_number(payload, "ratio", 1.5)
+enabled = geodepy.json_get_bool(payload, "enabled", False)
+has_count = geodepy.json_has(payload, "count")
+size = geodepy.json_size(payload)
+first = geodepy.json_string_at(payload, 0, "missing")
+encoded = geodepy.json_dump(payload)
+geodepy.log(f"{name} {count} {ratio} {enabled} {has_count} {size} {first} {encoded}")
+""")
+    assert "#include <matjson.hpp>" in cpp
+    assert "matjson::parse(" in cpp
+    assert "gpyField.unwrap().as<std::string>()" in cpp
+    assert "gpyField.unwrap().as<long long>()" in cpp
+    assert "gpyField.unwrap().as<double>()" in cpp
+    assert "gpyField.unwrap().as<bool>()" in cpp
+    assert ".contains(" in cpp
+    assert ".size()" in cpp
+    assert ".dump(static_cast<int>(" in cpp
