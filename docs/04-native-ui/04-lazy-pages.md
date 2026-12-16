@@ -94,8 +94,12 @@ The current native factory registry supports:
 | `LevelSelectLayer` | Opens the level selector (initial page). |
 | `LevelSearchLayer` | Opens the level search screen (default search mode). |
 | `ChallengesPage` | Creates and displays the quests/challenges popup. |
+| `MoreOptionsLayer` | Creates and displays the More Options popup. |
+| `OptionsLayer` | Creates and attaches the Options dropdown layer. |
+| `AccountLayer` | Creates and attaches the Account dropdown layer. |
+| `AchievementsLayer` | Creates and attaches the Achievements dropdown layer. |
 
-Scene-based routes use a fade transition. Popup routes call the popup's native `show()` method. The factory list is deliberately explicit: different GD layers have different constructor arguments and display lifecycles, so GeodePy does not guess a constructor for arbitrary C++ class names.
+Scene-based routes use a fade transition. Popup routes call the popup's native `show()` method; dropdown routes attach their created layer to the current scene. The factory list is deliberately explicit: different GD layers have different constructor arguments and display lifecycles, so GeodePy does not guess a constructor for arbitrary C++ class names.
 
 ### Existing node IDs
 
