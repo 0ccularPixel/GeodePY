@@ -737,12 +737,22 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
                     filename=str(cmake_path), code="GPY2010")
             imgui_cmake = (
                 marker + "\n"
-                + 'set(IMGUI_VERSION "v1.92.3" CACHE STRING "Dear ImGui version used by GeodePy")\n'
-                + 'set(GEODEPY_IMGUI_COCOS_REF "main" CACHE STRING "gd-imgui-cocos Git ref")\n'
-                + 'CPMAddPackage("gh:matcool/gd-imgui-cocos#${GEODEPY_IMGUI_COCOS_REF}")\n'
+                + 'set(GEODEPY_IMGUI_COCOS_COMMIT "934958c68b1f050a8976d893584fa71368c1df1f" CACHE STRING "Pinned gd-imgui-cocos commit")\n'
+                + 'set(GEODEPY_IMGUI_VERSION "v1.92.4" CACHE STRING "Dear ImGui version used by GeodePy")\n'
+                + 'set(IMGUI_VERSION "${GEODEPY_IMGUI_VERSION}")\n'
+                + 'CPMAddPackage("gh:matcool/gd-imgui-cocos#${GEODEPY_IMGUI_COCOS_COMMIT}")\n'
                 + 'target_link_libraries(${PROJECT_NAME} imgui-cocos)\n\n'
             )
-            cmake_text = cmake_text.replace(setup_line, imgui_cmake + setup_line, 1)
+            if marker in cmake_text:
+                managed_start = cmake_text.index(marker)
+                managed_end = cmake_text.find(setup_line, managed_start)
+                if managed_end < 0:
+                    raise GeodePyError(
+                        "The existing GeodePy ImGui CMake block is missing setup_geode_mod(...).",
+                        filename=str(cmake_path), code="GPY2010")
+                cmake_text = cmake_text[:managed_start] + imgui_cmake + cmake_text[managed_end:]
+            else:
+                cmake_text = cmake_text.replace(setup_line, imgui_cmake + setup_line, 1)
             _write_if_changed(cmake_path, cmake_text)
     manifest_path = project / "mod.json"
     try:
