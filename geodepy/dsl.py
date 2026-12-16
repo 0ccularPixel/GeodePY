@@ -350,3 +350,20 @@ def on_web_response(function: F) -> F:
 def web_get(url: str, callback: F) -> None:
     """Fetch a URL asynchronously and call a @geodepy.on_web_response handler."""
     raise RuntimeError("GeodePy web requests are compiled into native Geode code.")
+
+
+def container():
+    """Create a plain Cocos2d CCNode container."""
+    raise RuntimeError("GeodePy native node factories are compiled into C++.")
+
+def label_node(text: str):
+    """Create a native bitmap-font label node."""
+    raise RuntimeError("GeodePy native node factories are compiled into C++.")
+
+def sprite_node(frame: str):
+    """Create a sprite node from a loaded sprite-frame name."""
+    raise RuntimeError("GeodePy native node factories are compiled into C++.")
+
+def web_request(method: str, url: str, body: str, callback: F) -> None:
+    """Send an asynchronous HTTP request and dispatch its text response."""
+    raise RuntimeError("GeodePy web requests are compiled into native Geode code.")
