@@ -423,3 +423,18 @@ def read_file(path: str, default: str = "") -> str:
 def write_file(path: str, contents: str) -> bool:
     """Write UTF-8 text to this mod's private save directory."""
     raise RuntimeError("GeodePy file calls are compiled into native C++.")
+
+
+def on_web_progress(function: F) -> F:
+    """Mark a callback receiving download and upload progress percentages (-1 when unknown)."""
+    return _mark("WebProgress", function)
+
+def web_request_ex(request_id: str, method: str, url: str, body: str,
+                   headers: dict[str, str], params: dict[str, str], timeout: float,
+                   callback: F, progress_callback: F | None = None) -> None:
+    """Send a configured asynchronous request; request_id can later be cancelled."""
+    raise RuntimeError("GeodePy web requests are compiled into native Geode code.")
+
+def cancel_web_request(request_id: str) -> None:
+    """Cancel a pending configured web request by its request ID."""
+    raise RuntimeError("GeodePy web requests are compiled into native Geode code.")
