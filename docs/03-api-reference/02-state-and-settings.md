@@ -37,3 +37,8 @@ def open_panel():
 `@geodepy.on_keybind(setting_id)` connects a parameterless Python callback to that setting. Geode dispatches the event globally; GeodePy only runs the callback on key-down and ignores key-repeat events. The setting ID must exist in `geodepy.settings` and have `type="keybind"`. Modifier names include Ctrl/Control, Shift, Alt/Option and Super/Windows. Geode also supports controller keys and multiple default bindings.
 
 Keybind settings use Geode's built-in keybind system; they do not require the legacy Custom Keybinds mod. See the [Geode keybind settings documentation](https://github.com/geode-sdk/docs/blob/main/mods/settings.md#keybind).
+
+---
+
+| [Prev Page](01-utilities.md) | 3.2 - Settings and State | [Next Page](03-mod-integrations.md) |
+|:---|:---:|---:|
