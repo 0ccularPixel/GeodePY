@@ -10,3 +10,8 @@ This chapter catalogues the public Python authoring helpers and explains their n
 - [3.4 Complete API catalog](../api-reference.md)
 
 The API is compile-time syntax. Calling these functions in an ordinary Python interpreter raises a deliberate error because their implementation is generated as C++.
+
+---
+
+| [Prev Page](../02-python-authoring/03-lifecycle.md) | Chapter 3 - API Reference | [Next Page](01-utilities.md) |
+|:---|:---:|---:|
