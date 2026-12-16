@@ -341,3 +341,12 @@ def scroll_layer(width: float, height: float):
 def loading_spinner(size: float = 32.0):
     """Create a native Geode LoadingSpinner node."""
     raise RuntimeError("GeodePy native node factories are compiled into C++.")
+
+
+def on_web_response(function: F) -> F:
+    """Mark a callback receiving an asynchronous web response body and HTTP status."""
+    return _mark("WebResponse", function)
+
+def web_get(url: str, callback: F) -> None:
+    """Fetch a URL asynchronously and call a @geodepy.on_web_response handler."""
+    raise RuntimeError("GeodePy web requests are compiled into native Geode code.")
