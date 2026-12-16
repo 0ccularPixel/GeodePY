@@ -535,3 +535,8 @@ Additional node methods include:
 - `set_cascade_color(enabled)` for RGBA nodes.
 
 The eased actions wrap Cocos2d interval actions in `CCEaseInOut`. Sprite and RGBA-specific controls use runtime type checks; they safely do nothing when the target node is not the required type.
+
+---
+
+| [Prev Page](03-api-reference/03-mod-integrations.md) | 3.4 - Complete API Catalog | [Next Page](04-native-ui/index.md) |
+|:---|:---:|---:|
