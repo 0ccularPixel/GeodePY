@@ -616,7 +616,7 @@ class FunctionTranspiler:
             elif method == "set_color":
                 code = f"static_cast<CCNodeRGBA*>({variable})->setColor(ccColor3B{{static_cast<GLubyte>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]})}});"
             elif method == "set_enabled":
-                code = f"static_cast<CCMenuItem*>({variable})->setEnabled({args[0]});"
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setEnabled({args[0]}); else if (auto gpyItem = typeinfo_cast<CCMenuItem*>({variable})) gpyItem->setEnabled({args[0]});"
             elif method == "set_text":
                 value = args[0]
                 if isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str):
