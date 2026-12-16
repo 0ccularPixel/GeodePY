@@ -147,7 +147,7 @@ def draw_overlay():
     geodepy.imgui_end()
 ```
 
-The callback runs every frame. Keep it lightweight and store persistent state through Geode settings or saved values. The first native configure downloads `gd-imgui-cocos`; its CMake ref can be changed through `GEODEPY_IMGUI_COCOS_REF`. ImGui support requires a network connection on the first build and has not yet been verified across every Geode target platform.
+The callback runs every frame. Keep it lightweight and store persistent state through Geode settings or saved values. The first native configure downloads a pinned, Geometry Dash 2.209-compatible `gd-imgui-cocos` revision; its commit and Dear ImGui version can be changed through `GEODEPY_IMGUI_COCOS_COMMIT` and `GEODEPY_IMGUI_VERSION` in CMake. ImGui support requires a network connection on the first build and has not yet been verified across every Geode target platform.
 
 ## Optional mod integrations
 
