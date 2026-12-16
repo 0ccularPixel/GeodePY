@@ -910,3 +910,29 @@ def on_load():
 """
     with pytest.raises(GeodePyError, match="on_web_response"):
         compile_source(source, "bad_web_callback.py")
+
+
+
+def test_textinput_set_callback_dispatches_to_native_python_handler():
+    source = """
+import geodepy
+geodepy.name = "Text callback"
+geodepy.id = "test.text-callback"
+@geodepy.on_text_change
+def changed(value):
+    geodepy.log(value)
+@geodepy.on_click
+def create():
+    field = geodepy.text_input(260, "Search")
+    field.set_callback(changed)
+@geodepy.on_menu
+def menu():
+    geodepy.button("Create", on_click=create)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "text_callback.py")["cpp"]
+    assert "setCallback([](std::string const& value)" in cpp
+    assert "gpy_text_change_changed(value)" in cpp
+    assert "static void gpy_text_change_changed(std::string const& value)" in cpp
