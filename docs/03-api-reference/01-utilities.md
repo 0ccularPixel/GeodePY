@@ -41,3 +41,6 @@ def refresh():
 ~~~
 
 `web_get` uses Geode's asynchronous WebRequest and dispatches the callback on the main thread. The callback must be a top-level `@geodepy.on_web_response` function with exactly two parameters: response body text and HTTP status code. Network errors produce an empty body and the response's status value; always validate status and content before parsing. This API does not block the game thread.
+
+
+For other HTTP verbs or a text request body, use `web_request(method, url, body, callback)`. Supported methods are GET, POST, PUT, PATCH and DELETE. It uses the same asynchronous response callback contract as `web_get`. Prefer GET for public index catalogue retrieval.
