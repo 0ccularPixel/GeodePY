@@ -102,6 +102,16 @@ class FunctionTranspiler:
                 return "long long"
             return "const char*"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
+            if node.func.attr == "json_parse":
+                return "matjson::Value"
+            if node.func.attr in {"json_get_string", "json_string_at", "json_dump"}:
+                return "std::string"
+            if node.func.attr == "json_get_number":
+                return "double"
+            if node.func.attr in {"json_get_int", "json_size"}:
+                return "long long"
+            if node.func.attr in {"json_get_bool", "json_has"}:
+                return "bool"
             if node.func.attr in {"window_width", "window_height", "random_float"}:
                 return "double"
             if node.func.attr == "random_int":
@@ -383,6 +393,39 @@ class FunctionTranspiler:
             return value + ".empty()"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
             name = node.func.attr
+            if name == "json_parse":
+                if len(node.args) != 1 or node.keywords:
+                    self.fail("geodepy.json_parse expects one JSON string.", node)
+                source = self.expression(node.args[0])
+                return "([&]() { auto gpyParsed = matjson::parse(" + source + "); return gpyParsed.isOk() ? gpyParsed.unwrap() : matjson::Value::object(); }())"
+            if name in {"json_get_string", "json_get_int", "json_get_number", "json_get_bool"}:
+                if len(node.args) not in {2, 3} or node.keywords:
+                    self.fail("JSON getters expect a value, literal key and optional default.", node)
+                value, key = self.expression(node.args[0]), self.expression(node.args[1])
+                if not isinstance(node.args[1], ast.Constant) or not isinstance(node.args[1].value, str):
+                    self.fail("JSON getter keys must be literal strings.", node)
+                cpp_type = {"json_get_string": "std::string", "json_get_int": "long long", "json_get_number": "double", "json_get_bool": "bool"}[name]
+                fallback = self.expression(node.args[2]) if len(node.args) == 3 else {"std::string": 'std::string("")', "long long": "0LL", "double": "0.0", "bool": "false"}[cpp_type]
+                return "([&]() { auto gpyField = " + value + ".get(" + key + "); if (!gpyField.isOk()) return " + fallback + "; auto gpyConverted = gpyField.unwrap().as<" + cpp_type + ">(); return gpyConverted.isOk() ? gpyConverted.unwrap() : " + fallback + "; }())"
+            if name == "json_has":
+                if len(node.args) != 2 or node.keywords or not isinstance(node.args[1], ast.Constant) or not isinstance(node.args[1].value, str):
+                    self.fail("geodepy.json_has expects a JSON value and literal key.", node)
+                return "(" + self.expression(node.args[0]) + ".contains(" + self.expression(node.args[1]) + "))"
+            if name == "json_size":
+                if len(node.args) != 1 or node.keywords:
+                    self.fail("geodepy.json_size expects one JSON value.", node)
+                return "static_cast<long long>(" + self.expression(node.args[0]) + ".size())"
+            if name == "json_string_at":
+                if len(node.args) not in {2, 3} or node.keywords:
+                    self.fail("geodepy.json_string_at expects an array, index and optional default.", node)
+                value, index = self.expression(node.args[0]), self.expression(node.args[1])
+                fallback = self.expression(node.args[2]) if len(node.args) == 3 else 'std::string("")'
+                return "([&]() { auto gpyItem = " + value + ".get(static_cast<std::size_t>(" + index + ")); if (!gpyItem.isOk()) return " + fallback + "; auto gpyConverted = gpyItem.unwrap().as<std::string>(); return gpyConverted.isOk() ? gpyConverted.unwrap() : " + fallback + "; }())"
+            if name == "json_dump":
+                if len(node.args) not in {1, 2} or node.keywords:
+                    self.fail("geodepy.json_dump expects a JSON value and optional indentation.", node)
+                indent = self.expression(node.args[1]) if len(node.args) == 2 else "2"
+                return "(" + self.expression(node.args[0]) + ".dump(static_cast<int>(" + indent + ")))"
             if name == "scene_node":
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.scene_node expects one literal node ID.", node)
