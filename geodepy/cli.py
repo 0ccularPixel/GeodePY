@@ -166,7 +166,9 @@ def _choose_option(title: str, options: list[tuple[str, str]]) -> str:
         print(f"  ╚══════════════════════════════════════════════════════════════╝{_UI.RESET}")
         print()
         print(f"  {_UI.WHITE}{_UI.BOLD}{title}{_UI.RESET}")
-        print(f"  {_UI.MUTED}Choose a starting point for your next Geometry Dash mod.{_UI.RESET}")
+        prompt = ("Choose a native build action and compiler backend." if "BUILD" in title.upper()
+                   else "Choose a starting point for your next Geometry Dash mod.")
+        print(f"  {_UI.MUTED}{prompt}{_UI.RESET}")
         print()
         for index, (key, label) in enumerate(options):
             subtitle, description = descriptions[key]
@@ -331,6 +333,10 @@ def main(argv: list[str] | None = None) -> int:
             ("ninja", "Force Ninja"),
             ("default", "Geode CLI default backend"),
         ])
+        if backend == "ninja" and not shutil.which("ninja"):
+            print(f"  {_UI.GREEN}Ninja was selected but could not be found on PATH.{_UI.RESET}", file=sys.stderr)
+            print("  Install Ninja or choose Automatic / Geode CLI default.")
+            return 1
         args.ninja = backend == "ninja"
         args.no_ninja = backend == "default"
     if args.command == "init":
