@@ -270,7 +270,7 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 project({cpp_name} VERSION {version.lstrip("v")})
 
-file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp compiled/*.cpp)
 add_library(${{PROJECT_NAME}} SHARED ${{SOURCES}})
 
 if (NOT DEFINED ENV{{GEODE_SDK}})
