@@ -495,3 +495,12 @@ def on_load():
     compile_project(tmp_path)
     cmake = (tmp_path / "CMakeLists.txt").read_text(encoding="utf-8")
     assert cmake.count("GeodePy ImGui integration") == 1
+
+
+def test_is_mod_installed_generates_native_loader_check():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    if geodepy.is_mod_installed("author.optional-mod"):\n        geodepy.log("optional mod is installed")',
+    )
+    cpp = compile_source(source, "integration.py")["cpp"]
+    assert 'Loader::get()->isModInstalled("author.optional-mod")' in cpp
