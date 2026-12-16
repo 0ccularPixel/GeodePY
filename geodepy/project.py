@@ -147,7 +147,7 @@ def on_load():
 """
     if template == "integration":
         return metadata + """\ndeps = geodepy.Deps(
-    optional=["geode.node-ids"],
+    optional=["geode.node-ids", "geode.custom-keybinds"],
 )
 
 @geodepy.on_menu
@@ -158,9 +158,14 @@ def menu():
 @geodepy.on_click
 def check_integrations():
     if geodepy.is_mod_loaded("geode.node-ids"):
-        geodepy.alert("Integration", "NodeIDs is installed and loaded.")
+        geodepy.log("NodeIDs is loaded")
     else:
-        geodepy.alert("Integration", "NodeIDs is not currently loaded.")
+        geodepy.log("NodeIDs is not loaded")
+
+    if geodepy.is_mod_loaded("geode.custom-keybinds"):
+        geodepy.alert("Integration", "Custom Keybinds is loaded.")
+    else:
+        geodepy.alert("Integration", "Custom Keybinds is not currently loaded.")
 
 @geodepy.on_load
 def on_load():
