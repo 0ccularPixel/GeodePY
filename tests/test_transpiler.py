@@ -216,4 +216,4 @@ def on_load():
     assert "geode::ScrollLayer::create" in cpp
     assert "geode::LoadingSpinner::create" in cpp
     assert "getClippingNode()->addChild" in cpp
-    assert "setMaxCharCount" in cpp
+    assert "setMaxCharCount" in cpp\n    assert "getString()" in cpp\n    assert "gpyInput->setEnabled(true)" in cpp
