@@ -419,6 +419,15 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             if not isinstance(setting_id, str) or not setting_id.strip():
                 raise GeodePyError("Keybind setting IDs must be non-empty literal strings.", filename=filename, line=function.lineno, code="GPY1501")
             keybind_handlers.append((function, setting_id))
+    web_response_names = {handler.name for handler in web_response_handlers}
+    for function in functions:
+        for node in ast.walk(function):
+            if isinstance(node, ast.Call) and (_is_geodepy_call(node, "web_get") or _is_geodepy_call(node, "web_request")):
+                if len(node.args) != 2 or not isinstance(node.args[1], ast.Name) or node.args[1].id not in web_response_names:
+                    raise GeodePyError("web_get callback must name a function decorated with @geodepy.on_web_response.", filename=filename, line=node.lineno, code="GPY1702")
+            if isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request"):
+                if len(node.args) != 4 or not isinstance(node.args[3], ast.Name) or node.args[3].id not in web_response_names:
+                    raise GeodePyError("web_request callback must name a function decorated with @geodepy.on_web_response.", filename=filename, line=node.lineno, code="GPY1702")
     callbacks = {n.name: n for n in functions if _decorated(n, "on_click")}
     hook_handlers = []
     for function in functions:
@@ -574,7 +583,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         and node.func.attr in sdk_headers
     }
     generated.extend("#include <" + header + ">" for header in sorted(used_sdk_headers))
-    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "web_get")
+    if any(isinstance(node, ast.Call) and (_is_geodepy_call(node, "web_get") or _is_geodepy_call(node, "web_request"))
            for function in functions for node in ast.walk(function)):
         generated.extend(["#include <Geode/utils/web.hpp>", "#include <Geode/utils/async.hpp>"])
     if game_menu_calls:
