@@ -8,7 +8,7 @@ geodepy.developer = "GeodePy Examples"
 
 # Optional dependencies are declared in mod.json but do not prevent loading
 # when the dependency is unavailable.
-deps = geodepy.Deps(optional=["geode.node-ids"])
+deps = geodepy.Deps(optional=["geode.node-ids", "geode.custom-keybinds"])
 
 
 @geodepy.on_menu
@@ -19,12 +19,17 @@ def menu():
 
 @geodepy.on_click
 def check_mod():
-    if geodepy.is_mod_loaded("geode.node-ids"):
-        geodepy.set_text("integration-status", "NodeIDs is loaded")
-        geodepy.alert("Integration", "NodeIDs is currently loaded.")
+    node_ids_loaded = geodepy.is_mod_loaded("geode.node-ids")
+    keybinds_loaded = geodepy.is_mod_loaded("geode.custom-keybinds")
+    if node_ids_loaded and keybinds_loaded:
+        geodepy.set_text("integration-status", "NodeIDs + Custom Keybinds loaded")
+    elif node_ids_loaded:
+        geodepy.set_text("integration-status", "NodeIDs loaded")
+    elif keybinds_loaded:
+        geodepy.set_text("integration-status", "Custom Keybinds loaded")
     else:
-        geodepy.set_text("integration-status", "NodeIDs is not loaded")
-        geodepy.alert("Integration", "NodeIDs is not currently loaded.")
+        geodepy.set_text("integration-status", "No optional integrations loaded")
+    geodepy.alert("Integration", f"NodeIDs: {node_ids_loaded}; Custom Keybinds: {keybinds_loaded}")
 
 
 @geodepy.on_load
