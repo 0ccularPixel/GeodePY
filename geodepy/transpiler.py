@@ -919,9 +919,10 @@ class FunctionTranspiler:
                 indent + "    });",
             ]
         if name == "web_request_ex":
-            if len(call.args) != 9 or call.keywords:
+            if len(call.args) not in {8, 9} or call.keywords:
                 self.fail("web_request_ex expects request ID, method, URL, body, headers, params, timeout, response callback and optional progress callback.", node)
-            request_id, method_node, url_node, body_node, headers_node, params_node, timeout_node, response_node, progress_node = call.args
+            request_id, method_node, url_node, body_node, headers_node, params_node, timeout_node, response_node = call.args[:8]
+            progress_node = call.args[8] if len(call.args) == 9 else ast.Constant(None)
             if not isinstance(request_id, ast.Constant) or not isinstance(request_id.value, str) or not request_id.value:
                 self.fail("web_request_ex request ID must be a non-empty literal string.", request_id)
             if not isinstance(method_node, ast.Constant) or not isinstance(method_node.value, str):
