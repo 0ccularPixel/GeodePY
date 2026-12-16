@@ -405,3 +405,31 @@ panel.set_column_layout(8, False)
 `set_row_layout(gap, grow_cross_axis)` and `set_column_layout(gap, grow_cross_axis)` create a Geode RowLayout or ColumnLayout, apply it to the node, and update child positions. `update_layout()` reapplies the current layout after adding or removing children.
 
 Node handles also support `set_skew(x, y)` and `set_tag(tag)`. Eased actions are available as `move_to_eased(duration, x, y, rate)`, `scale_to_eased(duration, scale, rate)`, `fade_to_eased(duration, opacity, rate)`, and `rotate_to_eased(duration, degrees, rate)`. These use Cocos2d's CCEaseInOut wrapper around the corresponding interval action. Existing non-eased actions remain available.
+
+
+## 3.21 Keyboard and focus events
+
+Use `@geodepy.on_keyboard` for Geode's global keyboard input event. It receives the Cocos key code, an action value, and modifier bits.
+
+```python
+@geodepy.on_keyboard
+def keyboard(key, action, modifiers):
+    # action: 0 = press, 1 = release, 2 = repeat
+    geodepy.log(key)
+```
+
+The callback is registered for the mod lifetime and returns `ListenerResult::Propagate`, so Geode and the game continue processing the event. It observes global keyboard input; it does not consume keys or filter them by focused node. For TextInput focus changes, attach a dedicated callback:
+
+```python
+@geodepy.on_text_focus
+def search_focus_changed(focused):
+    if focused:
+        geodepy.log("Search field focused")
+
+@geodepy.on_click
+def create_search():
+    field = geodepy.text_input(240, "Search")
+    field.set_focus_callback(search_focus_changed)
+```
+
+Controller input can currently be configured through Geode keybind settings and handled with `@geodepy.on_keybind`; a separate raw controller-event callback is not exposed yet. The keyboard callback reports the SDK's key/action/modifier values as integers rather than converting them into Python enums.
