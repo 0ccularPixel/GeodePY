@@ -420,7 +420,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "on_web_progress", "on_confirm", "on_file_picked", "page")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "on_web_progress", "on_confirm", "on_file_picked", "on_keyboard", "on_text_focus", "page")
         ) and not _has_hook_decorator(node):
             # Plain functions are native helper functions. Their parameter types
             # are explicit annotations so the generated C++ signature is stable.
@@ -440,10 +440,18 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     web_progress_handlers = [n for n in functions if _decorated(n, "on_web_progress")]
     confirm_handlers = [n for n in functions if _decorated(n, "on_confirm")]
     file_picked_handlers = [n for n in functions if _decorated(n, "on_file_picked")]
+    keyboard_handlers = [n for n in functions if _decorated(n, "on_keyboard")]
+    text_focus_handlers = [n for n in functions if _decorated(n, "on_text_focus")]
     text_change_handlers = [n for n in functions if _decorated(n, "on_text_change")]
     for handler in text_change_handlers:
         if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_text_change handler must accept exactly one parameter (value).", filename=filename, line=handler.lineno, code="GPY1710")
+    for handler in keyboard_handlers:
+        if len(handler.args.args) != 3 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
+            raise GeodePyError("@geodepy.on_keyboard handler must accept exactly (key, action, modifiers).", filename=filename, line=handler.lineno, code="GPY1730")
+    for handler in text_focus_handlers:
+        if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
+            raise GeodePyError("@geodepy.on_text_focus handler must accept exactly one parameter (focused).", filename=filename, line=handler.lineno, code="GPY1731")
     for handler in confirm_handlers:
         if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_confirm handler must accept exactly one parameter (confirmed).", filename=filename, line=handler.lineno, code="GPY1720")
@@ -506,6 +514,11 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             if isinstance(node, ast.Call) and _is_geodepy_call(node, "pick_file"):
                 if not node.args or not isinstance(node.args[0], ast.Name) or node.args[0].id not in {handler.name for handler in file_picked_handlers}:
                     raise GeodePyError("pick_file callback must name a function decorated with @geodepy.on_file_picked.", filename=filename, line=node.lineno, code="GPY1723")
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "set_focus_callback":
+                if (not isinstance(node.func.value, ast.Name) or len(node.args) != 1
+                        or not isinstance(node.args[0], ast.Name)
+                        or node.args[0].id not in {handler.name for handler in text_focus_handlers}):
+                    raise GeodePyError("TextInput set_focus_callback must reference a function decorated with @geodepy.on_text_focus.", filename=filename, line=node.lineno, code="GPY1732")
     text_change_names = {handler.name for handler in text_change_handlers}
     for function in functions:
         for node in ast.walk(function):
@@ -700,6 +713,8 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "pick_file")
            for function in functions for node in ast.walk(function)):
         generated.extend(["#include <Geode/utils/file.hpp>", "#include <Geode/utils/async.hpp>"])
+    if keyboard_handlers:
+        generated.append("#include <Geode/utils/Keyboard.hpp>")
     if game_menu_calls:
         generated.append("#include <Geode/binding/MenuLayer.hpp>")
     navigation_headers = {
@@ -729,6 +744,8 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "pick_file")
            for function in functions for node in ast.walk(function)):
         generated.append("static geode::async::TaskHolder<geode::utils::file::PickResult> gpyFilePickerTask;")
+    if keyboard_handlers:
+        generated.append("static geode::ListenerHandle gpyKeyboardListener;")
     if page_handlers:
         generated.extend(["static void gpy_open_page(const std::string& id);",
                           "static void gpy_close_page(const std::string& id);", ""])
@@ -824,6 +841,33 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                                                       (handler.args.args[1].arg, "bool")),
                                           known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
+        append_mapped("}")
+    for handler in keyboard_handlers:
+        callback_name = "gpy_keyboard_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(int key, int action, int modifiers) {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "int"),
+                                                      (handler.args.args[1].arg, "int"),
+                                                      (handler.args.args[2].arg, "int")),
+                                          known_functions=frozenset(helper_signatures)):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
+    for handler in text_focus_handlers:
+        callback_name = "gpy_text_focus_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(bool focused) {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "bool"),),
+                                          known_functions=frozenset(helper_signatures)):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
+    if keyboard_handlers:
+        append_mapped("$on_mod(Loaded) {")
+        append_mapped("    gpyKeyboardListener = geode::KeyboardInputEvent().listen([](geode::KeyboardInputData& data) {")
+        for handler in keyboard_handlers:
+            callback_name = "gpy_keyboard_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+            append_mapped("        " + callback_name + "(static_cast<int>(data.key), static_cast<int>(data.action), static_cast<int>(data.modifiers));")
+        append_mapped("        return geode::ListenerResult::Propagate;")
+        append_mapped("    });")
         append_mapped("}")
     for ui_elements in ui_groups:
         append_mapped("")
