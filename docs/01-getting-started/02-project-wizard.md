@@ -17,5 +17,6 @@ Templates include:
 - **integration** — optional dependency and loaded-mod checks.
 - **gameplay** — per-frame callback and typed PlayLayer hook.
 - **imgui** — Dear ImGui overlay using gd-imgui-cocos.
+- **pages** — lazy native Cocos2d pages and user-rebindable Geode keybinds.
 
 The same templates are available through init with --template. Existing project files are never overwritten.
