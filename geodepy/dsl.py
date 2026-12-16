@@ -438,3 +438,20 @@ def web_request_ex(request_id: str, method: str, url: str, body: str,
 def cancel_web_request(request_id: str) -> None:
     """Cancel a pending configured web request by its request ID."""
     raise RuntimeError("GeodePy web requests are compiled into native Geode code.")
+
+
+def on_confirm(function: F) -> F:
+    """Mark a callback receiving the confirmation choice from a native popup."""
+    return _mark("Confirm", function)
+
+def confirm(title: str, message: str, callback: F, confirm_text: str = "Confirm", cancel_text: str = "Cancel") -> None:
+    """Show a native two-button confirmation popup."""
+    raise RuntimeError("GeodePy popup calls are compiled into native Geode code.")
+
+def on_file_picked(function: F) -> F:
+    """Mark a callback receiving a selected path and whether selection succeeded."""
+    return _mark("FilePicked", function)
+
+def pick_file(callback: F, mode: str = "open") -> None:
+    """Open the native file picker in open, save, or folder mode."""
+    raise RuntimeError("GeodePy file picker calls are compiled into native Geode code.")
