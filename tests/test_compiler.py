@@ -1149,3 +1149,37 @@ def on_load():
 """
     with pytest.raises(GeodePyError, match="on_file_picked"):
         compile_source(source, "bad_picker.py")
+
+
+def test_node_handles_support_geode_layouts_and_eased_cocos_actions():
+    source = """
+import geodepy
+geodepy.name = "Layout and actions"
+geodepy.id = "test.layout-actions"
+@geodepy.on_click
+def build():
+    panel = geodepy.container()
+    panel.set_row_layout(12, True)
+    panel.update_layout()
+    panel.set_column_layout(8, False)
+    panel.set_skew(4, -2)
+    panel.set_tag(42)
+    panel.move_to_eased(0.5, 100, 80, 2)
+    panel.scale_to_eased(0.3, 1.2, 2)
+    panel.fade_to_eased(0.2, 128, 2)
+    panel.rotate_to_eased(0.4, 90, 2)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "layout_actions.py")["cpp"]
+    assert "#include <Geode/ui/Layout.hpp>" in cpp
+    assert "#include <Geode/cocos/actions/CCActionEase.h>" in cpp
+    assert "geode::RowLayout::create()->setGap(static_cast<float>(12))->setGrowCrossAxis(true)" in cpp
+    assert "geode::ColumnLayout::create()->setGap(static_cast<float>(8))->setGrowCrossAxis(false)" in cpp
+    assert "setSkewX(static_cast<float>(4))" in cpp
+    assert "setTag(static_cast<int>(42))" in cpp
+    assert "CCEaseInOut::create(CCMoveTo::create" in cpp
+    assert "CCEaseInOut::create(CCScaleTo::create" in cpp
+    assert "CCEaseInOut::create(CCFadeTo::create" in cpp
+    assert "CCEaseInOut::create(CCRotateTo::create" in cpp
