@@ -933,6 +933,10 @@ class FunctionTranspiler:
                 self.fail("web_request_ex response callback must be a named @geodepy.on_web_response handler.", response_node)
             if not isinstance(headers_node, ast.Dict) or not isinstance(params_node, ast.Dict):
                 self.fail("web_request_ex headers and params must be literal dictionaries.", node)
+            if self.infer_type(body_node) != "std::string":
+                self.fail("web_request_ex body must be a string.", body_node)
+            if self.infer_type(timeout_node) not in {"double", "long long"}:
+                self.fail("web_request_ex timeout must be a numeric value in seconds.", timeout_node)
             url = self.expression(url_node)
             body = self.expression(body_node)
             timeout = self.expression(timeout_node)
@@ -949,7 +953,13 @@ class FunctionTranspiler:
             for key, value in zip(params_node.keys, params_node.values):
                 if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
                     self.fail("HTTP parameter names must be literal strings.", key)
-                param_lines.append(".param(" + self.expression(key) + ", " + self.expression(value) + ")")
+                value_type = self.infer_type(value)
+                if value_type not in {"std::string", "long long", "double"}:
+                    self.fail("HTTP query parameter values must be strings or numbers.", value)
+                value_expression = self.expression(value)
+                if value_type == "double":
+                    value_expression = "std::to_string(" + value_expression + ")"
+                param_lines.append(".param(" + self.expression(key) + ", " + value_expression + ")")
             progress = ""
             if not (isinstance(progress_node, ast.Constant) and progress_node.value is None):
                 if not isinstance(progress_node, ast.Name):
