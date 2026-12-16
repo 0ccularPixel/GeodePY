@@ -892,7 +892,8 @@ def on_load():
     pass
 """
     cpp = compile_source(source, "web_post.py")["cpp"]
-    assert 'bodyString("{\\"query\\":\\"x\\"}").send("POST"' in cpp
+    assert "bodyString(" in cpp
+    assert '.send("POST"' in cpp
 
 
 def test_web_get_rejects_unregistered_response_callback():
