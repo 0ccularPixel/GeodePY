@@ -14,3 +14,8 @@ geodepy doctor
 The doctor command reports whether Python, Geode CLI, CMake, Ninja, Clang and the SDK directory are available.
 
 GeodePy's native build still uses the official Geode CLI. A Python compile succeeding does not prove that the generated C++ builds; both stages must be checked.
+
+---
+
+| [Prev Page](index.md) | 1.1 - Installation | [Next Page](02-project-wizard.md) |
+|:---|:---:|---:|
