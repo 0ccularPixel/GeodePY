@@ -464,3 +464,70 @@ def on_keyboard(function: F) -> F:
 def on_text_focus(function: F) -> F:
     """Mark a TextInput focus callback receiving True when focused."""
     return _mark("TextFocus", function)
+
+
+def json_object():
+    """Create a mutable native JSON object."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_array():
+    """Create a mutable native JSON array."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_get_value(value, key: str):
+    """Read a nested JSON value by object key."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_value_at(value, index: int):
+    """Read a nested JSON value by array index; returns null when out of range."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set(value, key: str, item) -> None:
+    """Set a nested JSON object property to another JSON value."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set_string(value, key: str, item: str) -> None:
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set_int(value, key: str, item: int) -> None:
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set_number(value, key: str, item: float) -> None:
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set_bool(value, key: str, item: bool) -> None:
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_push(value, item) -> None:
+    """Append a JSON value to a native JSON array."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def preload_sound(sound: str) -> None:
+    """Preload a Geometry Dash sound effect by resource path."""
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def preload_music(path: str, no_release: bool = False, music_id: int = 0) -> None:
+    """Preload a music resource into the native audio engine."""
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def play_music(path: str, loop: bool = True, fade_in: float = 0.0, channel: int = 0) -> None:
+    """Play a music resource on an FMOD channel."""
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def stop_music(channel: int = 0) -> None:
+    """Stop music on the selected FMOD channel."""
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def set_music_volume(volume: float) -> None:
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def set_sound_volume(volume: float) -> None:
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def load_sprite_sheet(plist: str) -> None:
+    """Load a Cocos2d sprite-frame plist and its associated texture."""
+    raise RuntimeError("GeodePy resource calls are compiled into native C++.")
+
+def sprite_file(path: str):
+    """Create a sprite from an image file path instead of a sprite-frame name."""
+    raise RuntimeError("GeodePy resource calls are compiled into native C++.")
