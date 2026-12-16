@@ -8,3 +8,8 @@
 - hook(class_name, method_name, ...) creates a typed native $modify hook.
 
 Lifecycle and click handlers have no Python parameters, except on_update's single dt parameter. Generic hook signatures must be supplied explicitly and checked against the target SDK/bindings. GeodePy does not guess C++ signatures.
+
+- page("page-id") declares a separate Cocos2d page layer. Its controls are constructed only when the page is first opened.
+- on_keybind("setting-id") connects a parameterless callback to a Geode keybind setting.
+
+Pages are opened and closed from callbacks with `geodepy.open_page("page-id")` and `geodepy.close_page("page-id")`. The page ID must match a declared page.
