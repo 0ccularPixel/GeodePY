@@ -46,9 +46,11 @@ height = geodepy.window_height()
 roll = geodepy.random_int(1, 100)
 chance = geodepy.random_float(0.0, 1.0)
 geodepy.play_sound("click")
+geodepy.notify("Settings saved!", "success")
+geodepy.notify("Loading...", icon="loading", duration=0)
 ~~~
 
-window_width and window_height return Cocos2d view dimensions in points. random_int is inclusive at both ends. random_float returns a pseudo-random floating-point value in the requested interval. play_sound requires a literal resource name and calls the native FMOD audio engine.
+window_width and window_height return Cocos2d view dimensions in points. random_int is inclusive at both ends. random_float returns a pseudo-random floating-point value in the requested interval. play_sound requires a literal resource name and calls the native FMOD audio engine. notify() creates a Geode toast using the SDK Notification API. Supported icons are "none", "loading", "success", "warning", "error" and "info"; duration is in seconds, and 0 keeps the notification visible until dismissed or hidden by native code.
 
 The random helpers use the C standard pseudo-random generator. They are not cryptographically secure and do not promise reproducible sequences.
 
@@ -95,7 +97,7 @@ See the dependency, compiler and UI chapters for validation rules and examples.
 ## 3.9 Node handles
 
 Inside a hooked layer callback, obtain a node with geodepy.node("node-id") and call its supported methods using Python attribute syntax. For example, node.set_position(x, y), node.set_visible(flag), node.set_scale(scale), node.set_text(text), and node.remove(). See the native UI chapter for the complete method list and type requirements.
-Node handle getter methods include is_visible(), is_toggled(), position_x(), position_y(), scale() and rotation().
+Node handle getter methods include is_visible(), is_toggled(), position_x(), position_y(), scale(), rotation(), content_width(), content_height(), anchor_x(), anchor_y(), z_order() and opacity(). These return safe fallback values when the target node is missing; opacity is intended for RGBA nodes.
 
 Node handles also support move_to/move_by, scale_to/scale_by, rotate_to/rotate_by, fade_to/fade_in/fade_out and stop_actions. Durations are expressed in seconds.
 The Cocos2d action surface also includes tint_to(), blink(), jump_to() and jump_by().
