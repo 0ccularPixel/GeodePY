@@ -832,13 +832,13 @@ class FunctionTranspiler:
             if not 1 <= len(call.args) <= 3 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("preload_music expects a literal path and optional no_release and music_id.", node)
             values = [self.expression(arg) for arg in call.args]
-            values += ["false", "0"][:3-len(values)]
+            values += ["false", "0"][len(values)-1:]
             return [indent + "FMODAudioEngine::sharedEngine()->preloadMusic(" + ", ".join(values) + ");"]
         if name == "play_music":
             if not 1 <= len(call.args) <= 4 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("play_music expects a literal path and optional loop, fade_in and channel.", node)
             values = [self.expression(arg) for arg in call.args]
-            values += ["true", "0.0f", "0"][:4-len(values)]
+            values += ["true", "0.0f", "0"][len(values)-1:]
             return [indent + "FMODAudioEngine::sharedEngine()->playMusic(" + ", ".join(values) + ");"]
         if name == "stop_music":
             if len(call.args) > 1 or call.keywords:
