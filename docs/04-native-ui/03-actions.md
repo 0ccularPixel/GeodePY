@@ -5,3 +5,8 @@ Node handles expose Cocos2d action helpers including move_to, move_by, scale_to,
 Durations are expressed in seconds. These helpers create native Cocos2d actions; they do not run a Python animation loop.
 
 Actions are attached to the node and may be interrupted by scene changes or explicit stop_actions calls. Avoid starting duplicate long-running actions every frame from on_update.
+
+---
+
+| [Prev Page](02-node-handles.md) | 4.3 - Actions | [Next Page](04-lazy-pages.md) |
+|:---|:---:|---:|
