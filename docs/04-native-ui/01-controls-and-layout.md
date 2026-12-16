@@ -12,3 +12,28 @@ UI elements accept parent, parent_id, position, relative, page_layer_id and page
 Use relative=True for normalized coordinates. For a main-menu overlay, (0, 0) is the screen's bottom-left and (1, 1) is the top-right. Custom clickable parents should be CCMenu nodes.
 
 PauseLayer uses customSetup so its right-button-menu is available before insertion. page_layer_id="mainlayer" infers PauseLayer if page_layer_class is omitted.
+
+## Lazy page layers
+
+Use `@geodepy.page("settings")` to declare a separate native Cocos2d page. Page functions use the same declarative controls and top-level `@geodepy.on_click` callbacks as ordinary menu UI.
+
+~~~python
+@geodepy.on_menu
+def menu():
+    geodepy.button("Settings", on_click=open_settings)
+
+@geodepy.page("settings")
+def settings_page():
+    geodepy.label("Settings", position=(0, 60))
+    geodepy.button("Back", position=(0, -60), on_click=close_settings)
+
+@geodepy.on_click
+def open_settings():
+    geodepy.open_page("settings")
+
+@geodepy.on_click
+def close_settings():
+    geodepy.close_page("settings")
+~~~
+
+A page is compiled into its own `CCLayer` subclass. GeodePy creates the layer when `open_page` is first called, then reuses an existing page layer if it is already present. Closing removes the layer; opening it again constructs a fresh instance. Its controls are therefore not created during the parent menu's initial setup. Current page layouts support `parent="center"` and `parent="main-menu"`; page-specific `page_layer_id` and bottom-menu targeting are not applicable.
