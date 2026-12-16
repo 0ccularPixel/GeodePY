@@ -111,6 +111,13 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
         "supported_by_prototype": True,
         "source": "https://docs.geode-sdk.org/",
     },
+    "geodepy.open_game_menu": {
+        "kind": "function", "cpp": "MenuLayer::openOptions",
+        "description": "Open a supported built-in Geometry Dash menu such as the main Settings or Video Settings screen.",
+        "signature": "open_game_menu(menu: str) -> None",
+        "supported_by_prototype": True,
+        "source": "https://gd.tcbot.pro/2.2091/win/GeometryDash.exe/broma/fn/MenuLayer%3A%3AopenOptions",
+    },
     "geodepy.close_page": {
         "kind": "function", "cpp": "CCNode::removeFromParentAndCleanup",
         "description": "Remove a declared page layer from the running scene.",
