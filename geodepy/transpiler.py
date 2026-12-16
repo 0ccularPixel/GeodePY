@@ -768,6 +768,43 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls, compiled helper functions and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name == "confirm":
+            if len(call.args) not in {3, 5} or call.keywords:
+                self.fail("geodepy.confirm expects title, message, callback and optional confirm/cancel button labels.", node)
+            title_node, message_node, callback_node = call.args[:3]
+            if not isinstance(callback_node, ast.Name):
+                self.fail("confirm callback must be a named @geodepy.on_confirm handler.", callback_node)
+            if len(call.args) == 5:
+                confirm_node, cancel_node = call.args[3], call.args[4]
+            else:
+                confirm_node, cancel_node = ast.Constant("Confirm"), ast.Constant("Cancel")
+            if not all(isinstance(value, ast.Constant) and isinstance(value.value, str) for value in (confirm_node, cancel_node)):
+                self.fail("Confirmation button labels must be literal strings.", node)
+            title = self.expression(title_node)
+            if self.infer_type(title_node) == "std::string" and not (isinstance(title_node, ast.Constant) and isinstance(title_node.value, str)):
+                title += ".c_str()"
+            message = self.expression(message_node)
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", callback_node.id)
+            return [indent + "geode::createQuickPopup(" + title + ", " + message + ", " +
+                    self.expression(cancel_node) + ", " + self.expression(confirm_node) +
+                    ", [](FLAlertLayer*, bool confirmed) { gpy_confirm_" + callback + "(confirmed); });"]
+        if name == "pick_file":
+            if len(call.args) not in {1, 2} or call.keywords or not isinstance(call.args[0], ast.Name):
+                self.fail("geodepy.pick_file expects a named @geodepy.on_file_picked callback and optional literal mode.", node)
+            mode_node = call.args[1] if len(call.args) == 2 else ast.Constant("open")
+            if not isinstance(mode_node, ast.Constant) or mode_node.value not in {"open", "save", "folder"}:
+                self.fail("File picker mode must be 'open', 'save' or 'folder'.", mode_node)
+            mode = {"open": "OpenFile", "save": "SaveFile", "folder": "OpenFolder"}[mode_node.value]
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", call.args[0].id)
+            return [
+                indent + "gpyFilePickerTask.spawn(geode::utils::file::pick(geode::utils::file::PickMode::" + mode + ", {}),",
+                indent + "    [](geode::utils::file::PickResult gpyResult) {",
+                indent + "        if (!gpyResult.isOk()) { gpy_file_picked_" + callback + "(std::string(), false); return; }",
+                indent + "        auto gpyPicked = gpyResult.unwrap();",
+                indent + "        if (gpyPicked) gpy_file_picked_" + callback + "(gpyPicked->string(), true);",
+                indent + "        else gpy_file_picked_" + callback + "(std::string(), false);",
+                indent + "    });",
+            ]
         if name == "web_request_ex":
             if len(call.args) != 9 or call.keywords:
                 self.fail("web_request_ex expects request ID, method, URL, body, headers, params, timeout, response callback and optional progress callback.", node)
