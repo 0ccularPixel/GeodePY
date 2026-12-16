@@ -490,8 +490,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             append_mapped("    bool init() {")
             append_mapped("        if (!" + page_class + "::init()) return false;")
         if page_layer_id:
-            append_mapped("        auto gpyPageLayer = this->getChildByID(" + json.dumps(page_layer_id) + ");")
-            append_mapped("        if (!gpyPageLayer) gpyPageLayer = this;")
+            append_mapped("        auto gpyPageLayer = this->getChildByIDRecursive(" + json.dumps(page_layer_id) + ");")
+            append_mapped("        if (!gpyPageLayer) { log::error(\"GeodePy: page-layer node ID '{}' was not found under {}\", " + json.dumps(page_layer_id) + ", " + json.dumps(page_class) + "); return; }")
         else:
             append_mapped("        auto gpyPageLayer = static_cast<CCNode*>(this);")
         append_mapped("        auto gpyWinSize = CCDirector::sharedDirector()->getWinSize();")
@@ -513,10 +513,14 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             elif element["parent"] == "main-menu":
                 append_mapped("        auto " + parent_var + " = static_cast<CCNode*>(gpyMainMenu);", element["line"])
             elif element["parent"] == "bottom-menu":
-                append_mapped('        auto ' + parent_var + ' = static_cast<CCNode*>(gpyPageLayer->getChildByID("bottom-menu"));', element["line"])
+                append_mapped('        auto ' + parent_var + ' = gpyPageLayer->getChildByIDRecursive("bottom-menu");', element["line"])
             else:
-                append_mapped("        auto " + parent_var + " = gpyPageLayer->getChildByID(" + json.dumps(element["parent_id"]) + ");", element["line"])
-            append_mapped("        if (!" + parent_var + ") " + parent_var + " = this;")
+                append_mapped("        auto " + parent_var + " = gpyPageLayer->getChildByIDRecursive(" + json.dumps(element["parent_id"]) + ");", element["line"])
+            if element["parent"] in {"bottom-menu", "custom"}:
+                missing_id = "bottom-menu" if element["parent"] == "bottom-menu" else element["parent_id"]
+                append_mapped("        if (!" + parent_var + ") { log::error(\"GeodePy: parent node ID '{}' was not found under page layer '{}'\", " + json.dumps(missing_id) + ", " + json.dumps(page_layer_id or page_class) + "); return; }")
+            else:
+                append_mapped("        if (!" + parent_var + ") { log::error(\"GeodePy: generated menu parent is missing\"); return; }")
             if element["relative"]:
                 if element["parent"] == "center":
                     px = _cpp_number(element["x"]) + " * gpyWinSize.width - gpyWinSize.width / 2.f"
@@ -545,10 +549,11 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                     append_mapped("                    gpyInfoButton->setID(" + json.dumps(element["id"]) + ");")
                 if element["scale"] != 1:
                     append_mapped("                    gpyInfoButton->setScale(" + _cpp_number(element["scale"]) + ");")
-                append_mapped("                    " + parent_var + "->addChild(gpyInfoButton);")
-                append_mapped("                    gpyInfoButton->setPosition(" + position_var + ");")
-                if element["parent"] in {"bottom-menu", "custom"}:
-                    append_mapped("                    if (auto gpyButtonMenu = typeinfo_cast<CCMenu*>(" + parent_var + ")) gpyButtonMenu->updateLayout();")
+                append_mapped("                    if (auto gpyButtonMenu = typeinfo_cast<CCMenu*>(" + parent_var + ")) {")
+                append_mapped("                        gpyButtonMenu->addChild(gpyInfoButton);")
+                append_mapped("                        gpyButtonMenu->updateLayout();")
+                append_mapped("                        gpyInfoButton->setPosition(" + position_var + ");")
+                append_mapped("                    } else { log::error(\"GeodePy: parent node for info_button is not a CCMenu\"); return; }")
                 append_mapped("                }")
                 append_mapped("            }")
             elif element["kind"] == "image_button":
