@@ -236,3 +236,8 @@ BUILTIN_APIS.update({
     "geodepy.json_string_at": {"kind": "function", "cpp": "matjson::Value::get(index) / as<std::string>", "signature": "json_string_at(value, index, default='') -> str", "supported_by_prototype": True},
     "geodepy.json_dump": {"kind": "function", "cpp": "matjson::Value::dump", "signature": "json_dump(value, indentation=2) -> str", "supported_by_prototype": True},
 })
+
+BUILTIN_APIS.update({
+    "geodepy.read_file": {"kind": "function", "cpp": "geode::utils::file::readString / Mod::getSaveDir", "signature": "read_file(path, default='') -> str", "description": "Read UTF-8 text from the mod-private save directory.", "supported_by_prototype": True, "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/utils/file.hpp"},
+    "geodepy.write_file": {"kind": "function", "cpp": "geode::utils::file::writeString / Mod::getSaveDir", "signature": "write_file(path, contents) -> bool", "description": "Write UTF-8 text to the mod-private save directory.", "supported_by_prototype": True, "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/utils/file.hpp"},
+})
