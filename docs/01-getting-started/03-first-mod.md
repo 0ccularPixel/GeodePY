@@ -23,3 +23,8 @@ geodepy build .
 ~~~
 
 GeodePy resolves declared dependencies, translates main.py to src/main.cpp, updates mod.json and invokes the Geode CLI. If native compilation fails, inspect the first C++ error rather than the later Ninja summary.
+
+---
+
+| [Prev Page](02-project-wizard.md) | 1.3 - Your First Mod | [Next Page](../02-python-authoring/index.md) |
+|:---|:---:|---:|
