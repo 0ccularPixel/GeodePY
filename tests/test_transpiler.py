@@ -189,6 +189,8 @@ def on_load():
 def test_geode_sdk_native_node_factories_and_methods():
     source = """
 import geodepy
+geodepy.name = "Native controls"
+geodepy.id = "test.native-controls"
 @geodepy.on_click
 def create_controls():
     panel = geodepy.nine_slice("square.png", 420, 300, 18)
