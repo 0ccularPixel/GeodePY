@@ -595,22 +595,38 @@ class FunctionTranspiler:
         name = call.func.attr
         if name == "open_game_menu":
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
-                self.fail("geodepy.open_game_menu expects one literal game-menu name.", node, code="GPY1610")
+                self.fail("geodepy.open_game_menu expects one literal target name or Cocos2d node ID.", node, code="GPY1610")
             target = call.args[0].value
-            if target not in {"settings", "video_settings"}:
-                self.fail("Unsupported game menu. Available targets: 'settings', 'video_settings'.", node, code="GPY1610")
-            video = "true" if target == "video_settings" else "false"
+            if not target:
+                self.fail("geodepy.open_game_menu target cannot be empty.", node, code="GPY1610")
+            if target in {"settings", "video_settings"}:
+                video = "true" if target == "video_settings" else "false"
+                return [
+                    indent + "if (auto gpyScene = CCDirector::sharedDirector()->getRunningScene()) {",
+                    indent + "    if (auto gpyMenuLayer = gpyScene->getChildByType<MenuLayer>(0)) {",
+                    indent + "        gpyMenuLayer->openOptions(" + video + ");",
+                    indent + "    } else {",
+                    indent + '        log::warn("GeodePy: the main-menu layer is not active; cannot open the Settings menu.");',
+                    indent + "    }",
+                    indent + "} else {",
+                    indent + '    log::warn("GeodePy: no running scene; cannot open the Settings menu.");',
+                    indent + "}",
+                ]
+            node_id = _cpp_string(target)
             return [
                 indent + "if (auto gpyScene = CCDirector::sharedDirector()->getRunningScene()) {",
-                indent + "    if (auto gpyMenuLayer = gpyScene->getChildByType<MenuLayer>(0)) {",
-                indent + "        gpyMenuLayer->openOptions(" + video + ");",
+                indent + "    if (auto gpyTargetNode = gpyScene->getChildByIDRecursive(" + node_id + ")) {",
+                indent + "        if (auto gpyTargetItem = typeinfo_cast<CCMenuItem*>(gpyTargetNode)) {",
+                indent + "            gpyTargetItem->activate();",
+                indent + "        } else {",
+                indent + "            gpyTargetNode->setVisible(true);",
+                indent + "        }",
                 indent + "    } else {",
-                indent + '        log::warn("GeodePy: the main-menu layer is not active; cannot open the Settings menu.");',
+                indent + '        log::warn("GeodePy: no node with the requested ID exists in the running scene.");',
                 indent + "    }",
                 indent + "} else {",
-                indent + '    log::warn("GeodePy: no running scene; cannot open the Settings menu.");',
-                indent + "}",
-            ]
+                indent + '    log::warn("GeodePy: no running scene; cannot open the requested node.");',
+                indent + "}"
         if name in {"open_page", "close_page"}:
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail(f"geodepy.{name} expects one literal page ID.", node)
