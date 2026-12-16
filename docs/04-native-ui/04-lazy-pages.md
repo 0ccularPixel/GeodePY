@@ -34,3 +34,25 @@ def close_settings():
 Page layouts currently support `parent="center"` and `parent="main-menu"`. They do not use `page_layer_id`, `page_layer_class`, or the existing game's `bottom-menu`. Use `@geodepy.on_menu` for controls attached to existing Geometry Dash layers and `@geodepy.page` for GeodePy-owned screens.
 
 Pages are native Cocos2d layers, not full scene transitions. They are attached to the current running scene at a high z-order; use your own close/back controls to dismiss them.
+
+
+## Opening Geometry Dash's built-in menus
+
+Use `geodepy.open_game_menu()` for supported menus that already belong to Geometry Dash. These are not GeodePy pages and do not need an `@geodepy.page` declaration:
+
+~~~python
+@geodepy.on_click
+def open_settings():
+    geodepy.open_game_menu("settings")
+
+@geodepy.on_click
+def open_video_settings():
+    geodepy.open_game_menu("video_settings")
+~~~
+
+Currently supported targets:
+
+- `"settings"` — opens the vanilla Settings dropdown.
+- `"video_settings"` — opens Settings with the Video Settings panel.
+
+These calls use Geometry Dash's `MenuLayer::openOptions(bool)` method. They require the main-menu `MenuLayer` to be active. If the main menu is not active, GeodePy logs a warning instead of trying to construct a replacement menu. This API is separate from `open_page()`, which remains for custom GeodePy page layers.
