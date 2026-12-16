@@ -233,5 +233,5 @@ def on_load():
     assert "setMaxCharCount" in cpp
     assert "getString()" in cpp
     assert "gpyInput->setEnabled(true)" in cpp
-    assert "getChildByIDRecursive(\\"search-results\\")" in cpp
+    assert 'getChildByIDRecursive("search-results")' in cpp
     assert "removeAllChildrenWithCleanup(true)" in cpp
