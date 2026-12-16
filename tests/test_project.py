@@ -80,3 +80,19 @@ def test_quote_template_compiles_for_main_menu_and_pause_layer(tmp_path):
     assert "void customSetup()" in compiled["cpp"]
     assert "PauseLayer::customSetup();" in compiled["cpp"]
     assert compiled["cpp"].count("class $modify(") == 2
+
+
+@pytest.mark.parametrize("template", ["qol", "integration", "gameplay", "imgui"])
+def test_expanded_templates_compile_to_native_source(tmp_path, template):
+    project = init_project(
+        tmp_path / template,
+        mod_id=f"example.{template}",
+        name=f"{template.title()} Example",
+        developer="GeodePy Tests",
+        template=template,
+    )
+    source = (project / "main.py").read_text(encoding="utf-8")
+    compiled = compile_source(source, "main.py")
+    assert compiled["metadata"]["id"] == f"example.{template}"
+    assert bool(compiled["imgui"]) is (template == "imgui")
+    assert compiled["cpp"]
