@@ -384,13 +384,17 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "page")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "page")
         ) and not _has_hook_decorator(node):
             raise GeodePyError("Every compiled function must use a GeodePy lifecycle, click or hook decorator.",
                                filename=filename, line=node.lineno, code="GPY1010")
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
     menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
     imgui_handlers = [n for n in functions if _decorated(n, "on_imgui")]
+    web_response_handlers = [n for n in functions if _decorated(n, "on_web_response")]
+    for handler in web_response_handlers:
+        if len(handler.args.args) != 2 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
+            raise GeodePyError("@geodepy.on_web_response handler must accept exactly (body, status).", filename=filename, line=handler.lineno, code="GPY1701")
     page_handlers = []
     for function in functions:
         if _decorated(function, "page"):
@@ -570,6 +574,9 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         and node.func.attr in sdk_headers
     }
     generated.extend("#include <" + header + ">" for header in sorted(used_sdk_headers))
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "web_get")
+           for function in functions for node in ast.walk(function)):
+        generated.extend(["#include <Geode/utils/web.hpp>", "#include <Geode/utils/async.hpp>"])
     if game_menu_calls:
         generated.append("#include <Geode/binding/MenuLayer.hpp>")
     navigation_headers = {
@@ -606,6 +613,14 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         for native_line in native.splitlines() or [""]:
             append_mapped(native_line, pyline)
 
+    for handler in web_response_handlers:
+        callback_name = "gpy_web_response_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(std::string body, int status) {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "std::string"),
+                                                      (handler.args.args[1].arg, "int"))):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
     for ui_elements in ui_groups:
         append_mapped("")
         page_class = ui_elements[0]["page_layer_class"]
