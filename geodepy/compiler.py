@@ -703,7 +703,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
 
     for function, page_id, elements in page_handlers:
         page_class = "GeodePyPage_" + re.sub(r"[^A-Za-z0-9_]", "_", page_id)
-        page_node_id = "geodepy-page-" + page_id
+        page_node_id = "geodepy-" + re.sub(r"[^A-Za-z0-9_-]", "-", metadata["id"]) + "-page-" + page_id
         append_mapped("")
         append_mapped("class " + page_class + " : public CCLayer {")
         append_mapped("public:")
@@ -797,7 +797,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         for index, (_, page_id, _) in enumerate(page_handlers):
             prefix = "if" if index == 0 else "else if"
             page_class = "GeodePyPage_" + re.sub(r"[^A-Za-z0-9_]", "_", page_id)
-            node_id = "geodepy-page-" + page_id
+            node_id = "geodepy-" + re.sub(r"[^A-Za-z0-9_-]", "-", metadata["id"]) + "-page-" + page_id
             append_mapped("    " + prefix + " (id == " + json.dumps(page_id) + ") {")
             append_mapped("        if (auto existing = scene->getChildByIDRecursive(" + json.dumps(node_id) + ")) { existing->setVisible(true); return; }")
             append_mapped("        if (auto page = " + page_class + "::create()) scene->addChild(page, 1000);")
