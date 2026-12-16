@@ -261,20 +261,20 @@ def on_load():
     assert error.value.code == "GPY1009"
 
 
-def test_undecorated_helper_functions_are_rejected():
+def test_undecorated_helper_functions_require_annotated_parameters():
     source = '''
 import geodepy
 geodepy.name = "Helper"
 geodepy.id = "test.helper"
-def helper():
-    return 1
+def helper(value):
+    return value
 @geodepy.on_load
 def on_load():
     pass
 '''
     with pytest.raises(GeodePyError) as error:
         compile_source(source)
-    assert error.value.code == "GPY1010"
+    assert error.value.code == "GPY1012"
 
 
 def test_menu_ui_positions_are_relative_to_screen_center():
