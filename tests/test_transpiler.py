@@ -204,6 +204,7 @@ def create_controls():
     search.set_max_char_count(80)
     search.set_string("hello")
     search.set_enabled(True)
+    search.set_id("search-field")
     current_query = search.get_string()
     search.focus()
     scroll.add_scroll_child(spinner)
@@ -211,6 +212,8 @@ def create_controls():
     scroll.set_scroll_content_size(420, 900)
     scroll.scroll_to_top()
     panel.set_repeat_center(False)
+    results = geodepy.scene_node("search-results")
+    results.remove_all_children()
 @geodepy.on_menu
 def menu():
     geodepy.button("Build", on_click=create_controls)
@@ -230,3 +233,5 @@ def on_load():
     assert "setMaxCharCount" in cpp
     assert "getString()" in cpp
     assert "gpyInput->setEnabled(true)" in cpp
+    assert "getChildByIDRecursive(\\"search-results\\")" in cpp
+    assert "removeAllChildrenWithCleanup(true)" in cpp
