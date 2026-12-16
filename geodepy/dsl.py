@@ -267,3 +267,8 @@ def imgui_set_next_window_size(width: float, height: float) -> None:
 def imgui_progress_bar(fraction: float, width: float = -1.0, height: float = 0.0) -> None:
     """Draw an ImGui progress bar."""
     raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def is_mod_installed(mod_id: str) -> bool:
+    """Check whether a Geode mod is installed, whether or not it is loaded."""
+    raise RuntimeError("GeodePy mod-integration calls are compiled into native Geode code.")
