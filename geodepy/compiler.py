@@ -460,7 +460,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     ui_groups = list(ui_groups_by_target.values())
     ui_elements = [element for group in ui_groups for element in group]
     all_ui_elements = ui_elements
-    for handler in [*load_handlers, *menu_handlers, *imgui_handlers, *callbacks.values(), *(item[0] for item in page_handlers)]:
+    for handler in [*load_handlers, *menu_handlers, *imgui_handlers, *callbacks.values(), *(item[0] for item in page_handlers), *(item[0] for item in keybind_handlers)]:
         if handler.args.args or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg:
             raise GeodePyError("Native lifecycle and click handlers cannot declare Python parameters.", filename=filename, line=handler.lineno, code="GPY1109")
     for function, spec in hook_handlers:
@@ -510,7 +510,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 raise GeodePyError("Page UI currently supports parent='center' or parent='main-menu'.", filename=filename, line=element["line"], code="GPY1603")
             if element["page_layer_id"] is not None:
                 raise GeodePyError("Page UI is already attached to its own layer; page_layer_id is not allowed.", filename=filename, line=element["line"], code="GPY1603")
-    for callback in callbacks.values():
+    for callback in [*callbacks.values(), *(item[0] for item in keybind_handlers)]:
         for node in ast.walk(callback):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"open_page", "close_page"}:
                 if len(node.args) != 1 or not isinstance(node.args[0], ast.Constant) or node.args[0].value not in page_ids:
