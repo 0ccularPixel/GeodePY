@@ -290,8 +290,10 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if call.func.attr in {"sprite", "image_button"} and (text_value.startswith("/") or "\\" in text_value or any(part == ".." for part in text_value.split("/")) or Path(text_value).suffix.lower() not in {".png", ".jpg", ".jpeg"}):
             raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
-        allowed = {"position", "id", "scale", "parent", "parent_id", "relative", "page_layer_id", "page_layer_class"}
-        if call.func.attr in {"info_button", "pause_menu_button"}:
+        allowed = ({"position", "id", "scale", "parent_id", "page_layer_id", "text", "on_click"}
+                   if call.func.attr == "pause_menu_button"
+                   else {"position", "id", "scale", "parent", "parent_id", "relative", "page_layer_id", "page_layer_class"})
+        if call.func.attr == "info_button":
             allowed.add("text")
         if call.func.attr in {"button", "toggle", "image_button", "info_button", "pause_menu_button"}:
             allowed.add("on_click")
