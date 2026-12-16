@@ -34,6 +34,7 @@ class FunctionTranspiler:
     parameters: tuple[tuple[str, str], ...] = ()
     return_type: str = "void"
     node_id_aliases: frozenset[str] = frozenset()
+    known_functions: frozenset[str] = frozenset()
 
     def __post_init__(self):
         self.locals: dict[str, str] = {}
@@ -583,7 +584,7 @@ class FunctionTranspiler:
                 if isinstance(node.args[0], ast.Constant):
                     value = "std::string(" + value + ")"
                 return "static_cast<long long>(" + value + ".size())"
-            if name.isidentifier() and not name.startswith("__"):
+            if name in self.known_functions:
                 return name + "(" + ", ".join(args) + ")"
             self.fail(f"Unsupported native built-in function: {name}().", node)
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
@@ -762,7 +763,7 @@ class FunctionTranspiler:
             else:
                 self.fail(f"node.{method}() is not a supported Cocos2d operation.", node)
             return [indent + f"if ({variable}) {{ {code} }}"]
-        if isinstance(call.func, ast.Name) and call.func.id.isidentifier():
+        if isinstance(call.func, ast.Name) and call.func.id in self.known_functions:
             return [indent + self.expression(call) + ";"]
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls, compiled helper functions and node handle methods are allowed in callbacks.", node, code="GPY1004")
@@ -1194,5 +1195,6 @@ def compile_function_body(
     parameters: tuple[tuple[str, str], ...] = (),
     return_type: str = "void",
     node_id_aliases: frozenset[str] = frozenset(),
+    known_functions: frozenset[str] = frozenset(),
 ) -> list[str]:
-    return FunctionTranspiler(filename, function.name, parameters, return_type, node_id_aliases).compile(function, base_indent)
+    return FunctionTranspiler(filename, function.name, parameters, return_type, node_id_aliases, known_functions).compile(function, base_indent)
