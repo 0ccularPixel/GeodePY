@@ -884,6 +884,9 @@ def received(body, status):
 @geodepy.on_click
 def send():
     geodepy.web_request("POST", "https://example.test/api", "{\\"query\\":\\"x\\"}", received)
+@geodepy.on_menu
+def menu():
+    geodepy.button("Send", on_click=send)
 @geodepy.on_load
 def on_load():
     pass
