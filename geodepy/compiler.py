@@ -667,8 +667,10 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         generated.append("#include <Geode/ui/Notification.hpp>")
     if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
            and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy"
-           and node.func.attr in {"json_parse", "json_get_string", "json_get_int", "json_get_number",
-                                  "json_get_bool", "json_has", "json_size", "json_string_at", "json_dump"}
+           and node.func.attr in {"json_parse", "json_object", "json_array", "json_get_string", "json_get_int", "json_get_number",
+                                  "json_get_bool", "json_has", "json_size", "json_string_at", "json_dump",
+                                  "json_get_value", "json_value_at", "json_set", "json_set_string",
+                                  "json_set_int", "json_set_number", "json_set_bool", "json_push"}
            for function in functions for node in ast.walk(function)):
         generated.append("#include <matjson.hpp>")
     if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
@@ -681,6 +683,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         "text_input": "Geode/ui/TextInput.hpp",
         "scroll_layer": "Geode/ui/ScrollLayer.hpp",
         "loading_spinner": "Geode/ui/LoadingSpinner.hpp",
+        "sprite_file": "Geode/cocos/sprite_nodes/CCSprite.h",
         "open_url": "Geode/utils/web.hpp",
     }
     used_sdk_headers = {
