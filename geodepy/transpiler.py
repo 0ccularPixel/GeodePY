@@ -626,7 +626,8 @@ class FunctionTranspiler:
                 indent + "    }",
                 indent + "} else {",
                 indent + '    log::warn("GeodePy: no running scene; cannot open the requested node.");',
-                indent + "}"
+                indent + "}",
+            ]
         if name in {"open_page", "close_page"}:
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail(f"geodepy.{name} expects one literal page ID.", node)
