@@ -501,3 +501,37 @@ def before_scene_switch():
 ```
 
 The current scene-change callback is a notification-only callback; it does not yet expose the incoming `CCScene*` as a Python value. All listeners are retained for the mod lifetime and return `ListenerResult::Propagate`, so they do not block normal game processing.
+
+
+### Markdown popup variant
+
+For longer formatted content, use `markdown_popup`. It uses Geode's native `MDPopup` and supports Markdown rendering:
+
+```python
+@geodepy.on_confirm
+def choice(accepted):
+    geodepy.log(accepted)
+
+@geodepy.on_click
+def show_help():
+    geodepy.markdown_popup(
+        "Help",
+        "## Controls\nUse **WASD** to move.",
+        choice,
+        "Got it",
+        "Close"
+    )
+```
+
+## 3.25 More Cocos2d actions and node controls
+
+Additional node methods include:
+
+- `fade_in(duration)` and `fade_out(duration)`.
+- `move_by_eased(duration, dx, dy, rate)`.
+- `rotate_by_eased(duration, degrees, rate)`.
+- `tint_to_eased(duration, red, green, blue, rate)`.
+- `set_flip(horizontal, vertical)` for sprite nodes.
+- `set_cascade_color(enabled)` for RGBA nodes.
+
+The eased actions wrap Cocos2d interval actions in `CCEaseInOut`. Sprite and RGBA-specific controls use runtime type checks; they safely do nothing when the target node is not the required type.
