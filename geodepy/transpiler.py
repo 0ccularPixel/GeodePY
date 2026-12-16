@@ -762,8 +762,10 @@ class FunctionTranspiler:
             else:
                 self.fail(f"node.{method}() is not a supported Cocos2d operation.", node)
             return [indent + f"if ({variable}) {{ {code} }}"]
+        if isinstance(call.func, ast.Name) and call.func.id.isidentifier():
+            return [indent + self.expression(call) + ";"]
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
-            self.fail("Only supported GeodePy API calls and node handle methods are allowed in callbacks.", node, code="GPY1004")
+            self.fail("Only supported GeodePy API calls, compiled helper functions and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
         if name == "web_request":
             if len(call.args) != 4 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str) or not isinstance(call.args[3], ast.Name):
