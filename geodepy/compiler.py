@@ -511,10 +511,10 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         for node in ast.walk(function):
             if isinstance(node, ast.Call) and _is_geodepy_call(node, "open_game_menu"):
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
-                    raise GeodePyError("geodepy.open_game_menu expects one literal game-menu name.", filename=filename, line=node.lineno, code="GPY1610")
+                    raise GeodePyError("geodepy.open_game_menu expects one literal target name or Cocos2d node ID.", filename=filename, line=node.lineno, code="GPY1610")
                 target = node.args[0].value
-                if target not in {"settings", "video_settings"}:
-                    raise GeodePyError("Unsupported game menu. Available targets: 'settings', 'video_settings'.", filename=filename, line=node.lineno, code="GPY1610")
+                if not target:
+                    raise GeodePyError("geodepy.open_game_menu target cannot be empty.", filename=filename, line=node.lineno, code="GPY1610")
                 game_menu_calls.append((node, target))
     for function, page_id, elements in page_handlers:
         for element in elements:
