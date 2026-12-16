@@ -1086,3 +1086,66 @@ def on_load():
 """
     with pytest.raises(GeodePyError, match="exactly"):
         compile_source(source, "bad_progress.py")
+
+
+def test_confirmation_popup_dispatches_to_native_confirm_handler():
+    source = """
+import geodepy
+geodepy.name = "Confirm popup"
+geodepy.id = "test.confirm-popup"
+@geodepy.on_confirm
+def confirmed(accepted):
+    if accepted:
+        geodepy.log("Accepted")
+@geodepy.on_click
+def ask():
+    geodepy.confirm("Delete save?", "This cannot be undone.", confirmed, "Delete", "Keep")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "confirm_popup.py")["cpp"]
+    assert "#include <Geode/ui/Popup.hpp>" in cpp
+    assert 'geode::createQuickPopup("Delete save?", "This cannot be undone.", "Keep", "Delete"' in cpp
+    assert "gpy_confirm_confirmed(confirmed)" in cpp
+    assert "static void gpy_confirm_confirmed(bool confirmed)" in cpp
+
+
+def test_file_picker_dispatches_native_path_and_cancel_state():
+    source = """
+import geodepy
+geodepy.name = "File picker"
+geodepy.id = "test.file-picker"
+@geodepy.on_file_picked
+def selected(path, did_select):
+    if did_select:
+        geodepy.log(path)
+@geodepy.on_click
+def browse():
+    geodepy.pick_file(selected, "open")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "file_picker.py")["cpp"]
+    assert "#include <Geode/utils/file.hpp>" in cpp
+    assert "geode::utils::file::PickMode::OpenFile" in cpp
+    assert "gpyFilePickerTask.spawn(geode::utils::file::pick(" in cpp
+    assert "gpy_file_picked_selected(gpyPicked->string(), true)" in cpp
+    assert 'gpy_file_picked_selected(std::string(), false)' in cpp
+
+
+def test_file_picker_rejects_undecorated_callback():
+    source = """
+import geodepy
+geodepy.name = "Bad picker"
+geodepy.id = "test.bad-picker"
+@geodepy.on_click
+def browse():
+    geodepy.pick_file(missing)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="on_file_picked"):
+        compile_source(source, "bad_picker.py")
