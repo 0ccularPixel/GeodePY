@@ -524,6 +524,9 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                     progress_names = {handler.name for handler in web_progress_handlers}
                     if not isinstance(progress, ast.Name) or progress.id not in progress_names:
                         raise GeodePyError("web_request_ex progress callback must name a function decorated with @geodepy.on_web_progress or be None.", filename=filename, line=node.lineno, code="GPY1703")
+            if isinstance(node, ast.Call) and _is_geodepy_call(node, "markdown_popup"):
+                if len(node.args) != 5 or not isinstance(node.args[2], ast.Name) or node.args[2].id not in {handler.name for handler in confirm_handlers}:
+                    raise GeodePyError("markdown_popup callback must name a function decorated with @geodepy.on_confirm.", filename=filename, line=node.lineno, code="GPY1722")
             if isinstance(node, ast.Call) and _is_geodepy_call(node, "confirm"):
                 if len(node.args) not in {3, 5} or not isinstance(node.args[2], ast.Name):
                     raise GeodePyError("confirm callback must name a function decorated with @geodepy.on_confirm.", filename=filename, line=node.lineno, code="GPY1722")
@@ -715,10 +718,13 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     node_methods = {node.func.attr for function in functions for node in ast.walk(function)
                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                     and node.func.attr in {"set_row_layout", "set_column_layout", "update_layout",
-                                           "move_to_eased", "scale_to_eased", "fade_to_eased", "rotate_to_eased"}}
+                                           "move_to_eased", "move_by_eased", "scale_to_eased", "fade_to_eased",
+                                           "rotate_to_eased", "rotate_by_eased", "tint_to_eased",
+                                           "fade_in", "fade_out"}}
     if node_methods & {"set_row_layout", "set_column_layout", "update_layout"}:
         generated.append("#include <Geode/ui/Layout.hpp>")
-    if node_methods & {"move_to_eased", "scale_to_eased", "fade_to_eased", "rotate_to_eased"}:
+    if node_methods & {"move_to_eased", "move_by_eased", "scale_to_eased", "fade_to_eased",
+                       "rotate_to_eased", "rotate_by_eased", "tint_to_eased", "fade_in", "fade_out"}:
         generated.extend(["#include <Geode/cocos/actions/CCActionEase.h>",
                           "#include <Geode/cocos/actions/CCActionInterval.h>"])
     if any(isinstance(node, ast.Call) and (_is_geodepy_call(node, "web_get") or _is_geodepy_call(node, "web_request")
@@ -731,6 +737,9 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "confirm")
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/ui/Popup.hpp>")
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "markdown_popup")
+           for function in functions for node in ast.walk(function)):
+        generated.append("#include <Geode/ui/MDPopup.hpp>")
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "pick_file")
            for function in functions for node in ast.walk(function)):
         generated.extend(["#include <Geode/utils/file.hpp>", "#include <Geode/utils/async.hpp>"])
