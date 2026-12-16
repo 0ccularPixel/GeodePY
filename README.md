@@ -2,7 +2,7 @@
 
 GeodePy lets you create Geometry Dash Geode mods using Python. It converts supported Python code into native C++, then uses the official Geode tools to build the mod. Players do not need Python installed.
 
-GeodePy is experimental, and only a supported subset of Python is currently available.
+    GeodePy is experimental, and only a supported subset of Python is currently available.
 
 ## Installation
 
