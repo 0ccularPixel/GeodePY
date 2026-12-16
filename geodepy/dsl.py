@@ -320,3 +320,24 @@ def open_game_menu(target: str) -> None:
     string is treated as a node ID in the running scene.
     """
     raise RuntimeError("GeodePy game-menu calls are compiled into native Geode code.")
+
+
+def open_url(url: str) -> None:
+    """Open a URL in the system browser using Geode's safe URL utility."""
+    raise RuntimeError("GeodePy browser calls are compiled into native Geode code.")
+
+def nine_slice(frame: str, width: float, height: float, inset: float = 16.0):
+    """Create a resizable Geode NineSlice node from a sprite-frame name."""
+    raise RuntimeError("GeodePy native node factories are compiled into C++.")
+
+def text_input(width: float, placeholder: str = ""):
+    """Create a native Geode TextInput node."""
+    raise RuntimeError("GeodePy native node factories are compiled into C++.")
+
+def scroll_layer(width: float, height: float):
+    """Create a native Geode vertical ScrollLayer."""
+    raise RuntimeError("GeodePy native node factories are compiled into C++.")
+
+def loading_spinner(size: float = 32.0):
+    """Create a native Geode LoadingSpinner node."""
+    raise RuntimeError("GeodePy native node factories are compiled into C++.")
