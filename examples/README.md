@@ -12,6 +12,7 @@ Every example is Python-authored source that GeodePy compiles into a native Geod
 | `qol_toolkit` | User settings, saved data, toggles and alerts |
 | `mod_integrations` | Optional dependencies and runtime loaded-mod checks |
 | `imgui_overlay` | Dear ImGui windows, widgets and persistent settings |
+| `pages_and_keybinds` | Lazy Cocos2d page layers and user-rebindable Geode keybinds |
 
 ## ImGui example requirements
 
