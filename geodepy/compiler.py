@@ -1257,16 +1257,17 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
     marker = "# GeodePy generated source integration"
     if marker not in cmake_text:
         setup_line = "setup_geode_mod(${PROJECT_NAME})"
-        if setup_line not in cmake_text:
-            raise GeodePyError(
-                "Could not configure generated sources: CMakeLists.txt must contain setup_geode_mod(${PROJECT_NAME}).",
-                filename=str(cmake_path), code="GPY2012")
         source_block = (
             marker + "\n"
             + 'file(GLOB_RECURSE GEODEPY_COMPILED_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/compiled/*.cpp")\n'
             + 'target_sources(${PROJECT_NAME} PRIVATE ${GEODEPY_COMPILED_SOURCES})\n'
-            + 'target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/compiled")\n\n'
+            + 'target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/compiled")\n'
         )
-        cmake_text = cmake_text.replace(setup_line, source_block + setup_line, 1)
+        if setup_line in cmake_text:
+            cmake_text = cmake_text.replace(setup_line, source_block + setup_line, 1)
+        else:
+            # Custom CMake projects may omit setup_geode_mod(); append the
+            # target configuration after their existing add_library() call.
+            cmake_text = cmake_text.rstrip() + "\n\n" + source_block
         _write_if_changed(cmake_path, cmake_text)
     return cpp_path
