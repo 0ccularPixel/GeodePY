@@ -298,6 +298,7 @@ class FunctionTranspiler:
                 "anchor_y": f"({variable} ? {variable}->getAnchorPoint().y : 0.5f)",
                 "z_order": f"({variable} ? {variable}->getZOrder() : 0)",
                 "opacity": f"({variable} ? static_cast<CCNodeRGBA*>({variable})->getOpacity() : 255)",
+                "get_string": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getString() : std::string(); }}())",
             }
             if node.func.attr not in getters:
                 self.fail(f"node.{node.func.attr}() is not a supported getter.", node)
