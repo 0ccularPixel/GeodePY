@@ -667,10 +667,22 @@ def test_open_game_menu_can_open_video_settings():
     assert "gpyMenuLayer->openOptions(true);" in cpp
 
 
-def test_open_game_menu_rejects_unknown_targets():
+def test_open_game_menu_accepts_arbitrary_node_ids_and_activates_menu_items():
     source = VALID_SOURCE.replace(
         '    geodepy.log("hello")',
-        '    geodepy.open_game_menu("profile")',
+        '    geodepy.open_game_menu("settings-button")',
     )
-    with pytest.raises(GeodePyError, match="Unsupported game menu"):
-        compile_source(source, "unknown_game_menu.py")
+    cpp = compile_source(source, "node_menu.py")["cpp"]
+    assert 'getChildByIDRecursive("settings-button")' in cpp
+    assert "typeinfo_cast<CCMenuItem*>(gpyTargetNode)" in cpp
+    assert "gpyTargetItem->activate();" in cpp
+    assert "gpyTargetNode->setVisible(true);" in cpp
+
+
+def test_open_game_menu_rejects_empty_target():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    geodepy.open_game_menu("")',
+    )
+    with pytest.raises(GeodePyError, match="target cannot be empty"):
+        compile_source(source, "empty_game_menu.py")
