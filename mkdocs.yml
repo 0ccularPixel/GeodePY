@@ -31,6 +31,7 @@ nav:
       - "4.1 Controls and Layout": 04-native-ui/01-controls-and-layout.md
       - "4.2 Node Handles": 04-native-ui/02-node-handles.md
       - "4.3 Actions": 04-native-ui/03-actions.md
+      - "4.4 Lazy Pages": 04-native-ui/04-lazy-pages.md
   - "05. ImGui":
       - Overview: 05-imgui/index.md
       - "5.1 Setup": 05-imgui/01-setup.md
