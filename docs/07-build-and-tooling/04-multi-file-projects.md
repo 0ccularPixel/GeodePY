@@ -75,3 +75,8 @@ geodepy build .
 ## Current limitations
 
 Imports currently use `from src.package.module import function`. Module aliases, `import src.module`, wildcard imports, arbitrary external Python packages, Python classes, async functions and module-level runtime statements are not supported. Imported helpers are compiled into the generated native translation unit at this stage; splitting each Python module into a separate generated `.cpp` file is a future optimisation. All generated files still live under `compiled/`.
+
+---
+
+| [Prev Page](03-diagnostics.md) | 7.4 - Multi-file Projects | [Next Page](../08-sdk-and-compiler/index.md) |
+|:---|:---:|---:|
