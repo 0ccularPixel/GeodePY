@@ -1230,3 +1230,70 @@ def on_load():
     assert "setFocusCallback([](geode::TextInput::FocusState state)" in cpp
     assert "gpy_text_focus_focus_changed(state == geode::TextInput::FocusState::Focused)" in cpp
     assert "static void gpy_text_focus_focus_changed(bool focused)" in cpp
+
+
+def test_json_objects_arrays_mutation_and_nested_access():
+    source = """
+import geodepy
+geodepy.name = "JSON helpers"
+geodepy.id = "test.json-helpers"
+@geodepy.on_click
+def update_json():
+    data = geodepy.json_object()
+    values = geodepy.json_array()
+    geodepy.json_set_string(data, "name", "GeodePy")
+    geodepy.json_set_int(data, "version", 2)
+    geodepy.json_set_number(data, "progress", 0.75)
+    geodepy.json_set_bool(data, "enabled", True)
+    geodepy.json_set(data, "items", values)
+    geodepy.json_push(values, "first")
+    geodepy.json_push(values, 2)
+    child = geodepy.json_get_value(data, "items")
+    first = geodepy.json_value_at(child, 0)
+    geodepy.log(geodepy.json_dump(data))
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "json_helpers.py")["cpp"]
+    assert "matjson::Value::object()" in cpp
+    assert "matjson::Value::array()" in cpp
+    assert 'gpy_data["name"] = "GeodePy"' in cpp
+    assert 'gpy_data["version"] = 2' in cpp
+    assert 'gpy_data["progress"] = 0.75' in cpp
+    assert 'gpy_data["enabled"] = true' in cpp
+    assert 'gpy_data["items"] = gpy_values' in cpp
+    assert 'gpy_values.push("first")' in cpp
+    assert 'gpy_values.push(2)' in cpp
+    assert 'gpy_data["items"]' in cpp
+    assert ".get(static_cast<std::size_t>(0))" in cpp
+
+
+def test_audio_and_resource_helpers_generate_native_calls():
+    source = """
+import geodepy
+geodepy.name = "Audio and resources"
+geodepy.id = "test.audio-resources"
+@geodepy.on_click
+def load():
+    geodepy.preload_sound("click.ogg")
+    geodepy.preload_music("menu.mp3")
+    geodepy.play_music("menu.mp3")
+    geodepy.stop_music()
+    geodepy.set_music_volume(0.5)
+    geodepy.set_sound_volume(0.75)
+    geodepy.load_sprite_sheet("sprites.plist")
+    icon = geodepy.sprite_file("icon.png")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "audio_resources.py")["cpp"]
+    assert 'preloadEffect("click.ogg")' in cpp
+    assert 'preloadMusic("menu.mp3", false, 0)' in cpp
+    assert 'playMusic("menu.mp3", true, 0.0f, 0)' in cpp
+    assert "stopMusic(static_cast<int>(0))" in cpp
+    assert "setBackgroundMusicVolume(static_cast<float>(0.5))" in cpp
+    assert "setEffectsVolume(static_cast<float>(0.75))" in cpp
+    assert 'addSpriteFramesWithFile("sprites.plist")' in cpp
+    assert 'CCSprite::create("icon.png")' in cpp
