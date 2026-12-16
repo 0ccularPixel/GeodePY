@@ -94,6 +94,14 @@ The API symbol cache is discovery data, not an automatic Python binding. GeodePy
 
 SDKScanner remains a lightweight regex-based discovery tool. Neither scanner alone is a complete C++ semantic model or Python binding generator.
 
+## ImGui integration
+
+A parameterless on_imgui handler is lowered into a native draw callback registered through the external gd-imgui-cocos library. The compiler adds the ImGui header and injects the CMake package/link configuration into standard GeodePy project files. The handler runs every frame and uses a focused set of immediate-mode widget wrappers. This is an optional dependency, not part of the base Geode SDK.
+
+## Optional mod integration
+
+is_mod_loaded(mod_id) lowers to Loader::get()->isModLoaded(mod_id). It can guard optional integration paths, but it cannot guarantee that a specific node, event or API exists. The built-in dependency catalog includes verified mod IDs for selected ecosystem packages; public API availability must still be checked against the dependency's exported headers.
+
 ## Geode CLI integration
 
 GeodePy invokes the official Geode CLI for build, test and run. The sdk, profile and config commands are passed through to the official CLI, and the generic geode command forwards any other CLI operation. SDK installation, profile setup and native packaging therefore retain Geode's official behavior.
