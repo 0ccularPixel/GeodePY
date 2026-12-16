@@ -92,6 +92,32 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
         "description": "GMD file API distributed as a Geode Index dependency.",
         "source": "https://docs.geode-sdk.org/mods/dependencies/",
     },
+    "geodepy.on_keybind": {
+        "kind": "decorator", "cpp": "listenForKeybindSettingPresses",
+        "description": "Connect a parameterless Python handler to a user-configurable Geode keybind setting.",
+        "signature": "@on_keybind(setting_id)",
+        "source": "https://github.com/geode-sdk/docs/blob/main/mods/settings.md",
+    },
+    "geodepy.page": {
+        "kind": "decorator", "cpp": "CCLayer",
+        "description": "Declare a separate Cocos2d page layer whose instance and controls are constructed on demand.",
+        "signature": "@page(page_id)",
+        "source": "https://docs.geode-sdk.org/",
+    },
+    "geodepy.open_page": {
+        "kind": "function", "cpp": "CCDirector / CCLayer",
+        "description": "Create and open a declared page layer, reusing an already-open instance.",
+        "signature": "open_page(page_id: str) -> None",
+        "supported_by_prototype": True,
+        "source": "https://docs.geode-sdk.org/",
+    },
+    "geodepy.close_page": {
+        "kind": "function", "cpp": "CCNode::removeFromParentAndCleanup",
+        "description": "Remove a declared page layer from the running scene.",
+        "signature": "close_page(page_id: str) -> None",
+        "supported_by_prototype": True,
+        "source": "https://docs.geode-sdk.org/",
+    },
 }
 
 
