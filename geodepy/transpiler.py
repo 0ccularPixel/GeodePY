@@ -593,6 +593,11 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name in {"open_page", "close_page"}:
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail(f"geodepy.{name} expects one literal page ID.", node)
+            helper = "gpy_open_page" if name == "open_page" else "gpy_close_page"
+            return [indent + helper + "(" + _cpp_string(call.args[0].value) + ");"]
         if name in {"imgui_end", "imgui_text", "imgui_text_wrapped", "imgui_separator",
                     "imgui_same_line", "imgui_set_next_window_size", "imgui_progress_bar"}:
             if name == "imgui_end" or name in {"imgui_separator", "imgui_same_line"}:
