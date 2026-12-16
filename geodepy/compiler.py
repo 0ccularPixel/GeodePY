@@ -417,6 +417,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         ui_groups_by_target.setdefault(target, []).extend(elements)
     ui_groups = list(ui_groups_by_target.values())
     ui_elements = [element for group in ui_groups for element in group]
+    all_ui_elements = ui_elements
     for handler in [*load_handlers, *menu_handlers, *imgui_handlers, *callbacks.values()]:
         if handler.args.args or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg:
             raise GeodePyError("Native lifecycle and click handlers cannot declare Python parameters.", filename=filename, line=handler.lineno, code="GPY1109")
@@ -677,7 +678,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     append_mapped("}")
     append_mapped("")
     return {"metadata": metadata, "dependencies": dependencies, "includes": includes,
-        "ui": ui_elements, "imgui": bool(imgui_handlers), "cpp": "\n".join(generated), "source_map": source_map}
+        "ui": all_ui_elements, "imgui": bool(imgui_handlers), "cpp": "\n".join(generated), "source_map": source_map}
 
 
 def resolve_project_dependencies(project_path: str | Path, python_file: str = "main.py") -> list[ResolvedDependency]:
