@@ -82,7 +82,7 @@ def test_quote_template_compiles_for_main_menu_and_pause_layer(tmp_path):
     assert compiled["cpp"].count("class $modify(") == 2
 
 
-@pytest.mark.parametrize("template", ["qol", "integration", "gameplay", "imgui"])
+@pytest.mark.parametrize("template", ["qol", "integration", "gameplay", "imgui", "pages"])
 def test_expanded_templates_compile_to_native_source(tmp_path, template):
     project = init_project(
         tmp_path / template,
