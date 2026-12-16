@@ -837,14 +837,6 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     for line in compile_function_body(load_handlers[0], filename, base_indent=1,
                                       node_id_aliases=node_id_aliases):
         append_mapped(line, load_handlers[0].lineno)
-    for function, setting_id in keybind_handlers:
-        append_mapped("    listenForKeybindSettingPresses(" + json.dumps(setting_id) + ", [](Keybind const& keybind, bool down, bool repeat, double timestamp) {")
-        append_mapped("        if (down && !repeat) {")
-        for line in compile_function_body(function, filename, base_indent=3,
-                                          node_id_aliases=node_id_aliases):
-            append_mapped(line, function.lineno)
-        append_mapped("        }")
-        append_mapped("    });")
     if imgui_handlers:
         append_mapped("    ImGuiCocos::get().setup([] {}).draw([] {")
         for handler in imgui_handlers:
@@ -853,6 +845,17 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 append_mapped(line, handler.lineno)
         append_mapped("    });")
     append_mapped("}")
+    if keybind_handlers:
+        append_mapped("$on_game(Loaded) {")
+        for function, setting_id in keybind_handlers:
+            append_mapped("    listenForKeybindSettingPresses(" + json.dumps(setting_id) + ", [](Keybind const& keybind, bool down, bool repeat, double timestamp) {")
+            append_mapped("        if (down && !repeat) {")
+            for line in compile_function_body(function, filename, base_indent=3,
+                                              node_id_aliases=node_id_aliases):
+                append_mapped(line, function.lineno)
+            append_mapped("        }")
+            append_mapped("    });")
+        append_mapped("}")
     append_mapped("")
     return {"metadata": metadata, "dependencies": dependencies, "includes": includes,
         "ui": all_ui_elements, "page_ui": [element for _, _, elements in page_handlers for element in elements], "pages": [page_id for _, page_id, _ in page_handlers],
