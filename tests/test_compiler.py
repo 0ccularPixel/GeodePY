@@ -647,6 +647,27 @@ def on_load():
         compile_source(source, "unknown_page.py")
 
 
+def test_change_page_uses_node_id_and_hides_sibling_pages():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    geodepy.change_page("tools-page")',
+    )
+    cpp = compile_source(source, "change_page.py")["cpp"]
+    assert 'getChildByIDRecursive("tools-page")' in cpp
+    assert "gpyTargetItem->activate();" in cpp
+    assert "gpySibling->setVisible(gpySibling == gpyTargetNode);" in cpp
+    assert "gpyTargetNode->setVisible(true);" in cpp
+
+
+def test_change_page_rejects_empty_node_id():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    geodepy.change_page("")',
+    )
+    with pytest.raises(GeodePyError, match="node ID cannot be empty"):
+        compile_source(source, "empty_change_page.py")
+
+
 def test_open_game_menu_targets_vanilla_settings_layer():
     source = VALID_SOURCE.replace(
         '    geodepy.log("hello")',
