@@ -584,6 +584,11 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                                   "json_get_bool", "json_has", "json_size", "json_string_at", "json_dump"}
            for function in functions for node in ast.walk(function)):
         generated.append("#include <matjson.hpp>")
+    if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+           and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy"
+           and node.func.attr in {"read_file", "write_file"}
+           for function in functions for node in ast.walk(function)):
+        generated.append("#include <Geode/utils/file.hpp>")
     sdk_headers = {
         "nine_slice": "Geode/ui/NineSlice.hpp",
         "text_input": "Geode/ui/TextInput.hpp",
