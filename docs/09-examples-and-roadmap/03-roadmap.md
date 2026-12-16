@@ -7,3 +7,8 @@ Priority areas:
 5. Improve project templates, diagnostics, build caching and IDE support.
 6. Add native build verification across supported Geode/Geometry Dash platforms.
 7. Keep examples and chapter documentation aligned with tested compiler behavior.
+
+---
+
+| [Prev Page](02-coverage-map.md) | 9.3 - Roadmap |  |
+|:---|:---:|---:|
