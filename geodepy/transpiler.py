@@ -644,6 +644,11 @@ class FunctionTranspiler:
                 and call.func.value.id in self.node_handles):
             variable = self.locals[call.func.value.id]
             method = call.func.attr
+            if method == "set_focus_callback":
+                if len(call.args) != 1 or not isinstance(call.args[0], ast.Name):
+                    self.fail("TextInput set_focus_callback expects a named @geodepy.on_text_focus function.", node)
+                callback = re.sub(r"[^A-Za-z0-9_]", "_", call.args[0].id)
+                return [indent + f"if ({variable}) {{ if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setFocusCallback([](geode::TextInput::FocusState state) {{ gpy_text_focus_{callback}(state == geode::TextInput::FocusState::Focused); }}); }}"]
             if method in {"set_callback", "set_enter_callback"}:
                 if len(call.args) != 1 or not isinstance(call.args[0], ast.Name):
                     self.fail(f"TextInput {method} expects a named @geodepy.on_text_change function.", node)
