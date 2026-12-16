@@ -1297,3 +1297,61 @@ def on_load():
     assert "setEffectsVolume(static_cast<float>(0.75))" in cpp
     assert 'addSpriteFramesWithFile("sprites.plist")' in cpp
     assert 'CCSprite::create("icon.png")' in cpp
+
+
+def test_geode_game_event_decorator_generates_native_game_event_listener():
+    source = """
+import geodepy
+geodepy.name = "Game events"
+geodepy.id = "test.game-events"
+@geodepy.on_game_event("ModsLoaded")
+def mods_loaded():
+    geodepy.log("All mods loaded")
+@geodepy.on_game_event("Exiting")
+def exiting():
+    geodepy.log("Game exiting")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "game_events.py")["cpp"]
+    assert "#include <Geode/loader/GameEvent.hpp>" in cpp
+    assert "$on_game(ModsLoaded) {" in cpp
+    assert "$on_game(Exiting) {" in cpp
+    assert 'log::info("All mods loaded")' in cpp
+
+
+def test_scene_change_event_uses_a_persistent_geode_listener():
+    source = """
+import geodepy
+geodepy.name = "Scene events"
+geodepy.id = "test.scene-events"
+@geodepy.on_scene_change
+def scene_changed():
+    geodepy.log("Scene is changing")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "scene_events.py")["cpp"]
+    assert "#include <Geode/ui/SceneEvent.hpp>" in cpp
+    assert "static geode::ListenerHandle gpySceneChangeListener;" in cpp
+    assert "geode::SceneEvent().listen([](cocos2d::CCScene* scene)" in cpp
+    assert "gpy_scene_change_scene_changed();" in cpp
+    assert "return geode::ListenerResult::Propagate;" in cpp
+
+
+def test_game_event_rejects_unknown_event_types():
+    source = """
+import geodepy
+geodepy.name = "Bad game event"
+geodepy.id = "test.bad-game-event"
+@geodepy.on_game_event("Unknown")
+def unknown():
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="Unknown GameEvent type"):
+        compile_source(source, "bad_game_event.py")
