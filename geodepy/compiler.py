@@ -1472,9 +1472,9 @@ For more information, Visit: https://github.com/OccularPixel-zac/GeodePY
 Thank You."""
     if about_path.is_file():
         about_text = about_path.read_text(encoding="utf-8")
-        about_text = re.sub(r"(?im)^Authored with GeodePy\\.?\\s*\\n?", "", about_text)
+        about_text = re.sub(r"(?im)^Authored with GeodePy\.?\s*\n?", "", about_text)
         if "# NOTICE" not in about_text:
-            about_text = about_text.rstrip() + "\\n\\n" + notice + "\\n"
+            about_text = about_text.rstrip() + "\n\n" + notice + "\n"
             _write_if_changed(about_path, about_text)
 
     return cpp_path
