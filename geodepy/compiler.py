@@ -435,7 +435,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     text_change_names = {handler.name for handler in text_change_handlers}
     for function in functions:
         for node in ast.walk(function):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "set_callback":
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in {"set_callback", "set_enter_callback"}:
                 if not isinstance(node.func.value, ast.Name) or len(node.args) != 1 or not isinstance(node.args[0], ast.Name) or node.args[0].id not in text_change_names:
                     raise GeodePyError("TextInput set_callback must reference a function decorated with @geodepy.on_text_change.", filename=filename, line=node.lineno, code="GPY1711")
     callbacks = {n.name: n for n in functions if _decorated(n, "on_click")}
