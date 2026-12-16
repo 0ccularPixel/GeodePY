@@ -905,12 +905,9 @@ def test_web_get_rejects_unregistered_response_callback():
 import geodepy
 geodepy.name = "Bad web callback"
 geodepy.id = "test.bad-web-callback"
-@geodepy.on_click
+@geodepy.on_load
 def send():
     geodepy.web_get("https://example.test", missing)
-@geodepy.on_load
-def on_load():
-    pass
 """
     with pytest.raises(GeodePyError, match="on_web_response"):
         compile_source(source, "bad_web_callback.py")
@@ -1012,3 +1009,378 @@ def test_compile_project_loads_optional_src_python_modules(tmp_path):
     cpp = output.read_text(encoding="utf-8")
     assert "static void greet(std::string name);" in cpp
     assert 'log::info("{}", (std::string("Hello ") + name));' in cpp
+
+
+def test_configured_web_request_supports_headers_params_timeout_cancellation_and_progress():
+    source = """
+import geodepy
+geodepy.name = "Configured HTTP"
+geodepy.id = "test.configured-http"
+@geodepy.on_web_response
+def received(body, status):
+    geodepy.log(status)
+@geodepy.on_web_progress
+def progress(download, upload):
+    geodepy.log(download)
+@geodepy.on_load
+def send_request():
+    geodepy.web_request_ex(
+        "profile-fetch", "GET", "https://example.test/profile", "",
+        {"Accept": "application/json", "X-Client": "GeodePy"},
+        {"user": "guest", "page": "2"}, 12.5, received, progress
+    )
+    geodepy.cancel_web_request("profile-fetch")
+"""
+    cpp = compile_source(source, "configured_http.py")["cpp"]
+    assert "static std::unordered_map<std::string, geode::async::TaskHolder<geode::utils::web::WebResponse>> gpyWebTasks;" in cpp
+    assert '.header("Accept", "application/json")' in cpp
+    assert '.header("X-Client", "GeodePy")' in cpp
+    assert '.param("user", "guest")' in cpp
+    assert '.param("page", "2")' in cpp
+    assert "asp::Duration::fromSecs(static_cast<double>(12.5))" in cpp
+    assert ".onProgress([](geode::utils::web::WebProgress const& p)" in cpp
+    assert "gpy_web_progress_progress(p.downloadProgress().value_or(-1.f), p.uploadProgress().value_or(-1.f))" in cpp
+    assert 'gpyWebTasks.find("profile-fetch")' in cpp
+    assert "gpyTask->second.cancel()" in cpp
+
+
+def test_configured_web_request_rejects_non_literal_header_keys():
+    source = """
+import geodepy
+geodepy.name = "Bad HTTP"
+geodepy.id = "test.bad-http"
+@geodepy.on_web_response
+def received(body, status):
+    pass
+@geodepy.on_load
+def send():
+    key = "Accept"
+    geodepy.web_request_ex("req", "GET", "https://example.test", "", {key: "application/json"}, {}, 5, received, None)
+"""
+    with pytest.raises(GeodePyError, match="header names must be literal strings"):
+        compile_source(source, "bad_http.py")
+
+
+def test_web_progress_handler_requires_two_parameters():
+    source = """
+import geodepy
+geodepy.name = "Bad progress"
+geodepy.id = "test.bad-progress"
+@geodepy.on_web_progress
+def progress(value):
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="exactly"):
+        compile_source(source, "bad_progress.py")
+
+
+def test_confirmation_popup_dispatches_to_native_confirm_handler():
+    source = """
+import geodepy
+geodepy.name = "Confirm popup"
+geodepy.id = "test.confirm-popup"
+@geodepy.on_confirm
+def confirmed(accepted):
+    if accepted:
+        geodepy.log("Accepted")
+@geodepy.on_load
+def ask():
+    geodepy.confirm("Delete save?", "This cannot be undone.", confirmed, "Delete", "Keep")
+"""
+    cpp = compile_source(source, "confirm_popup.py")["cpp"]
+    assert "#include <Geode/ui/Popup.hpp>" in cpp
+    assert 'geode::createQuickPopup("Delete save?", "This cannot be undone.", "Keep", "Delete"' in cpp
+    assert "gpy_confirm_confirmed(confirmed)" in cpp
+    assert "static void gpy_confirm_confirmed(bool confirmed)" in cpp
+
+
+def test_file_picker_dispatches_native_path_and_cancel_state():
+    source = """
+import geodepy
+geodepy.name = "File picker"
+geodepy.id = "test.file-picker"
+@geodepy.on_file_picked
+def selected(path, did_select):
+    if did_select:
+        geodepy.log(path)
+@geodepy.on_load
+def browse():
+    geodepy.pick_file(selected, "open")
+"""
+    cpp = compile_source(source, "file_picker.py")["cpp"]
+    assert "#include <Geode/utils/file.hpp>" in cpp
+    assert "geode::utils::file::PickMode::OpenFile" in cpp
+    assert "gpyFilePickerTask.spawn(geode::utils::file::pick(" in cpp
+    assert "gpy_file_picked_selected(gpyPicked->string(), true)" in cpp
+    assert 'gpy_file_picked_selected(std::string(), false)' in cpp
+
+
+def test_file_picker_rejects_undecorated_callback():
+    source = """
+import geodepy
+geodepy.name = "Bad picker"
+geodepy.id = "test.bad-picker"
+@geodepy.on_load
+def browse():
+    geodepy.pick_file(missing)
+"""
+    with pytest.raises(GeodePyError, match="on_file_picked"):
+        compile_source(source, "bad_picker.py")
+
+
+def test_node_handles_support_geode_layouts_and_eased_cocos_actions():
+    source = """
+import geodepy
+geodepy.name = "Layout and actions"
+geodepy.id = "test.layout-actions"
+@geodepy.on_load
+def build():
+    panel = geodepy.container()
+    panel.set_row_layout(12, True)
+    panel.update_layout()
+    panel.set_column_layout(8, False)
+    panel.set_skew(4, -2)
+    panel.set_tag(42)
+    panel.move_to_eased(0.5, 100, 80, 2)
+    panel.scale_to_eased(0.3, 1.2, 2)
+    panel.fade_to_eased(0.2, 128, 2)
+    panel.rotate_to_eased(0.4, 90, 2)
+"""
+    cpp = compile_source(source, "layout_actions.py")["cpp"]
+    assert "#include <Geode/ui/Layout.hpp>" in cpp
+    assert "#include <Geode/cocos/actions/CCActionEase.h>" in cpp
+    assert "geode::RowLayout::create()->setGap(static_cast<float>(12))->setGrowCrossAxis(true)" in cpp
+    assert "geode::ColumnLayout::create()->setGap(static_cast<float>(8))->setGrowCrossAxis(false)" in cpp
+    assert "setSkewX(static_cast<float>(4))" in cpp
+    assert "setTag(static_cast<int>(42))" in cpp
+    assert "CCEaseInOut::create(CCMoveTo::create" in cpp
+    assert "CCEaseInOut::create(CCScaleTo::create" in cpp
+    assert "CCEaseInOut::create(CCFadeTo::create" in cpp
+    assert "CCEaseInOut::create(CCRotateTo::create" in cpp
+
+
+def test_global_keyboard_event_listener_dispatches_key_action_and_modifiers():
+    source = """
+import geodepy
+geodepy.name = "Keyboard events"
+geodepy.id = "test.keyboard-events"
+@geodepy.on_keyboard
+def keyboard(key, action, modifiers):
+    geodepy.log(key)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "keyboard_events.py")["cpp"]
+    assert "#include <Geode/utils/Keyboard.hpp>" in cpp
+    assert "static geode::ListenerHandle gpyKeyboardListener;" in cpp
+    assert "$on_mod(Loaded)" in cpp
+    assert "geode::KeyboardInputEvent().listen(" in cpp
+    assert "static_cast<int>(data.key)" in cpp
+    assert "static_cast<int>(data.action)" in cpp
+    assert "static_cast<int>(data.modifiers)" in cpp
+    assert "return geode::ListenerResult::Propagate;" in cpp
+    assert "gpy_keyboard_keyboard(static_cast<int>(data.key), static_cast<int>(data.action), static_cast<int>(data.modifiers))" in cpp
+
+
+def test_textinput_focus_callback_dispatches_focus_state():
+    source = """
+import geodepy
+geodepy.name = "Text focus"
+geodepy.id = "test.text-focus"
+@geodepy.on_text_focus
+def focus_changed(focused):
+    if focused:
+        geodepy.log("Focused")
+@geodepy.on_load
+def create_input():
+    field = geodepy.text_input(240, "Search")
+    field.set_focus_callback(focus_changed)
+"""
+    cpp = compile_source(source, "text_focus.py")["cpp"]
+    assert "setFocusCallback([](geode::TextInput::FocusState state)" in cpp
+    assert "gpy_text_focus_focus_changed(state == geode::TextInput::FocusState::Focused)" in cpp
+    assert "static void gpy_text_focus_focus_changed(bool focused)" in cpp
+
+
+def test_json_objects_arrays_mutation_and_nested_access():
+    source = """
+import geodepy
+geodepy.name = "JSON helpers"
+geodepy.id = "test.json-helpers"
+@geodepy.on_load
+def update_json():
+    data = geodepy.json_object()
+    values = geodepy.json_array()
+    geodepy.json_set_string(data, "name", "GeodePy")
+    geodepy.json_set_int(data, "version", 2)
+    geodepy.json_set_number(data, "progress", 0.75)
+    geodepy.json_set_bool(data, "enabled", True)
+    geodepy.json_set(data, "items", values)
+    geodepy.json_push(values, "first")
+    geodepy.json_push(values, 2)
+    child = geodepy.json_get_value(data, "items")
+    first = geodepy.json_value_at(child, 0)
+    geodepy.log(geodepy.json_dump(data))
+"""
+    cpp = compile_source(source, "json_helpers.py")["cpp"]
+    assert "matjson::Value::object()" in cpp
+    assert "matjson::Value::array()" in cpp
+    assert 'gpy_data["name"] = "GeodePy"' in cpp
+    assert 'gpy_data["version"] = 2' in cpp
+    assert 'gpy_data["progress"] = 0.75' in cpp
+    assert 'gpy_data["enabled"] = true' in cpp
+    assert 'gpy_data["items"] = gpy_values' in cpp
+    assert 'gpy_values.push("first")' in cpp
+    assert 'gpy_values.push(2)' in cpp
+    assert 'gpy_data["items"]' in cpp
+    assert ".get(static_cast<std::size_t>(0))" in cpp
+
+
+def test_audio_and_resource_helpers_generate_native_calls():
+    source = """
+import geodepy
+geodepy.name = "Audio and resources"
+geodepy.id = "test.audio-resources"
+@geodepy.on_load
+def load():
+    geodepy.preload_sound("click.ogg")
+    geodepy.preload_music("menu.mp3")
+    geodepy.play_music("menu.mp3")
+    geodepy.stop_music()
+    geodepy.set_music_volume(0.5)
+    geodepy.set_sound_volume(0.75)
+    geodepy.load_sprite_sheet("sprites.plist")
+    icon = geodepy.sprite_file("icon.png")
+"""
+    cpp = compile_source(source, "audio_resources.py")["cpp"]
+    assert 'preloadEffect("click.ogg")' in cpp
+    assert 'preloadMusic("menu.mp3", false, 0)' in cpp
+    assert 'playMusic("menu.mp3", true, 0.0f, 0)' in cpp
+    assert "stopMusic(static_cast<int>(0))" in cpp
+    assert "setBackgroundMusicVolume(static_cast<float>(0.5))" in cpp
+    assert "setEffectsVolume(static_cast<float>(0.75))" in cpp
+    assert 'addSpriteFramesWithFile("sprites.plist")' in cpp
+    assert 'CCSprite::create("icon.png")' in cpp
+
+
+def test_geode_game_event_decorator_generates_native_game_event_listener():
+    source = """
+import geodepy
+geodepy.name = "Game events"
+geodepy.id = "test.game-events"
+@geodepy.on_game_event("ModsLoaded")
+def mods_loaded():
+    geodepy.log("All mods loaded")
+@geodepy.on_game_event("Exiting")
+def exiting():
+    geodepy.log("Game exiting")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "game_events.py")["cpp"]
+    assert "#include <Geode/loader/GameEvent.hpp>" in cpp
+    assert "$on_game(ModsLoaded) {" in cpp
+    assert "$on_game(Exiting) {" in cpp
+    assert 'log::info("All mods loaded")' in cpp
+
+
+def test_scene_change_event_uses_a_persistent_geode_listener():
+    source = """
+import geodepy
+geodepy.name = "Scene events"
+geodepy.id = "test.scene-events"
+@geodepy.on_scene_change
+def scene_changed():
+    geodepy.log("Scene is changing")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "scene_events.py")["cpp"]
+    assert "#include <Geode/ui/SceneEvent.hpp>" in cpp
+    assert "static geode::ListenerHandle gpySceneChangeListener;" in cpp
+    assert "geode::SceneEvent().listen([](cocos2d::CCScene* scene)" in cpp
+    assert "gpy_scene_change_scene_changed();" in cpp
+    assert "return geode::ListenerResult::Propagate;" in cpp
+
+
+def test_game_event_rejects_unknown_event_types():
+    source = """
+import geodepy
+geodepy.name = "Bad game event"
+geodepy.id = "test.bad-game-event"
+@geodepy.on_game_event("Unknown")
+def unknown():
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="Unknown GameEvent type"):
+        compile_source(source, "bad_game_event.py")
+
+
+def test_markdown_popup_uses_geode_mdpopup_and_confirm_callback():
+    source = """
+import geodepy
+geodepy.name = "Markdown popup"
+geodepy.id = "test.markdown-popup"
+@geodepy.on_confirm
+def clicked(accepted):
+    geodepy.log(accepted)
+@geodepy.on_load
+def show():
+    geodepy.markdown_popup("Info", "**Hello**", clicked, "Continue", "Close")
+"""
+    cpp = compile_source(source, "markdown_popup.py")["cpp"]
+    assert "#include <Geode/ui/MDPopup.hpp>" in cpp
+    assert 'geode::MDPopup::create("Info", "**Hello**", "Close", "Continue"' in cpp
+    assert "gpy_confirm_clicked(confirmed)" in cpp
+
+
+def test_additional_cocos_actions_and_sprite_controls():
+    source = """
+import geodepy
+geodepy.name = "More actions"
+geodepy.id = "test.more-actions"
+@geodepy.on_load
+def animate():
+    sprite = geodepy.sprite_file("icon.png")
+    sprite.fade_in(0.2)
+    sprite.fade_out(0.4)
+    sprite.move_by_eased(0.5, 20, 30, 2)
+    sprite.rotate_by_eased(0.3, 90, 2)
+    sprite.tint_to_eased(0.5, 255, 128, 64, 2)
+    sprite.set_flip(True, False)
+    sprite.set_cascade_color(True)
+"""
+    cpp = compile_source(source, "more_actions.py")["cpp"]
+    assert "CCFadeIn::create(0.2)" in cpp
+    assert "CCFadeOut::create(0.4)" in cpp
+    assert "CCMoveBy::create" in cpp
+    assert "CCRotateBy::create" in cpp
+    assert "CCTintTo::create" in cpp
+    assert "setFlipX(true)" in cpp
+    assert "setCascadeColorEnabled(true)" in cpp
+
+
+def test_configured_http_request_allows_omitting_progress_callback():
+    source = """
+import geodepy
+geodepy.name = "HTTP without progress"
+geodepy.id = "test.http-no-progress"
+@geodepy.on_web_response
+def received(body, status):
+    geodepy.log(status)
+@geodepy.on_load
+def on_load():
+    geodepy.web_request_ex("head-check", "HEAD", "https://example.test", "", {}, {}, 5, received)
+"""
+    cpp = compile_source(source, "http_no_progress.py")["cpp"]
+    assert '.send("HEAD"' in cpp
+    assert ".onProgress(" not in cpp

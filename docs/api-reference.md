@@ -316,3 +316,222 @@ def refresh():
 ```
 
 The callback runs on Geode's main thread after the asynchronous request completes. Check the HTTP status and validate the body before using it.
+
+
+## 3.17 Configured asynchronous HTTP
+
+Use `web_request_ex` when a request needs headers, URL query parameters, a timeout, progress updates, or cancellation.
+
+```python
+@geodepy.on_web_response
+def received(body, status):
+    if status == 200:
+        geodepy.log(body)
+
+@geodepy.on_web_progress
+def progress(download_percent, upload_percent):
+    # -1 means that the transfer total is not known.
+    geodepy.log(download_percent)
+
+@geodepy.on_click
+def refresh():
+    geodepy.web_request_ex(
+        "profile-fetch", "GET", "https://example.com/profile", "",
+        {"Accept": "application/json"},
+        {"page": "1", "sort": "recent"},
+        15.0, received, progress
+    )
+
+@geodepy.on_click
+def cancel_refresh():
+    geodepy.cancel_web_request("profile-fetch")
+```
+
+The request ID must be a non-empty literal string and is the cancellation key. HTTP method, header names, parameter names, and dictionary keys are compile-time literals. Header values must be strings. Query parameter values may be strings or supported numeric values. Timeout is in seconds. A progress callback receives download and upload percentages; either value is -1 when the transfer total is unknown. The progress callback may be omitted or passed as `None` to disable progress notifications. Cancelling a completed or unknown request ID is a no-op. Reusing an ID replaces and cancels the previous task with that ID.
+
+
+## 3.18 Confirmation popups
+
+`confirm` opens a native Geode quick popup. Its callback receives `True` when the confirm button is selected and `False` for cancel.
+
+```python
+@geodepy.on_confirm
+def delete_choice(accepted):
+    if accepted:
+        geodepy.log("User confirmed deletion")
+
+@geodepy.on_click
+def ask_to_delete():
+    geodepy.confirm(
+        "Delete save?",
+        "This action cannot be undone.",
+        delete_choice,
+        "Delete",
+        "Keep"
+    )
+```
+
+The two button labels are optional literal strings. GeodePy uses Geode's `createQuickPopup`; it does not yet expose custom `geode::Popup` subclasses or every specialized Geode popup.
+
+## 3.19 Native file picker
+
+```python
+@geodepy.on_file_picked
+def selected(path, did_select):
+    if did_select:
+        geodepy.log("Selected: " + path)
+    else:
+        geodepy.log("Picker cancelled or failed")
+
+@geodepy.on_click
+def browse():
+    geodepy.pick_file(selected, "open")  # open, save, or folder
+```
+
+The callback receives the selected path and a boolean. Cancelling the dialog or a picker error produces an empty path and `False`. The current API exposes one selection per picker invocation and does not yet provide extension filters or multi-select.
+
+
+## 3.20 Layout helpers and extended Cocos actions
+
+Node handles expose layout helpers that use Geode's layout system. The node must be a container with children.
+
+```python
+panel = geodepy.container()
+panel.set_row_layout(10, True)       # gap, grow cross-axis
+panel.update_layout()
+panel.set_column_layout(8, False)
+```
+
+`set_row_layout(gap, grow_cross_axis)` and `set_column_layout(gap, grow_cross_axis)` create a Geode RowLayout or ColumnLayout, apply it to the node, and update child positions. `update_layout()` reapplies the current layout after adding or removing children.
+
+Node handles also support `set_skew(x, y)` and `set_tag(tag)`. Eased actions are available as `move_to_eased(duration, x, y, rate)`, `scale_to_eased(duration, scale, rate)`, `fade_to_eased(duration, opacity, rate)`, and `rotate_to_eased(duration, degrees, rate)`. These use Cocos2d's CCEaseInOut wrapper around the corresponding interval action. Existing non-eased actions remain available.
+
+
+## 3.21 Keyboard and focus events
+
+Use `@geodepy.on_keyboard` for Geode's global keyboard input event. It receives the Cocos key code, an action value, and modifier bits.
+
+```python
+@geodepy.on_keyboard
+def keyboard(key, action, modifiers):
+    # action: 0 = press, 1 = release, 2 = repeat
+    geodepy.log(key)
+```
+
+The callback is registered for the mod lifetime and returns `ListenerResult::Propagate`, so Geode and the game continue processing the event. It observes global keyboard input; it does not consume keys or filter them by focused node. For TextInput focus changes, attach a dedicated callback:
+
+```python
+@geodepy.on_text_focus
+def search_focus_changed(focused):
+    if focused:
+        geodepy.log("Search field focused")
+
+@geodepy.on_click
+def create_search():
+    field = geodepy.text_input(240, "Search")
+    field.set_focus_callback(search_focus_changed)
+```
+
+Controller input can currently be configured through Geode keybind settings and handled with `@geodepy.on_keybind`; a separate raw controller-event callback is not exposed yet. The keyboard callback reports the SDK's key/action/modifier values as integers rather than converting them into Python enums.
+
+
+## 3.22 Mutable JSON objects and arrays
+
+GeodePy uses Geode's `matjson::Value` type for native JSON values.
+
+```python
+data = geodepy.json_object()
+items = geodepy.json_array()
+
+geodepy.json_set_string(data, "name", "GeodePy")
+geodepy.json_set_int(data, "version", 2)
+geodepy.json_set_number(data, "progress", 0.75)
+geodepy.json_set_bool(data, "enabled", True)
+geodepy.json_set(data, "items", items)
+
+geodepy.json_push(items, "first")
+geodepy.json_push(items, 2)
+
+nested = geodepy.json_get_value(data, "items")
+first = geodepy.json_value_at(nested, 0)
+text = geodepy.json_dump(data)
+```
+
+The setter functions mutate the native object in place. Object keys must be literal strings. `json_get_value` returns a nested object value, and `json_value_at` returns a nested array value or a null JSON value when the index is out of range. Existing typed getters and `json_size` remain available. Full Python-style iteration over object keys and arbitrary JSON arrays is not implemented yet; use `range(geodepy.json_size(array))` with `json_value_at` for array traversal.
+
+## 3.23 Audio and resource loading
+
+```python
+geodepy.preload_sound("click.ogg")
+geodepy.preload_music("menu.mp3")
+geodepy.play_music("menu.mp3", True, 0.5, 0)
+geodepy.stop_music(0)
+geodepy.set_music_volume(0.6)
+geodepy.set_sound_volume(0.8)
+
+geodepy.load_sprite_sheet("sprites.plist")
+icon = geodepy.sprite_file("icons/tool.png")
+```
+
+Audio calls use Geometry Dash's FMODAudioEngine. Resource paths must be literal strings so the compiler can validate the generated calls. `load_sprite_sheet` loads a Cocos2d plist and its associated texture into the sprite-frame cache; `sprite_file` creates a sprite directly from an image path. These APIs do not package assets automatically: include the files in your mod resources and reference their runtime paths.
+
+
+## 3.24 Geode game and scene event listeners
+
+Register for the built-in Geode game lifecycle events with `@geodepy.on_game_event`.
+
+```python
+@geodepy.on_game_event("ModsLoaded")
+def all_mods_loaded():
+    geodepy.log("All mods have finished loading")
+
+@geodepy.on_game_event("Exiting")
+def game_exiting():
+    geodepy.log("Game is shutting down")
+```
+
+Supported event names are `Loaded`, `Exiting`, `ModsLoaded`, `TexturesUnloaded`, and `TexturesLoaded`. These use Geode's native `$on_game` event mechanism.
+
+Use `@geodepy.on_scene_change` for Geode's `SceneEvent`, which fires immediately before the game switches scenes:
+
+```python
+@geodepy.on_scene_change
+def before_scene_switch():
+    geodepy.log("Scene transition requested")
+```
+
+The current scene-change callback is a notification-only callback; it does not yet expose the incoming `CCScene*` as a Python value. All listeners are retained for the mod lifetime and return `ListenerResult::Propagate`, so they do not block normal game processing.
+
+
+### Markdown popup variant
+
+For longer formatted content, use `markdown_popup`. It uses Geode's native `MDPopup` and supports Markdown rendering:
+
+```python
+@geodepy.on_confirm
+def choice(accepted):
+    geodepy.log(accepted)
+
+@geodepy.on_click
+def show_help():
+    geodepy.markdown_popup(
+        "Help",
+        "## Controls\nUse **WASD** to move.",
+        choice,
+        "Got it",
+        "Close"
+    )
+```
+
+## 3.25 More Cocos2d actions and node controls
+
+Additional node methods include:
+
+- `fade_in(duration)` and `fade_out(duration)`.
+- `move_by_eased(duration, dx, dy, rate)`.
+- `rotate_by_eased(duration, degrees, rate)`.
+- `tint_to_eased(duration, red, green, blue, rate)`.
+- `set_flip(horizontal, vertical)` for sprite nodes.
+- `set_cascade_color(enabled)` for RGBA nodes.
+
+The eased actions wrap Cocos2d interval actions in `CCEaseInOut`. Sprite and RGBA-specific controls use runtime type checks; they safely do nothing when the target node is not the required type.

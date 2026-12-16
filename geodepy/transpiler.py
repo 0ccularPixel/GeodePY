@@ -107,7 +107,7 @@ class FunctionTranspiler:
                 return "std::string"
             if node.func.attr == "write_file":
                 return "bool"
-            if node.func.attr == "json_parse":
+            if node.func.attr in {"json_parse", "json_object", "json_array", "json_get_value", "json_value_at"}:
                 return "matjson::Value"
             if node.func.attr in {"json_get_string", "json_string_at", "json_dump"}:
                 return "std::string"
@@ -148,7 +148,7 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node"}:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file"}:
             return "CCNode*"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -183,7 +183,7 @@ class FunctionTranspiler:
     def _is_node_handle_expression(self, node: ast.expr) -> bool:
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node"})
+                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file"})
 
     def _collect(self, statements: list[ast.stmt]):
         for statement in statements:
@@ -409,6 +409,23 @@ class FunctionTranspiler:
                     self.fail("geodepy.write_file expects a relative path and text contents.", node)
                 path, contents = self.expression(node.args[0]), self.expression(node.args[1])
                 return "geode::utils::file::writeString(Mod::get()->getSaveDir() / " + path + ", " + contents + ").isOk()"
+            if name == "json_object":
+                if node.args or node.keywords:
+                    self.fail("geodepy.json_object expects no arguments.", node)
+                return "matjson::Value::object()"
+            if name == "json_array":
+                if node.args or node.keywords:
+                    self.fail("geodepy.json_array expects no arguments.", node)
+                return "matjson::Value::array()"
+            if name == "json_get_value":
+                if len(node.args) != 2 or node.keywords or not isinstance(node.args[1], ast.Constant) or not isinstance(node.args[1].value, str):
+                    self.fail("geodepy.json_get_value expects a JSON object and literal key.", node)
+                return self.expression(node.args[0]) + "[" + self.expression(node.args[1]) + "]"
+            if name == "json_value_at":
+                if len(node.args) != 2 or node.keywords:
+                    self.fail("geodepy.json_value_at expects an array and index.", node)
+                value, index = self.expression(node.args[0]), self.expression(node.args[1])
+                return "([&]() { auto gpyItem = " + value + ".get(static_cast<std::size_t>(" + index + ")); return gpyItem.isOk() ? gpyItem.unwrap() : matjson::Value(); }())"
             if name == "json_parse":
                 if len(node.args) != 1 or node.keywords:
                     self.fail("geodepy.json_parse expects one JSON string.", node)
@@ -461,6 +478,10 @@ class FunctionTranspiler:
                 if not isinstance(font_node, ast.Constant) or not isinstance(font_node.value, str):
                     self.fail("geodepy.label_node font must be a literal string.", font_node)
                 return "CCLabelBMFont::create(" + text_value + ", " + _cpp_string(font_node.value) + ")"
+            if name == "sprite_file":
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.sprite_file expects one literal image path.", node)
+                return "CCSprite::create(" + self.expression(node.args[0]) + ")"
             if name == "sprite_node":
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
@@ -644,6 +665,11 @@ class FunctionTranspiler:
                 and call.func.value.id in self.node_handles):
             variable = self.locals[call.func.value.id]
             method = call.func.attr
+            if method == "set_focus_callback":
+                if len(call.args) != 1 or not isinstance(call.args[0], ast.Name):
+                    self.fail("TextInput set_focus_callback expects a named @geodepy.on_text_focus function.", node)
+                callback = re.sub(r"[^A-Za-z0-9_]", "_", call.args[0].id)
+                return [indent + f"if ({variable}) {{ if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setFocusCallback([](geode::TextInput::FocusState state) {{ gpy_text_focus_{callback}(state == geode::TextInput::FocusState::Focused); }}); }}"]
             if method in {"set_callback", "set_enter_callback"}:
                 if len(call.args) != 1 or not isinstance(call.args[0], ast.Name):
                     self.fail(f"TextInput {method} expects a named @geodepy.on_text_change function.", node)
@@ -657,8 +683,12 @@ class FunctionTranspiler:
                         "set_content_size": 2, "set_color": 3, "move_to": 3,
                         "move_by": 3, "fade_to": 2, "scale_to": 2,
                         "scale_by": 2, "rotate_to": 2, "rotate_by": 2,
-                        "tint_to": 4, "blink": 2, "jump_to": 5, "jump_by": 5}.get(method, 1)
-            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children"}:
+                        "tint_to": 4, "blink": 2, "jump_to": 5, "jump_by": 5,
+                        "set_row_layout": 2, "set_column_layout": 2, "set_skew": 2,
+                        "move_to_eased": 4, "move_by_eased": 4, "scale_to_eased": 3,
+                        "fade_to_eased": 3, "rotate_to_eased": 3, "rotate_by_eased": 3,
+                        "tint_to_eased": 5, "set_flip": 2}.get(method, 1)
+            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout"}:
                 expected = 0
             if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit"}:
                 expected = 1
@@ -760,6 +790,38 @@ class FunctionTranspiler:
                 code = f"{variable}->stopAllActions();"
             elif method == "remove":
                 code = f"{variable}->removeFromParentAndCleanup(true);"
+            elif method == "set_row_layout":
+                code = f"{variable}->setLayout(geode::RowLayout::create()->setGap(static_cast<float>({args[0]}))->setGrowCrossAxis({args[1]})); {variable}->updateLayout();"
+            elif method == "set_column_layout":
+                code = f"{variable}->setLayout(geode::ColumnLayout::create()->setGap(static_cast<float>({args[0]}))->setGrowCrossAxis({args[1]})); {variable}->updateLayout();"
+            elif method == "update_layout":
+                code = f"{variable}->updateLayout();"
+            elif method == "set_skew":
+                code = f"{variable}->setSkewX(static_cast<float>({args[0]})); {variable}->setSkewY(static_cast<float>({args[1]}));"
+            elif method == "set_tag":
+                code = f"{variable}->setTag(static_cast<int>({args[0]}));"
+            elif method == "move_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCMoveTo::create(static_cast<float>({args[0]}), CCPointMake({args[1]}, {args[2]})), static_cast<float>({args[3]})));"
+            elif method == "move_by_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCMoveBy::create(static_cast<float>({args[0]}), CCPointMake({args[1]}, {args[2]})), static_cast<float>({args[3]})));"
+            elif method == "scale_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCScaleTo::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
+            elif method == "fade_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCFadeTo::create(static_cast<float>({args[0]}), static_cast<GLubyte>({args[1]})), static_cast<float>({args[2]})));"
+            elif method == "rotate_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCRotateTo::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
+            elif method == "rotate_by_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCRotateBy::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
+            elif method == "tint_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCTintTo::create(static_cast<float>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]}), static_cast<GLubyte>({args[3]})), static_cast<float>({args[4]})));"
+            elif method == "fade_in":
+                code = f"{variable}->runAction(CCFadeIn::create(static_cast<float>({args[0]})));"
+            elif method == "fade_out":
+                code = f"{variable}->runAction(CCFadeOut::create(static_cast<float>({args[0]})));"
+            elif method == "set_flip":
+                code = f"if (auto gpySprite = typeinfo_cast<CCSprite*>({variable})) {{ gpySprite->setFlipX({args[0]}); gpySprite->setFlipY({args[1]}); }}"
+            elif method == "set_cascade_color":
+                code = f"if (auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable})) gpyRGBA->setCascadeColorEnabled({args[0]});"
             else:
                 self.fail(f"node.{method}() is not a supported Cocos2d operation.", node)
             return [indent + f"if ({variable}) {{ {code} }}"]
@@ -768,6 +830,165 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls, compiled helper functions and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name in {"json_set", "json_set_string", "json_set_int", "json_set_number", "json_set_bool"}:
+            if len(call.args) != 3 or call.keywords or not isinstance(call.args[1], ast.Constant) or not isinstance(call.args[1].value, str):
+                self.fail(f"geodepy.{name} expects a JSON object, literal key and value.", node)
+            value, key, item = (self.expression(arg) for arg in call.args)
+            return [indent + value + "[" + key + "] = " + item + ";"]
+        if name == "json_push":
+            if len(call.args) != 2 or call.keywords:
+                self.fail("geodepy.json_push expects a JSON array and value.", node)
+            return [indent + self.expression(call.args[0]) + ".push(" + self.expression(call.args[1]) + ");"]
+        if name == "preload_sound":
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("preload_sound expects one literal resource path.", node)
+            return [indent + "FMODAudioEngine::sharedEngine()->preloadEffect(" + self.expression(call.args[0]) + ");"]
+        if name == "preload_music":
+            if not 1 <= len(call.args) <= 3 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("preload_music expects a literal path and optional no_release and music_id.", node)
+            values = [self.expression(arg) for arg in call.args]
+            values += ["false", "0"][len(values)-1:]
+            return [indent + "FMODAudioEngine::sharedEngine()->preloadMusic(" + ", ".join(values) + ");"]
+        if name == "play_music":
+            if not 1 <= len(call.args) <= 4 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("play_music expects a literal path and optional loop, fade_in and channel.", node)
+            values = [self.expression(arg) for arg in call.args]
+            values += ["true", "0.0f", "0"][len(values)-1:]
+            return [indent + "FMODAudioEngine::sharedEngine()->playMusic(" + ", ".join(values) + ");"]
+        if name == "stop_music":
+            if len(call.args) > 1 or call.keywords:
+                self.fail("stop_music accepts an optional channel ID.", node)
+            channel = self.expression(call.args[0]) if call.args else "0"
+            return [indent + "FMODAudioEngine::sharedEngine()->stopMusic(static_cast<int>(" + channel + "));"]
+        if name in {"set_music_volume", "set_sound_volume"}:
+            if len(call.args) != 1 or call.keywords:
+                self.fail(f"{name} expects one volume value.", node)
+            method = "setBackgroundMusicVolume" if name == "set_music_volume" else "setEffectsVolume"
+            return [indent + "FMODAudioEngine::sharedEngine()->" + method + "(static_cast<float>(" + self.expression(call.args[0]) + "));"]
+        if name == "load_sprite_sheet":
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("load_sprite_sheet expects one literal plist path.", node)
+            return [indent + "CCSpriteFrameCache::sharedSpriteFrameCache()->addSpriteFramesWithFile(" + self.expression(call.args[0]) + ");"]
+        if name == "markdown_popup":
+            if len(call.args) != 5 or call.keywords or not isinstance(call.args[2], ast.Name):
+                self.fail("markdown_popup expects title, markdown, named @geodepy.on_confirm callback, confirm label and cancel label.", node)
+            if not all(isinstance(value, ast.Constant) and isinstance(value.value, str) for value in (call.args[3], call.args[4])):
+                self.fail("Markdown popup button labels must be literal strings.", node)
+            title = self.expression(call.args[0])
+            if self.infer_type(call.args[0]) == "std::string" and not (isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str)):
+                title += ".c_str()"
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", call.args[2].id)
+            return [indent + "geode::MDPopup::create(" + title + ", " + self.expression(call.args[1]) +
+                    ", " + self.expression(call.args[4]) + ", " + self.expression(call.args[3]) +
+                    ", [](bool confirmed) { gpy_confirm_" + callback + "(confirmed); })->show();"]
+        if name == "confirm":
+            if len(call.args) not in {3, 5} or call.keywords:
+                self.fail("geodepy.confirm expects title, message, callback and optional confirm/cancel button labels.", node)
+            title_node, message_node, callback_node = call.args[:3]
+            if not isinstance(callback_node, ast.Name):
+                self.fail("confirm callback must be a named @geodepy.on_confirm handler.", callback_node)
+            if len(call.args) == 5:
+                confirm_node, cancel_node = call.args[3], call.args[4]
+            else:
+                confirm_node, cancel_node = ast.Constant("Confirm"), ast.Constant("Cancel")
+            if not all(isinstance(value, ast.Constant) and isinstance(value.value, str) for value in (confirm_node, cancel_node)):
+                self.fail("Confirmation button labels must be literal strings.", node)
+            title = self.expression(title_node)
+            if self.infer_type(title_node) == "std::string" and not (isinstance(title_node, ast.Constant) and isinstance(title_node.value, str)):
+                title += ".c_str()"
+            message = self.expression(message_node)
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", callback_node.id)
+            return [indent + "geode::createQuickPopup(" + title + ", " + message + ", " +
+                    self.expression(cancel_node) + ", " + self.expression(confirm_node) +
+                    ", [](FLAlertLayer*, bool confirmed) { gpy_confirm_" + callback + "(confirmed); });"]
+        if name == "pick_file":
+            if len(call.args) not in {1, 2} or call.keywords or not isinstance(call.args[0], ast.Name):
+                self.fail("geodepy.pick_file expects a named @geodepy.on_file_picked callback and optional literal mode.", node)
+            mode_node = call.args[1] if len(call.args) == 2 else ast.Constant("open")
+            if not isinstance(mode_node, ast.Constant) or mode_node.value not in {"open", "save", "folder"}:
+                self.fail("File picker mode must be 'open', 'save' or 'folder'.", mode_node)
+            mode = {"open": "OpenFile", "save": "SaveFile", "folder": "OpenFolder"}[mode_node.value]
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", call.args[0].id)
+            return [
+                indent + "gpyFilePickerTask.spawn(geode::utils::file::pick(geode::utils::file::PickMode::" + mode + ", {}),",
+                indent + "    [](geode::utils::file::PickResult gpyResult) {",
+                indent + "        if (!gpyResult.isOk()) { gpy_file_picked_" + callback + "(std::string(), false); return; }",
+                indent + "        auto gpyPicked = gpyResult.unwrap();",
+                indent + "        if (gpyPicked) gpy_file_picked_" + callback + "(gpyPicked->string(), true);",
+                indent + "        else gpy_file_picked_" + callback + "(std::string(), false);",
+                indent + "    });",
+            ]
+        if name == "web_request_ex":
+            if len(call.args) not in {8, 9} or call.keywords:
+                self.fail("web_request_ex expects request ID, method, URL, body, headers, params, timeout, response callback and optional progress callback.", node)
+            request_id, method_node, url_node, body_node, headers_node, params_node, timeout_node, response_node = call.args[:8]
+            progress_node = call.args[8] if len(call.args) == 9 else ast.Constant(None)
+            if not isinstance(request_id, ast.Constant) or not isinstance(request_id.value, str) or not request_id.value:
+                self.fail("web_request_ex request ID must be a non-empty literal string.", request_id)
+            if not isinstance(method_node, ast.Constant) or not isinstance(method_node.value, str):
+                self.fail("web_request_ex method must be a literal string.", method_node)
+            method = method_node.value.upper()
+            if method not in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}:
+                self.fail("web_request_ex method must be GET, POST, PUT, PATCH or DELETE.", method_node)
+            if not isinstance(response_node, ast.Name):
+                self.fail("web_request_ex response callback must be a named @geodepy.on_web_response handler.", response_node)
+            if not isinstance(headers_node, ast.Dict) or not isinstance(params_node, ast.Dict):
+                self.fail("web_request_ex headers and params must be literal dictionaries.", node)
+            if self.infer_type(body_node) != "std::string":
+                self.fail("web_request_ex body must be a string.", body_node)
+            if self.infer_type(timeout_node) not in {"double", "long long"}:
+                self.fail("web_request_ex timeout must be a numeric value in seconds.", timeout_node)
+            url = self.expression(url_node)
+            body = self.expression(body_node)
+            timeout = self.expression(timeout_node)
+            if self.infer_type(url_node) == "std::string" and not (isinstance(url_node, ast.Constant) and isinstance(url_node.value, str)):
+                url += ".c_str()"
+            header_lines = []
+            for key, value in zip(headers_node.keys, headers_node.values):
+                if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+                    self.fail("HTTP header names must be literal strings.", key)
+                if self.infer_type(value) != "std::string":
+                    self.fail("HTTP header values must be strings.", value)
+                header_lines.append(".header(" + self.expression(key) + ", " + self.expression(value) + ")")
+            param_lines = []
+            for key, value in zip(params_node.keys, params_node.values):
+                if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+                    self.fail("HTTP parameter names must be literal strings.", key)
+                value_type = self.infer_type(value)
+                if value_type not in {"std::string", "long long", "double"}:
+                    self.fail("HTTP query parameter values must be strings or numbers.", value)
+                value_expression = self.expression(value)
+                if value_type == "double":
+                    value_expression = "std::to_string(" + value_expression + ")"
+                param_lines.append(".param(" + self.expression(key) + ", " + value_expression + ")")
+            progress = ""
+            if not (isinstance(progress_node, ast.Constant) and progress_node.value is None):
+                if not isinstance(progress_node, ast.Name):
+                    self.fail("Progress callback must be a named @geodepy.on_web_progress handler or None.", progress_node)
+                progress_name = re.sub(r"[^A-Za-z0-9_]", "_", progress_node.id)
+                progress = ".onProgress([](geode::utils::web::WebProgress const& p) { gpy_web_progress_" + progress_name + "(p.downloadProgress().value_or(-1.f), p.uploadProgress().value_or(-1.f)); })"
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", response_node.id)
+            request_key = _cpp_string(request_id.value)
+            lines = [indent + "{",
+                     indent + "    auto& gpyTask = gpyWebTasks[" + request_key + "];",
+                     indent + "    gpyTask.spawn(geode::utils::web::WebRequest()"]
+            for part in header_lines + param_lines:
+                lines.append(indent + "        " + part)
+            lines.extend([
+                indent + "        .timeout(asp::Duration::fromSecs(static_cast<double>(" + timeout + ")))",
+                indent + "        .bodyString(" + body + ")" + progress + ".send(" + _cpp_string(method) + ", " + url + "),",
+                indent + "        [](geode::utils::web::WebResponse gpyResponse) {",
+                indent + "            auto gpyResult = gpyResponse.string();",
+                indent + "            std::string gpyBody = gpyResult.isOk() ? gpyResult.unwrap() : std::string();",
+                indent + "            gpy_web_response_" + callback + "(std::move(gpyBody), gpyResponse.code());",
+                indent + "        });",
+                indent + "}",
+            ])
+            return lines
+        if name == "cancel_web_request":
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str) or not call.args[0].value:
+                self.fail("cancel_web_request expects one non-empty literal request ID.", node)
+            return [indent + "if (auto gpyTask = gpyWebTasks.find(" + _cpp_string(call.args[0].value) + "); gpyTask != gpyWebTasks.end()) gpyTask->second.cancel();"]
         if name == "web_request":
             if len(call.args) != 4 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str) or not isinstance(call.args[3], ast.Name):
                 self.fail("geodepy.web_request expects literal method, URL, body and a named response callback.", node)

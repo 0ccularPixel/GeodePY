@@ -423,3 +423,129 @@ def read_file(path: str, default: str = "") -> str:
 def write_file(path: str, contents: str) -> bool:
     """Write UTF-8 text to this mod's private save directory."""
     raise RuntimeError("GeodePy file calls are compiled into native C++.")
+
+
+def on_web_progress(function: F) -> F:
+    """Mark a callback receiving download and upload progress percentages (-1 when unknown)."""
+    return _mark("WebProgress", function)
+
+def web_request_ex(request_id: str, method: str, url: str, body: str,
+                   headers: dict[str, str], params: dict[str, str], timeout: float,
+                   callback: F, progress_callback: F | None = None) -> None:
+    """Send a configured asynchronous request; request_id can later be cancelled."""
+    raise RuntimeError("GeodePy web requests are compiled into native Geode code.")
+
+def cancel_web_request(request_id: str) -> None:
+    """Cancel a pending configured web request by its request ID."""
+    raise RuntimeError("GeodePy web requests are compiled into native Geode code.")
+
+
+def on_confirm(function: F) -> F:
+    """Mark a callback receiving the confirmation choice from a native popup."""
+    return _mark("Confirm", function)
+
+def confirm(title: str, message: str, callback: F, confirm_text: str = "Confirm", cancel_text: str = "Cancel") -> None:
+    """Show a native two-button confirmation popup."""
+    raise RuntimeError("GeodePy popup calls are compiled into native Geode code.")
+
+def on_file_picked(function: F) -> F:
+    """Mark a callback receiving a selected path and whether selection succeeded."""
+    return _mark("FilePicked", function)
+
+def pick_file(callback: F, mode: str = "open") -> None:
+    """Open the native file picker in open, save, or folder mode."""
+    raise RuntimeError("GeodePy file picker calls are compiled into native Geode code.")
+
+
+def on_keyboard(function: F) -> F:
+    """Mark a global keyboard callback receiving key code, action and modifier bits."""
+    return _mark("KeyboardInput", function)
+
+def on_text_focus(function: F) -> F:
+    """Mark a TextInput focus callback receiving True when focused."""
+    return _mark("TextFocus", function)
+
+
+def json_object():
+    """Create a mutable native JSON object."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_array():
+    """Create a mutable native JSON array."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_get_value(value, key: str):
+    """Read a nested JSON value by object key."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_value_at(value, index: int):
+    """Read a nested JSON value by array index; returns null when out of range."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set(value, key: str, item) -> None:
+    """Set a nested JSON object property to another JSON value."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set_string(value, key: str, item: str) -> None:
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set_int(value, key: str, item: int) -> None:
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set_number(value, key: str, item: float) -> None:
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_set_bool(value, key: str, item: bool) -> None:
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_push(value, item) -> None:
+    """Append a JSON value to a native JSON array."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def preload_sound(sound: str) -> None:
+    """Preload a Geometry Dash sound effect by resource path."""
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def preload_music(path: str, no_release: bool = False, music_id: int = 0) -> None:
+    """Preload a music resource into the native audio engine."""
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def play_music(path: str, loop: bool = True, fade_in: float = 0.0, channel: int = 0) -> None:
+    """Play a music resource on an FMOD channel."""
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def stop_music(channel: int = 0) -> None:
+    """Stop music on the selected FMOD channel."""
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def set_music_volume(volume: float) -> None:
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def set_sound_volume(volume: float) -> None:
+    raise RuntimeError("GeodePy audio calls are compiled into native C++.")
+
+def load_sprite_sheet(plist: str) -> None:
+    """Load a Cocos2d sprite-frame plist and its associated texture."""
+    raise RuntimeError("GeodePy resource calls are compiled into native C++.")
+
+def sprite_file(path: str):
+    """Create a sprite from an image file path instead of a sprite-frame name."""
+    raise RuntimeError("GeodePy resource calls are compiled into native C++.")
+
+
+def on_game_event(event_type: str):
+    """Register a callback for a Geode GameEvent type such as ModsLoaded or Exiting."""
+    def decorate(function: F) -> F:
+        setattr(function, "__geodepy_game_event__", event_type)
+        return function
+    return decorate
+
+def on_scene_change(function: F) -> F:
+    """Register a callback before the running scene is switched."""
+    return _mark("SceneChange", function)
+
+
+def markdown_popup(title: str, markdown: str, callback: F,
+                   confirm_text: str = "OK", cancel_text: str = "Cancel") -> None:
+    """Show a Geode Markdown popup with a native confirmation callback."""
+    raise RuntimeError("GeodePy popup calls are compiled into native Geode code.")
