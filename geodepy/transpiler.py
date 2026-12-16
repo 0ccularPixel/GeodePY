@@ -42,7 +42,7 @@ class FunctionTranspiler:
         self.declarations: list[tuple[str, str]] = []
         type_map = {
             "bool": "bool", "int": "long long", "float": "double",
-            "double": "double", "std::string": "std::string",
+            "double": "double", "std::string": "std::string", "std::vector<std::string>": "std::vector<std::string>",
         }
         for name, cpp_type in self.parameters:
             if not name.isidentifier() or keyword.iskeyword(name) or name in _CPP_RESERVED:
@@ -67,6 +67,14 @@ class FunctionTranspiler:
         return self.locals[name]
 
     def infer_type(self, node: ast.expr) -> str:
+        if isinstance(node, (ast.List, ast.Tuple)):
+            if not node.elts:
+                self.fail("Empty list and tuple literals are not supported yet.", node)
+            if all(self.infer_type(item) == "std::string" for item in node.elts):
+                return "std::vector<std::string>"
+            self.fail("List and tuple literals currently support homogeneous strings only.", node)
+        if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and self.locals.get(node.value.id + "__type") == "std::vector<std::string>":
+            return "std::string"
         if isinstance(node, ast.Constant):
             if isinstance(node.value, bool):
                 return "bool"
@@ -275,6 +283,18 @@ class FunctionTranspiler:
                                line=getattr(node, "lineno", None), code="GPY1400") from error
 
     def expression(self, node: ast.expr) -> str:
+        if isinstance(node, (ast.List, ast.Tuple)):
+            if self.infer_type(node) != "std::vector<std::string>":
+                self.fail("Only homogeneous string lists and tuples are supported currently.", node)
+            return "std::vector<std::string>{" + ", ".join(self.expression(item) for item in node.elts) + "}"
+        if isinstance(node, ast.Subscript):
+            if not isinstance(node.value, ast.Name) or self.locals.get(node.value.id + "__type") != "std::vector<std::string>":
+                self.fail("Indexing is currently supported for local string lists only.", node)
+            if isinstance(node.slice, ast.Slice):
+                self.fail("List slicing is not supported yet.", node)
+            if self.infer_type(node.slice) not in {"long long", "double"}:
+                self.fail("List indexes must be numeric.", node.slice)
+            return self.expression(node.value) + ".at(static_cast<std::size_t>(" + self.expression(node.slice) + "))"
         if isinstance(node, ast.Attribute):
             value = self._node_id_value(node)
             if value is not None:
