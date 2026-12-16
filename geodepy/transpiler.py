@@ -129,7 +129,7 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "node":
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner"}:
             return "CCNode*"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -164,7 +164,7 @@ class FunctionTranspiler:
     def _is_node_handle_expression(self, node: ast.expr) -> bool:
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "geodepy" and node.func.attr == "node")
+                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner"})
 
     def _collect(self, statements: list[ast.stmt]):
         for statement in statements:
@@ -378,6 +378,32 @@ class FunctionTranspiler:
             return value + ".empty()"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
             name = node.func.attr
+            if name == "nine_slice":
+                if len(node.args) not in {3, 4} or node.keywords:
+                    self.fail("geodepy.nine_slice expects frame, width, height and optional inset.", node)
+                frame = node.args[0]
+                if not isinstance(frame, ast.Constant) or not isinstance(frame.value, str):
+                    self.fail("geodepy.nine_slice frame must be a literal sprite-frame name.", frame)
+                inset = self.expression(node.args[3]) if len(node.args) == 4 else "16.0f"
+                return ("([&]() -> CCNode* { auto gpyNode = geode::NineSlice::createWithSpriteFrameName(" +
+                        _cpp_string(frame.value) + ", geode::NineSlice::Insets{" + inset + ", " + inset + ", " + inset + ", " + inset +
+                        "}); if (gpyNode) gpyNode->setContentSize(CCSizeMake(" + self.expression(node.args[1]) + ", " +
+                        self.expression(node.args[2]) + ")); return gpyNode; }())")
+            if name == "text_input":
+                if not 1 <= len(node.args) <= 2 or node.keywords:
+                    self.fail("geodepy.text_input expects width and optional placeholder.", node)
+                width = self.expression(node.args[0])
+                placeholder = self.expression(node.args[1]) if len(node.args) == 2 else _cpp_string("")
+                return "geode::TextInput::create(static_cast<float>(" + width + "), " + placeholder + ")"
+            if name == "scroll_layer":
+                if len(node.args) != 2 or node.keywords:
+                    self.fail("geodepy.scroll_layer expects width and height.", node)
+                return "geode::ScrollLayer::create(CCSizeMake(" + self.expression(node.args[0]) + ", " + self.expression(node.args[1]) + "))"
+            if name == "loading_spinner":
+                if len(node.args) > 1 or node.keywords:
+                    self.fail("geodepy.loading_spinner accepts an optional size.", node)
+                size = self.expression(node.args[0]) if node.args else "32.0f"
+                return "geode::LoadingSpinner::create(static_cast<float>(" + size + "))"
             if name in {"window_width", "window_height"}:
                 if node.args or node.keywords:
                     self.fail(f"geodepy.{name} expects no arguments.", node)
@@ -472,6 +498,12 @@ class FunctionTranspiler:
                     value = "std::string(" + value + ")"
                 return "static_cast<long long>(" + value + ".size())"
             self.fail(f"Unsupported native built-in function: {name}().", node)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name) and node.func.value.id in self.node_handles
+                and node.func.attr == "get_string"):
+            if node.args or node.keywords:
+                self.fail("node.get_string() expects no arguments.", node)
+            return "([&]() { auto gpyInput = typeinfo_cast<geode::TextInput*>(" + self.locals[node.func.value.id] + "); return gpyInput ? gpyInput->getString() : std::string(); }())"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"}:
             name = node.func.attr
             if len(node.args) != 2 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
@@ -531,9 +563,11 @@ class FunctionTranspiler:
                         "move_by": 3, "fade_to": 2, "scale_to": 2,
                         "scale_by": 2, "rotate_to": 2, "rotate_by": 2,
                         "tint_to": 4, "blink": 2, "jump_to": 5, "jump_by": 5}.get(method, 1)
-            if method in {"remove", "stop_actions"}:
+            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top"}:
                 expected = 0
-            if method in {"fade_in", "fade_out"}:
+            if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel"}:
+                expected = 1
+            if method in {"add_child", "add_scroll_child"}:
                 expected = 1
             if len(args) != expected:
                 self.fail(f"node.{method}() expects {expected} argument(s).", node)
@@ -592,6 +626,30 @@ class FunctionTranspiler:
                 code = f"{variable}->runAction(CCFadeIn::create({args[0]}));"
             elif method == "fade_out":
                 code = f"{variable}->runAction(CCFadeOut::create({args[0]}));"
+            elif method == "add_child":
+                code = f"if ({args[0]}) {variable}->addChild({args[0]});"
+            elif method == "add_scroll_child":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) if ({args[0]}) gpyScroll->getClippingNode()->addChild({args[0]});"
+            elif method == "set_string":
+                value = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setString({value});"
+            elif method == "set_filter":
+                value = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setFilter({value});"
+            elif method == "set_max_char_count":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setMaxCharCount(static_cast<size_t>({args[0]}));"
+            elif method == "focus":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->focus();"
+            elif method == "unfocus":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->unfocus();"
+            elif method == "scroll_to_top":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) gpyScroll->scrollToTop();"
+            elif method == "scroll_to_from_top":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) gpyScroll->scrollToFromTop({args[0]});"
+            elif method == "enable_scroll_wheel":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) gpyScroll->enableScrollWheel({args[0]});"
+            elif method == "set_repeat_center":
+                code = f"if (auto gpyNineSlice = typeinfo_cast<geode::NineSlice*>({variable})) gpyNineSlice->setRepeatCenter({args[0]});"
             elif method == "stop_actions":
                 code = f"{variable}->stopAllActions();"
             elif method == "remove":
@@ -602,6 +660,13 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name == "open_url":
+            if len(call.args) != 1 or call.keywords:
+                self.fail("geodepy.open_url expects one URL.", node)
+            url = self.expression(call.args[0])
+            if self.infer_type(call.args[0]) == "std::string":
+                url += ".c_str()"
+            return [indent + "geode::utils::web::openLinkInBrowser(" + url + ");"]
         if name == "change_page":
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("geodepy.change_page expects one literal menu class name or Cocos2d node ID.", node, code="GPY1611")
