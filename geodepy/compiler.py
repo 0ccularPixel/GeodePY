@@ -718,7 +718,8 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         signature = ", ".join(cpp_type + " " + name for name, cpp_type in parameters)
         append_mapped("static " + return_type + " " + helper.name + "(" + signature + ") {", helper.lineno)
         for line in compile_function_body(helper, filename, base_indent=1,
-                                          parameters=tuple(parameters), return_type=return_type):
+                                          parameters=tuple(parameters), return_type=return_type,
+                                          known_functions=frozenset(helper_signatures)):
             append_mapped(line, helper.lineno)
         append_mapped("}", helper.lineno)
     for handler in text_change_handlers:
@@ -731,7 +732,8 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         callback_name = "gpy_text_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string const& value) {", handler.lineno)
         for line in compile_function_body(handler, filename, base_indent=1,
-                                          parameters=((handler.args.args[0].arg, "std::string"),)):
+                                          parameters=((handler.args.args[0].arg, "std::string"),),
+                                          known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
         append_mapped("}")
     for handler in web_response_handlers:
@@ -739,7 +741,8 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         append_mapped("static void " + callback_name + "(std::string body, int status) {", handler.lineno)
         for line in compile_function_body(handler, filename, base_indent=1,
                                           parameters=((handler.args.args[0].arg, "std::string"),
-                                                      (handler.args.args[1].arg, "int"))):
+                                                      (handler.args.args[1].arg, "int")),
+                                          known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
         append_mapped("}")
     for ui_elements in ui_groups:
@@ -1032,7 +1035,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                     append_mapped(f"        auto gpyOriginalResult = {class_name}::{method_name}({original_args});")
             for line in compile_function_body(function, filename, base_indent=2,
                                               parameters=parameters, return_type=spec["returns"],
-                                              node_id_aliases=node_id_aliases):
+                                              node_id_aliases=node_id_aliases, known_functions=frozenset(helper_signatures)):
                 append_mapped(line, function.lineno)
             if spec["returns"] != "void":
                 append_mapped("        return gpyOriginalResult;")
