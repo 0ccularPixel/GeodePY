@@ -14,3 +14,15 @@ def check_dependency():
 is_mod_loaded performs a runtime Geode Loader check for one literal mod ID. It does not guarantee a particular button, node ID, event or API is present. Check the actual feature before using it, because another mod can be installed but still not have created the expected UI element.
 
 Use dependency.load for version constraints and required dependencies. Geode CLI remains responsible for installing and linking dependency packages.
+
+## Installed versus loaded
+
+~~~python
+if geodepy.is_mod_installed("geode.custom-keybinds"):
+    geodepy.log("Custom Keybinds is installed")
+
+if geodepy.is_mod_loaded("geode.custom-keybinds"):
+    geodepy.log("Custom Keybinds is currently loaded")
+~~~
+
+is_mod_installed lowers to Loader::isModInstalled; is_mod_loaded lowers to Loader::isModLoaded. A mod can be installed but disabled or unable to load. Check the loaded state before accessing its runtime API.
