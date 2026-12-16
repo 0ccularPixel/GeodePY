@@ -38,6 +38,45 @@ def test_compile_source_reads_package_metadata_and_dependencies():
     assert 'log::info("hello");' in result["cpp"]
 
 
+
+def test_notify_uses_geode_notification_api_and_supports_named_options():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    geodepy.notify("Saved!", icon="success", duration=2.5)',
+    )
+    result = compile_source(source, "notify.py")
+    assert "#include <Geode/ui/Notification.hpp>" in result["cpp"]
+    assert "geode::Notification::create(\\"Saved!\\", geode::NotificationIcon::Success, static_cast<float>(2.5))" in result["cpp"]
+    assert "gpyNotification->show();" in result["cpp"]
+
+
+def test_notify_rejects_unknown_icon_names():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    geodepy.notify("Oops", "sparkles")',
+    )
+    with pytest.raises(GeodePyError, match="Notification icon must be"):
+        compile_source(source, "bad_notify.py")
+
+
+def test_node_handles_expose_more_simple_ccnode_getters():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '''    item = geodepy.node("my-node")
+    width = item.content_width()
+    height = item.content_height()
+    anchor = item.anchor_x()
+    depth = item.z_order()
+    opacity = item.opacity()
+    geodepy.log(f"Node {width}x{height}, anchor={anchor}, z={depth}, alpha={opacity}")''',
+    )
+    cpp = compile_source(source, "node_getters.py")["cpp"]
+    assert "getContentSize().width" in cpp
+    assert "getContentSize().height" in cpp
+    assert "getAnchorPoint().x" in cpp
+    assert "getZOrder()" in cpp
+    assert "getOpacity()" in cpp
+
 def test_syntax_error_keeps_python_location():
     try:
         compile_source("def broken(:\n    pass", "broken.py")
