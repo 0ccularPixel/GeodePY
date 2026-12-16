@@ -422,7 +422,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     web_response_names = {handler.name for handler in web_response_handlers}
     for function in functions:
         for node in ast.walk(function):
-            if isinstance(node, ast.Call) and (_is_geodepy_call(node, "web_get") or _is_geodepy_call(node, "web_request")):
+            if isinstance(node, ast.Call) and _is_geodepy_call(node, "web_get"):
                 if len(node.args) != 2 or not isinstance(node.args[1], ast.Name) or node.args[1].id not in web_response_names:
                     raise GeodePyError("web_get callback must name a function decorated with @geodepy.on_web_response.", filename=filename, line=node.lineno, code="GPY1702")
             if isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request"):
