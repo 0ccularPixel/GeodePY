@@ -659,6 +659,33 @@ def test_change_page_uses_node_id_and_hides_sibling_pages():
     assert "gpyTargetNode->setVisible(true);" in cpp
 
 
+@pytest.mark.parametrize(("target", "expected"), [
+    ("ModsLayer", "geode::openModsList();"),
+    ("GJGarageLayer", "GJGarageLayer::scene()"),
+    ("RewardsPage", "RewardsPage::create()"),
+    ("CreatorLayer", "CreatorLayer::scene()"),
+    ("SecretLayer", "SecretLayer::scene()"),
+    ("SecretRewardsLayer", "SecretRewardsLayer::scene(false)"),
+    ("GauntletSelectLayer", "GauntletSelectLayer::scene(0)"),
+    ("LevelSelectLayer", "LevelSelectLayer::scene(0)"),
+    ("LevelSearchLayer", "LevelSearchLayer::scene(0)"),
+    ("ChallengesPage", "ChallengesPage::create()"),
+])
+def test_change_page_opens_known_game_menu_classes(target, expected):
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        f'    geodepy.change_page("{target}")',
+    )
+    cpp = compile_source(source, "known_menu.py")["cpp"]
+    assert expected in cpp
+    if target not in {"ModsLayer", "RewardsPage", "ChallengesPage"}:
+        assert "CCDirector::sharedDirector()->replaceScene(" in cpp
+    if target == "ModsLayer":
+        assert "#include <Geode/ui/GeodeUI.hpp>" in cpp
+    else:
+        assert f"#include <Geode/binding/{target}.hpp>" in cpp
+
+
 def test_change_page_rejects_empty_node_id():
     source = VALID_SOURCE.replace(
         '    geodepy.log("hello")',
