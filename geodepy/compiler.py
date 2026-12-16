@@ -506,6 +506,16 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         if element["callback"] and element["callback"] not in callbacks:
             raise GeodePyError(f"UI callback {element['callback']!r} is not decorated with @geodepy.on_click.", filename=filename, line=element["line"], code="GPY1103")
     page_ids = {page_id for _, page_id, _ in page_handlers}
+    game_menu_calls = []
+    for function in functions:
+        for node in ast.walk(function):
+            if isinstance(node, ast.Call) and _is_geodepy_call(node, "open_game_menu"):
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    raise GeodePyError("geodepy.open_game_menu expects one literal game-menu name.", filename=filename, line=node.lineno, code="GPY1610")
+                target = node.args[0].value
+                if target not in {"settings", "video_settings"}:
+                    raise GeodePyError("Unsupported game menu. Available targets: 'settings', 'video_settings'.", filename=filename, line=node.lineno, code="GPY1610")
+                game_menu_calls.append((node, target))
     for function, page_id, elements in page_handlers:
         for element in elements:
             if element["callback"] and element["callback"] not in callbacks:
@@ -532,6 +542,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         generated.append("#include <imgui-cocos.hpp>")
     if keybind_handlers:
         generated.extend(["#include <Geode/loader/GameEvent.hpp>", "#include <Geode/loader/SettingV3.hpp>"])
+    if game_menu_calls:
+        generated.append("#include <Geode/binding/MenuLayer.hpp>")
     generated.extend(["using namespace geode::prelude;", ""])
     if page_handlers:
         generated.extend(["static void gpy_open_page(const std::string& id);",
