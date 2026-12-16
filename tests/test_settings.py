@@ -50,4 +50,4 @@ def on_load():
 ''', encoding="utf-8")
     compile_project(tmp_path)
     manifest = json.loads((tmp_path / "mod.json").read_text(encoding="utf-8"))
-    assert manifest["settings"] == [{"id": "enabled", "type": "bool", "default": True}]
+    assert manifest["settings"] == {"enabled": {"type": "bool", "default": True}}
