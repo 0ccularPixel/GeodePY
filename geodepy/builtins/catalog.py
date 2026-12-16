@@ -111,6 +111,13 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
         "supported_by_prototype": True,
         "source": "https://docs.geode-sdk.org/",
     },
+    "geodepy.change_page": {
+        "kind": "function", "cpp": "CCNode / CCMenuItem",
+        "description": "Switch to an existing menu/page node by Cocos2d node ID; activates menu items or shows the target while hiding sibling pages.",
+        "signature": "change_page(node_id: str) -> None",
+        "supported_by_prototype": True,
+        "source": "https://docs.geode-sdk.org/",
+    },
     "geodepy.open_game_menu": {
         "kind": "function", "cpp": "MenuLayer::openOptions",
         "description": "Open Settings or Video Settings, or activate/show a Cocos2d node by its node ID.",
