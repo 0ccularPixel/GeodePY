@@ -589,10 +589,12 @@ class FunctionTranspiler:
                         "tint_to": 4, "blink": 2, "jump_to": 5, "jump_by": 5}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top"}:
                 expected = 0
-            if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit"}:
+            if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit"}:
                 expected = 1
-            if method in {"add_child", "add_scroll_child"}:
+            if method in {"add_child", "add_scroll_child", "set_default_list_layout"}:
                 expected = 1
+            if method == "set_scroll_content_size":
+                expected = 2
             if len(args) != expected:
                 self.fail(f"node.{method}() expects {expected} argument(s).", node)
             if method == "set_position":
@@ -653,7 +655,11 @@ class FunctionTranspiler:
             elif method == "add_child":
                 code = f"if ({args[0]}) {variable}->addChild({args[0]});"
             elif method == "add_scroll_child":
-                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) if ({args[0]}) gpyScroll->getClippingNode()->addChild({args[0]});"
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) if (gpyScroll->m_contentLayer && {args[0]}) gpyScroll->m_contentLayer->addChild({args[0]});"
+            elif method == "set_default_list_layout":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) if (gpyScroll->m_contentLayer) gpyScroll->m_contentLayer->setLayout(geode::ScrollLayer::createDefaultListLayout(static_cast<float>({args[0]})));"
+            elif method == "set_scroll_content_size":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) if (gpyScroll->m_contentLayer) gpyScroll->m_contentLayer->setContentSize(CCSizeMake({args[0]}, {args[1]}));"
             elif method == "set_string":
                 value = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setString({value});"
