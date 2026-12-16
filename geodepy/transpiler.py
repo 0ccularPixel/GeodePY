@@ -583,6 +583,8 @@ class FunctionTranspiler:
                 if isinstance(node.args[0], ast.Constant):
                     value = "std::string(" + value + ")"
                 return "static_cast<long long>(" + value + ".size())"
+            if name.isidentifier() and not name.startswith("__"):
+                return name + "(" + ", ".join(args) + ")"
             self.fail(f"Unsupported native built-in function: {name}().", node)
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name) and node.func.value.id in self.node_handles
