@@ -17,3 +17,8 @@ def draw_overlay():
 Always call imgui_end after imgui_begin, even when Begin returns false. This matches Dear ImGui's Begin/End contract.
 
 See examples/imgui_overlay/main.py for a complete sample. GeodePy currently exposes a focused widget subset, not the full Dear ImGui API.
+
+---
+
+| [Prev Page](02-widgets.md) | 5.3 - Example | [Next Page](../06-dependencies-and-mod-apis/index.md) |
+|:---|:---:|---:|
