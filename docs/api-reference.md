@@ -316,3 +316,35 @@ def refresh():
 ```
 
 The callback runs on Geode's main thread after the asynchronous request completes. Check the HTTP status and validate the body before using it.
+
+
+## 3.17 Configured asynchronous HTTP
+
+Use `web_request_ex` when a request needs headers, URL query parameters, a timeout, progress updates, or cancellation.
+
+```python
+@geodepy.on_web_response
+def received(body, status):
+    if status == 200:
+        geodepy.log(body)
+
+@geodepy.on_web_progress
+def progress(download_percent, upload_percent):
+    # -1 means that the transfer total is not known.
+    geodepy.log(download_percent)
+
+@geodepy.on_click
+def refresh():
+    geodepy.web_request_ex(
+        "profile-fetch", "GET", "https://example.com/profile", "",
+        {"Accept": "application/json"},
+        {"page": "1", "sort": "recent"},
+        15.0, received, progress
+    )
+
+@geodepy.on_click
+def cancel_refresh():
+    geodepy.cancel_web_request("profile-fetch")
+```
+
+The request ID must be a non-empty literal string and is the cancellation key. HTTP method, header names, parameter names, and dictionary keys are compile-time literals. Header values must be strings. Query parameter values may be strings or supported numeric values. Timeout is in seconds. A progress callback receives download and upload percentages; either value is -1 when the transfer total is unknown. Passing `None` as the final argument disables progress callbacks. Cancelling a completed or unknown request ID is a no-op. Reusing an ID replaces and cancels the previous task with that ID.
