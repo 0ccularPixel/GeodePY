@@ -598,7 +598,7 @@ class FunctionTranspiler:
                 self.fail("geodepy.change_page expects one literal menu class name or Cocos2d node ID.", node, code="GPY1611")
             target = call.args[0].value
             if not target:
-                self.fail("geodepy.change_page target cannot be empty.", node, code="GPY1611")
+                self.fail("geodepy.change_page node ID/menu class target cannot be empty.", node, code="GPY1611")
             # These targets have verified native constructors/navigation entry points
             # in the Geometry Dash 2.2091 bindings or Geode's public UI API.
             scene_factories = {
