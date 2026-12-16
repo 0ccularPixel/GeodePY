@@ -25,3 +25,19 @@ geodepy.open_url("https://docs.geode-sdk.org/")
 ~~~
 
 This uses Geode's safe browser utility, which accepts supported URL schemes such as HTTP, HTTPS and mailto.
+
+
+## Asynchronous HTTP GET
+
+~~~python
+@geodepy.on_web_response
+def received(body, status):
+    if status == 200:
+        geodepy.log(body)
+
+@geodepy.on_click
+def refresh():
+    geodepy.web_get("https://example.com/data.json", received)
+~~~
+
+`web_get` uses Geode's asynchronous WebRequest and dispatches the callback on the main thread. The callback must be a top-level `@geodepy.on_web_response` function with exactly two parameters: response body text and HTTP status code. Network errors produce an empty body and the response's status value; always validate status and content before parsing. This API does not block the game thread.
