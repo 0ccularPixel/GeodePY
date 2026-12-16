@@ -77,6 +77,7 @@ def test_node_handles_expose_more_simple_ccnode_getters():
     assert "getZOrder()" in cpp
     assert "getOpacity()" in cpp
 
+
 def test_syntax_error_keeps_python_location():
     try:
         compile_source("def broken(:\n    pass", "broken.py")
