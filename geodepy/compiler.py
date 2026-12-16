@@ -1068,13 +1068,58 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         "imgui": bool(imgui_handlers), "cpp": "\n".join(generated), "source_map": source_map}
 
 
+def _load_project_python_modules(project: Path, entrypoint: Path) -> dict[str, str]:
+    """Load only Python modules explicitly imported from the project's src/ directory."""
+    src_root = (project / "src").resolve()
+    loaded: dict[str, str] = {}
+    visiting: set[str] = set()
+
+    def visit(module_name: str, import_node: ast.ImportFrom, importing_file: Path):
+        if not module_name.startswith("src.") or import_node.level != 0:
+            raise GeodePyError("Project modules must be imported with 'from src.package.module import function'.",
+                               filename=str(importing_file), line=import_node.lineno, code="GPY1009")
+        relative = Path(*module_name.split(".")[1:]).with_suffix(".py")
+        module_path = (project / relative).resolve()
+        if src_root not in module_path.parents or not module_path.is_file():
+            raise GeodePyError(f"Imported project module not found: {module_name} ({relative.as_posix()})",
+                               filename=str(importing_file), line=import_node.lineno, code="GPY1013")
+        if module_name in loaded or module_name in visiting:
+            return
+        visiting.add(module_name)
+        module_source = module_path.read_text(encoding="utf-8-sig")
+        try:
+            module_tree = ast.parse(module_source, filename=str(module_path))
+        except SyntaxError as error:
+            raise GeodePyError(error.msg, filename=str(module_path), line=error.lineno, code="GPY0001") from error
+        for node in module_tree.body:
+            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("src."):
+                visit(node.module, node, module_path)
+            elif isinstance(node, ast.Import) and any(alias.name != "geodepy" for alias in node.names):
+                raise GeodePyError("Only 'import geodepy' is supported in src/ modules.",
+                                   filename=str(module_path), line=node.lineno, code="GPY1009")
+        visiting.remove(module_name)
+        loaded[module_name] = module_source
+
+    root_source = entrypoint.read_text(encoding="utf-8-sig")
+    try:
+        root_tree = ast.parse(root_source, filename=str(entrypoint))
+    except SyntaxError as error:
+        raise GeodePyError(error.msg, filename=str(entrypoint), line=error.lineno, code="GPY0001") from error
+    for node in root_tree.body:
+        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("src."):
+            visit(node.module, node, entrypoint)
+    return loaded
+
+
 def resolve_project_dependencies(project_path: str | Path, python_file: str = "main.py") -> list[ResolvedDependency]:
     """Resolve declared dependencies and inspect their linked source repositories."""
     project = Path(project_path).resolve()
     source_path = (project / python_file).resolve()
     if not source_path.is_file() or project not in source_path.parents:
         raise GeodePyError(f"Python source file not found inside project: {python_file}", filename=str(project), code="GPY2002")
-    result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name)
+    modules = _load_project_python_modules(project, source_path)
+    result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name,
+                            additional_sources=modules)
     specs = [DependencySpec(item["id"], item["version"], item["required"])
              for item in result["dependencies"]]
     return DependencyResolver(project / ".geodepy" / "dependencies").resolve_all(specs)
@@ -1091,7 +1136,9 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
     source_path = (project / python_file).resolve()
     if not source_path.is_file() or project not in source_path.parents:
         raise GeodePyError(f"Python source file not found inside project: {python_file}", filename=str(project), code="GPY2002")
-    result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name)
+    modules = _load_project_python_modules(project, source_path)
+    result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name,
+                            additional_sources=modules)
     for element in [*result["ui"], *result.get("page_ui", [])]:
         if element["kind"] in {"sprite", "image_button"}:
             asset = (project / "resources" / element["text"]).resolve()
