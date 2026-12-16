@@ -348,3 +348,44 @@ def cancel_refresh():
 ```
 
 The request ID must be a non-empty literal string and is the cancellation key. HTTP method, header names, parameter names, and dictionary keys are compile-time literals. Header values must be strings. Query parameter values may be strings or supported numeric values. Timeout is in seconds. A progress callback receives download and upload percentages; either value is -1 when the transfer total is unknown. Passing `None` as the final argument disables progress callbacks. Cancelling a completed or unknown request ID is a no-op. Reusing an ID replaces and cancels the previous task with that ID.
+
+
+## 3.18 Confirmation popups
+
+`confirm` opens a native Geode quick popup. Its callback receives `True` when the confirm button is selected and `False` for cancel.
+
+```python
+@geodepy.on_confirm
+def delete_choice(accepted):
+    if accepted:
+        geodepy.log("User confirmed deletion")
+
+@geodepy.on_click
+def ask_to_delete():
+    geodepy.confirm(
+        "Delete save?",
+        "This action cannot be undone.",
+        delete_choice,
+        "Delete",
+        "Keep"
+    )
+```
+
+The two button labels are optional literal strings. GeodePy uses Geode's `createQuickPopup`; it does not yet expose custom `geode::Popup` subclasses or every specialized Geode popup.
+
+## 3.19 Native file picker
+
+```python
+@geodepy.on_file_picked
+def selected(path, did_select):
+    if did_select:
+        geodepy.log("Selected: " + path)
+    else:
+        geodepy.log("Picker cancelled or failed")
+
+@geodepy.on_click
+def browse():
+    geodepy.pick_file(selected, "open")  # open, save, or folder
+```
+
+The callback receives the selected path and a boolean. Cancelling the dialog or a picker error produces an empty path and `False`. The current API exposes one selection per picker invocation and does not yet provide extension filters or multi-select.
