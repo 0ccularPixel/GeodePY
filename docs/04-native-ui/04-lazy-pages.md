@@ -108,3 +108,8 @@ If `target` is not a registered class name, GeodePy treats it as a Cocos2d node 
 Node-ID routes require the node to have already been constructed. This fallback cannot instantiate a lazy game layer from its class name. For a new menu class that is not in the built-in registry, use its actual navigation button/node ID or add a verified native route using `geodepy.cpp()`. Use `@geodepy.page` and `open_page()` for GeodePy-owned lazy pages.
 
 The class registry targets the Geometry Dash 2.2091 bindings and is not a universal runtime reflection system. A menu with required runtime data (for example, a specific level object or player account ID) needs that data supplied by a dedicated API rather than a guessed default.
+
+---
+
+| [Prev Page](03-actions.md) | 4.4 - Lazy Pages | [Next Page](../05-imgui/index.md) |
+|:---|:---:|---:|
