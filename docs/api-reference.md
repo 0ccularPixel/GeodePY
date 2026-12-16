@@ -242,3 +242,40 @@ The first ImGui build injects the `gd-imgui-cocos` CMake dependency and includes
 
 
 `is_mod_installed(mod_id)` checks `Loader::isModInstalled`, while `is_mod_loaded(mod_id)` checks `Loader::isModLoaded`. An installed mod may be disabled or fail to load, so use the loaded check before accessing runtime APIs.
+
+
+## 3.18 Keybind settings
+
+Declare a Geode keybind setting and attach a callback:
+
+~~~python
+geodepy.settings = [
+    {"id": "toggle-panel", "type": "keybind", "name": "Toggle panel",
+     "default": "Ctrl+Shift+P", "category": "universal"}
+]
+
+@geodepy.on_keybind("toggle-panel")
+def toggle_panel():
+    geodepy.log("Shortcut pressed")
+~~~
+
+The setting appears in Geode's mod settings and is user-rebindable. The callback runs on key-down and ignores repeat events. It requires a matching keybind setting declaration.
+
+## 3.19 Lazy pages
+
+~~~python
+@geodepy.page("settings")
+def settings_page():
+    geodepy.label("Settings", position=(0, 60))
+    geodepy.button("Close", position=(0, -60), on_click=close_settings)
+
+@geodepy.on_click
+def open_settings():
+    geodepy.open_page("settings")
+
+@geodepy.on_click
+def close_settings():
+    geodepy.close_page("settings")
+~~~
+
+Each page is compiled as a separate Cocos2d `CCLayer`. It is instantiated only when `open_page` is called. Repeated opens reuse the existing instance; `close_page` removes it, so a later open builds a fresh instance. Page functions support declarative UI controls and `center` or `main-menu` parents.
