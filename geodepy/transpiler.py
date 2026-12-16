@@ -107,7 +107,7 @@ class FunctionTranspiler:
                 return "std::string"
             if node.func.attr == "write_file":
                 return "bool"
-            if node.func.attr == "json_parse":
+            if node.func.attr in {"json_parse", "json_object", "json_array", "json_get_value", "json_value_at"}:
                 return "matjson::Value"
             if node.func.attr in {"json_get_string", "json_string_at", "json_dump"}:
                 return "std::string"
@@ -148,7 +148,7 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node"}:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file"}:
             return "CCNode*"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -183,7 +183,7 @@ class FunctionTranspiler:
     def _is_node_handle_expression(self, node: ast.expr) -> bool:
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node"})
+                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file"})
 
     def _collect(self, statements: list[ast.stmt]):
         for statement in statements:
@@ -409,6 +409,23 @@ class FunctionTranspiler:
                     self.fail("geodepy.write_file expects a relative path and text contents.", node)
                 path, contents = self.expression(node.args[0]), self.expression(node.args[1])
                 return "geode::utils::file::writeString(Mod::get()->getSaveDir() / " + path + ", " + contents + ").isOk()"
+            if name == "json_object":
+                if node.args or node.keywords:
+                    self.fail("geodepy.json_object expects no arguments.", node)
+                return "matjson::Value::object()"
+            if name == "json_array":
+                if node.args or node.keywords:
+                    self.fail("geodepy.json_array expects no arguments.", node)
+                return "matjson::Value::array()"
+            if name == "json_get_value":
+                if len(node.args) != 2 or node.keywords or not isinstance(node.args[1], ast.Constant) or not isinstance(node.args[1].value, str):
+                    self.fail("geodepy.json_get_value expects a JSON object and literal key.", node)
+                return self.expression(node.args[0]) + "[" + self.expression(node.args[1]) + "]"
+            if name == "json_value_at":
+                if len(node.args) != 2 or node.keywords:
+                    self.fail("geodepy.json_value_at expects an array and index.", node)
+                value, index = self.expression(node.args[0]), self.expression(node.args[1])
+                return "([&]() { auto gpyItem = " + value + ".get(static_cast<std::size_t>(" + index + ")); return gpyItem.isOk() ? gpyItem.unwrap() : matjson::Value(); }())"
             if name == "json_parse":
                 if len(node.args) != 1 or node.keywords:
                     self.fail("geodepy.json_parse expects one JSON string.", node)
@@ -461,6 +478,10 @@ class FunctionTranspiler:
                 if not isinstance(font_node, ast.Constant) or not isinstance(font_node.value, str):
                     self.fail("geodepy.label_node font must be a literal string.", font_node)
                 return "CCLabelBMFont::create(" + text_value + ", " + _cpp_string(font_node.value) + ")"
+            if name == "sprite_file":
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.sprite_file expects one literal image path.", node)
+                return "CCSprite::create(" + self.expression(node.args[0]) + ")"
             if name == "sprite_node":
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
@@ -794,6 +815,45 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls, compiled helper functions and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name in {"json_set", "json_set_string", "json_set_int", "json_set_number", "json_set_bool"}:
+            if len(call.args) != 3 or call.keywords or not isinstance(call.args[1], ast.Constant) or not isinstance(call.args[1].value, str):
+                self.fail(f"geodepy.{name} expects a JSON object, literal key and value.", node)
+            value, key, item = (self.expression(arg) for arg in call.args)
+            return [indent + value + "[" + key + "] = " + item + ";"]
+        if name == "json_push":
+            if len(call.args) != 2 or call.keywords:
+                self.fail("geodepy.json_push expects a JSON array and value.", node)
+            return [indent + self.expression(call.args[0]) + ".push(" + self.expression(call.args[1]) + ");"]
+        if name == "preload_sound":
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("preload_sound expects one literal resource path.", node)
+            return [indent + "FMODAudioEngine::sharedEngine()->preloadEffect(" + self.expression(call.args[0]) + ");"]
+        if name == "preload_music":
+            if not 1 <= len(call.args) <= 3 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("preload_music expects a literal path and optional no_release and music_id.", node)
+            values = [self.expression(arg) for arg in call.args]
+            values += ["false", "0"][:3-len(values)]
+            return [indent + "FMODAudioEngine::sharedEngine()->preloadMusic(" + ", ".join(values) + ");"]
+        if name == "play_music":
+            if not 1 <= len(call.args) <= 4 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("play_music expects a literal path and optional loop, fade_in and channel.", node)
+            values = [self.expression(arg) for arg in call.args]
+            values += ["true", "0.0f", "0"][:4-len(values)]
+            return [indent + "FMODAudioEngine::sharedEngine()->playMusic(" + ", ".join(values) + ");"]
+        if name == "stop_music":
+            if len(call.args) > 1 or call.keywords:
+                self.fail("stop_music accepts an optional channel ID.", node)
+            channel = self.expression(call.args[0]) if call.args else "0"
+            return [indent + "FMODAudioEngine::sharedEngine()->stopMusic(static_cast<int>(" + channel + "));"]
+        if name in {"set_music_volume", "set_sound_volume"}:
+            if len(call.args) != 1 or call.keywords:
+                self.fail(f"{name} expects one volume value.", node)
+            method = "setBackgroundMusicVolume" if name == "set_music_volume" else "setEffectsVolume"
+            return [indent + "FMODAudioEngine::sharedEngine()->" + method + "(static_cast<float>(" + self.expression(call.args[0]) + "));"]
+        if name == "load_sprite_sheet":
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("load_sprite_sheet expects one literal plist path.", node)
+            return [indent + "CCSpriteFrameCache::sharedSpriteFrameCache()->addSpriteFramesWithFile(" + self.expression(call.args[0]) + ");"]
         if name == "confirm":
             if len(call.args) not in {3, 5} or call.keywords:
                 self.fail("geodepy.confirm expects title, message, callback and optional confirm/cancel button labels.", node)
