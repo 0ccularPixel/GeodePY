@@ -64,3 +64,16 @@ Additional TextInput methods: `set_placeholder`, `set_label`, `set_enabled`, `se
 Additional ScrollLayer methods: `enable_touch_clipping`, `enable_scroll_clipping`, `set_stealing_touches` and `set_cancel_touch_limit`.
 
 NineSlice also supports `set_scale_multiplier`. These are thin wrappers around the corresponding Geode 6.1.0 methods; consult the SDK header for parameter semantics and platform-specific behavior.
+
+
+For dynamic catalogue rows, create ordinary containers, labels and sprite nodes inside callbacks:
+
+~~~python
+row = geodepy.container()
+title = geodepy.label_node("Example Mod")
+icon = geodepy.sprite_node("mod-icon.png")
+row.add_child(icon)
+row.add_child(title)
+~~~
+
+`label_node(text, font="bigFont.fnt")` creates a bitmap-font label, `sprite_node(frame)` creates a sprite from a loaded frame, and `container()` creates a plain Cocos2d node. These are useful for building rows dynamically rather than declaring a fixed list at compile time.
