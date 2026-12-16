@@ -288,3 +288,13 @@ def page(page_id: str):
         setattr(function, "__geodepy_page__", page_id)
         return function
     return decorate
+
+
+def open_page(page_id: str) -> None:
+    """Open a declared page, creating its native layer on first use."""
+    raise RuntimeError("GeodePy page navigation is compiled into native C++.")
+
+
+def close_page(page_id: str) -> None:
+    """Close a declared page layer by its page ID."""
+    raise RuntimeError("GeodePy page navigation is compiled into native C++.")
