@@ -10,16 +10,48 @@ theme:
     - content.code.copy
 nav:
   - Home: index.md
-  - Getting Started: getting-started.md
-  - Authoring Language: authoring-language.md
-  - Python API Reference: api-reference.md
-  - Native UI: ui.md
-  - Hooks and Lifecycle: hooks.md
-  - Dependencies and API Discovery: dependencies.md
-  - Compiler Internals: compiler.md
-  - CLI Reference: cli.md
-  - Limitations and Roadmap: limitations.md
-  - Geode API Coverage Map: geode-api-map.md
-  - Examples Gallery: examples.md
-  - Architecture: architecture.md
-  - Library API: library-api.md
+  - "01. Getting Started":
+      - Overview: 01-getting-started/index.md
+      - "1.1 Installation": 01-getting-started/01-installation.md
+      - "1.2 Project Wizard": 01-getting-started/02-project-wizard.md
+      - "1.3 First Mod": 01-getting-started/03-first-mod.md
+  - "02. Python Authoring":
+      - Overview: 02-python-authoring/index.md
+      - "2.1 Metadata": 02-python-authoring/01-metadata.md
+      - "2.2 Supported Language": 02-python-authoring/02-language.md
+      - "2.3 Lifecycle": 02-python-authoring/03-lifecycle.md
+  - "03. API Reference":
+      - Overview: 03-api-reference/index.md
+      - "3.1 Utilities": 03-api-reference/01-utilities.md
+      - "3.2 Settings and State": 03-api-reference/02-state-and-settings.md
+      - "3.3 Mod Integrations": 03-api-reference/03-mod-integrations.md
+  - "04. Native UI":
+      - Overview: 04-native-ui/index.md
+      - "4.1 Controls and Layout": 04-native-ui/01-controls-and-layout.md
+      - "4.2 Node Handles": 04-native-ui/02-node-handles.md
+      - "4.3 Actions": 04-native-ui/03-actions.md
+  - "05. ImGui":
+      - Overview: 05-imgui/index.md
+      - "5.1 Setup": 05-imgui/01-setup.md
+      - "5.2 Widgets": 05-imgui/02-widgets.md
+      - "5.3 Example": 05-imgui/03-example.md
+  - "06. Dependencies and Mod APIs":
+      - Overview: 06-dependencies-and-mod-apis/index.md
+      - "6.1 Dependencies": 06-dependencies-and-mod-apis/01-dependencies.md
+      - "6.2 API Discovery": 06-dependencies-and-mod-apis/02-api-discovery.md
+      - "6.3 Compatibility": 06-dependencies-and-mod-apis/03-compatibility.md
+  - "07. Build and Tooling":
+      - Overview: 07-build-and-tooling/index.md
+      - "7.1 CLI": 07-build-and-tooling/01-cli.md
+      - "7.2 Build Control Center": 07-build-and-tooling/02-build-control-center.md
+      - "7.3 Diagnostics": 07-build-and-tooling/03-diagnostics.md
+  - "08. SDK and Compiler":
+      - Overview: 08-sdk-and-compiler/index.md
+      - "8.1 SDK Scanning": 08-sdk-and-compiler/01-sdk-scanning.md
+      - "8.2 Compiler Pipeline": 08-sdk-and-compiler/02-compiler-pipeline.md
+      - "8.3 Architecture": 08-sdk-and-compiler/03-architecture.md
+  - "09. Examples and Roadmap":
+      - Overview: 09-examples-and-roadmap/index.md
+      - "9.1 Examples": 09-examples-and-roadmap/01-examples.md
+      - "9.2 Coverage Map": 09-examples-and-roadmap/02-coverage-map.md
+      - "9.3 Roadmap": 09-examples-and-roadmap/03-roadmap.md
