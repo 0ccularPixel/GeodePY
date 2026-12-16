@@ -396,13 +396,6 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     for handler in text_change_handlers:
         if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_text_change handler must accept exactly one parameter (value).", filename=filename, line=handler.lineno, code="GPY1710")
-    for handler in text_change_handlers:
-        callback_name = "gpy_text_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
-        append_mapped("static void " + callback_name + "(std::string const& value) {", handler.lineno)
-        for line in compile_function_body(handler, filename, base_indent=1,
-                                          parameters=((handler.args.args[0].arg, "std::string"),)):
-            append_mapped(line, handler.lineno)
-        append_mapped("}")
     for handler in web_response_handlers:
         if len(handler.args.args) != 2 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_web_response handler must accept exactly (body, status).", filename=filename, line=handler.lineno, code="GPY1701")
@@ -639,6 +632,13 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         for native_line in native.splitlines() or [""]:
             append_mapped(native_line, pyline)
 
+    for handler in text_change_handlers:
+        callback_name = "gpy_text_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(std::string const& value) {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "std::string"),)):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
     for handler in web_response_handlers:
         callback_name = "gpy_web_response_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string body, int status) {", handler.lineno)
