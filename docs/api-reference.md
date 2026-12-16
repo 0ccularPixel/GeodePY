@@ -281,3 +281,22 @@ def close_settings():
 ~~~
 
 Each page is compiled as a separate Cocos2d `CCLayer`. It is instantiated only when `open_page` is called. Repeated opens reuse the existing instance; `close_page` removes it, so a later open builds a fresh instance. Page functions support declarative UI controls and `center` or `main-menu` parents.
+
+
+## Native Geode UI construction
+
+```python
+panel = geodepy.nine_slice("GJ_square01.png", 420, 300, 18)
+search = geodepy.text_input(320, "Search")
+results = geodepy.scroll_layer(420, 200)
+spinner = geodepy.loading_spinner()
+panel.add_child(search)
+panel.add_child(results)
+results.add_scroll_child(spinner)
+search.set_filter("abcdefghijklmnopqrstuvwxyz0123456789-_.")
+search.set_max_char_count(80)
+search.focus()
+geodepy.open_url("https://docs.geode-sdk.org/")
+```
+
+These helpers generate native Geode SDK UI objects. They do not introduce a Python runtime into the built mod.
