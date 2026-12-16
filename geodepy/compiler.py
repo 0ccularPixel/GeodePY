@@ -634,6 +634,12 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
 
     for handler in text_change_handlers:
         callback_name = "gpy_text_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(std::string const& value);", handler.lineno)
+    for handler in web_response_handlers:
+        callback_name = "gpy_web_response_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(std::string body, int status);", handler.lineno)
+    for handler in text_change_handlers:
+        callback_name = "gpy_text_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string const& value) {", handler.lineno)
         for line in compile_function_body(handler, filename, base_indent=1,
                                           parameters=((handler.args.args[0].arg, "std::string"),)):
