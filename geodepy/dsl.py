@@ -377,3 +377,40 @@ def on_text_change(function: F) -> F:
 def scene_node(node_id: str):
     """Find a node by ID in the currently running Cocos2d scene."""
     raise RuntimeError("GeodePy scene lookups are compiled into native C++.")
+
+
+def json_parse(source: str):
+    """Parse JSON text into a native matjson::Value; invalid JSON becomes an empty object."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_get_string(value, key: str, default: str = "") -> str:
+    """Read a string property from a parsed JSON object."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_get_int(value, key: str, default: int = 0) -> int:
+    """Read an integer property from a parsed JSON object."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_get_number(value, key: str, default: float = 0.0) -> float:
+    """Read a numeric property from a parsed JSON object."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_get_bool(value, key: str, default: bool = False) -> bool:
+    """Read a boolean property from a parsed JSON object."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_has(value, key: str) -> bool:
+    """Check whether a JSON object contains a property."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_size(value) -> int:
+    """Return the number of entries in a JSON array or object."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_string_at(value, index: int, default: str = "") -> str:
+    """Read a string from a JSON array by zero-based index."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+def json_dump(value, indentation: int = 2) -> str:
+    """Serialize a JSON value to text."""
+    raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
