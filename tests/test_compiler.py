@@ -885,7 +885,7 @@ geodepy.id = "test.web-post"
 @geodepy.on_web_response
 def received(body, status):
     geodepy.log(status)
-@geodepy.on_click
+@geodepy.on_menu
 def send():
     geodepy.web_request("POST", "https://example.test/api", "{\\"query\\":\\"x\\"}", received)
 @geodepy.on_menu
@@ -1025,14 +1025,14 @@ def received(body, status):
 @geodepy.on_web_progress
 def progress(download, upload):
     geodepy.log(download)
-@geodepy.on_click
+@geodepy.on_menu
 def send_request():
     geodepy.web_request_ex(
         "profile-fetch", "GET", "https://example.test/profile", "",
         {"Accept": "application/json", "X-Client": "GeodePy"},
         {"user": "guest", "page": "2"}, 12.5, received, progress
     )
-@geodepy.on_click
+@geodepy.on_menu
 def cancel_request():
     geodepy.cancel_web_request("profile-fetch")
 @geodepy.on_load
@@ -1097,7 +1097,7 @@ geodepy.id = "test.confirm-popup"
 def confirmed(accepted):
     if accepted:
         geodepy.log("Accepted")
-@geodepy.on_click
+@geodepy.on_menu
 def ask():
     geodepy.confirm("Delete save?", "This cannot be undone.", confirmed, "Delete", "Keep")
 @geodepy.on_load
@@ -1120,7 +1120,7 @@ geodepy.id = "test.file-picker"
 def selected(path, did_select):
     if did_select:
         geodepy.log(path)
-@geodepy.on_click
+@geodepy.on_menu
 def browse():
     geodepy.pick_file(selected, "open")
 @geodepy.on_load
@@ -1156,7 +1156,7 @@ def test_node_handles_support_geode_layouts_and_eased_cocos_actions():
 import geodepy
 geodepy.name = "Layout and actions"
 geodepy.id = "test.layout-actions"
-@geodepy.on_click
+@geodepy.on_menu
 def build():
     panel = geodepy.container()
     panel.set_row_layout(12, True)
@@ -1206,7 +1206,7 @@ def on_load():
     assert "static_cast<int>(data.action)" in cpp
     assert "static_cast<int>(data.modifiers)" in cpp
     assert "return geode::ListenerResult::Propagate;" in cpp
-    assert "gpy_keyboard_keyboard(key, action, modifiers)" in cpp
+    assert "gpy_keyboard_keyboard(static_cast<int>(data.key), static_cast<int>(data.action), static_cast<int>(data.modifiers))" in cpp
 
 
 def test_textinput_focus_callback_dispatches_focus_state():
@@ -1218,7 +1218,7 @@ geodepy.id = "test.text-focus"
 def focus_changed(focused):
     if focused:
         geodepy.log("Focused")
-@geodepy.on_click
+@geodepy.on_menu
 def create_input():
     field = geodepy.text_input(240, "Search")
     field.set_focus_callback(focus_changed)
@@ -1237,7 +1237,7 @@ def test_json_objects_arrays_mutation_and_nested_access():
 import geodepy
 geodepy.name = "JSON helpers"
 geodepy.id = "test.json-helpers"
-@geodepy.on_click
+@geodepy.on_menu
 def update_json():
     data = geodepy.json_object()
     values = geodepy.json_array()
@@ -1274,7 +1274,7 @@ def test_audio_and_resource_helpers_generate_native_calls():
 import geodepy
 geodepy.name = "Audio and resources"
 geodepy.id = "test.audio-resources"
-@geodepy.on_click
+@geodepy.on_menu
 def load():
     geodepy.preload_sound("click.ogg")
     geodepy.preload_music("menu.mp3")
@@ -1365,7 +1365,7 @@ geodepy.id = "test.markdown-popup"
 @geodepy.on_confirm
 def clicked(accepted):
     geodepy.log(accepted)
-@geodepy.on_click
+@geodepy.on_menu
 def show():
     geodepy.markdown_popup("Info", "**Hello**", clicked, "Continue", "Close")
 @geodepy.on_load
@@ -1383,7 +1383,7 @@ def test_additional_cocos_actions_and_sprite_controls():
 import geodepy
 geodepy.name = "More actions"
 geodepy.id = "test.more-actions"
-@geodepy.on_click
+@geodepy.on_menu
 def animate():
     sprite = geodepy.sprite_file("icon.png")
     sprite.fade_in(0.2)
