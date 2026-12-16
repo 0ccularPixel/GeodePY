@@ -203,6 +203,7 @@ def create_controls():
     search.set_filter("abcdefghijklmnopqrstuvwxyz0123456789-_.")
     search.set_max_char_count(80)
     search.set_string("hello")
+    current_query = search.get_string()
     search.focus()
     scroll.add_scroll_child(spinner)
     scroll.scroll_to_top()
