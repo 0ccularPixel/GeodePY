@@ -1012,3 +1012,77 @@ def test_compile_project_loads_optional_src_python_modules(tmp_path):
     cpp = output.read_text(encoding="utf-8")
     assert "static void greet(std::string name);" in cpp
     assert 'log::info("{}", (std::string("Hello ") + name));' in cpp
+
+
+def test_configured_web_request_supports_headers_params_timeout_cancellation_and_progress():
+    source = """
+import geodepy
+geodepy.name = "Configured HTTP"
+geodepy.id = "test.configured-http"
+@geodepy.on_web_response
+def received(body, status):
+    geodepy.log(status)
+@geodepy.on_web_progress
+def progress(download, upload):
+    geodepy.log(download)
+@geodepy.on_click
+def send_request():
+    geodepy.web_request_ex(
+        "profile-fetch", "GET", "https://example.test/profile", "",
+        {"Accept": "application/json", "X-Client": "GeodePy"},
+        {"user": "guest", "page": "2"}, 12.5, received, progress
+    )
+@geodepy.on_click
+def cancel_request():
+    geodepy.cancel_web_request("profile-fetch")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "configured_http.py")["cpp"]
+    assert "static std::unordered_map<std::string, geode::async::TaskHolder<geode::utils::web::WebResponse>> gpyWebTasks;" in cpp
+    assert '.header("Accept", "application/json")' in cpp
+    assert '.header("X-Client", "GeodePy")' in cpp
+    assert '.param("user", "guest")' in cpp
+    assert '.param("page", 2)' in cpp
+    assert "asp::Duration::fromSecs(static_cast<double>(12.5))" in cpp
+    assert ".onProgress([](geode::utils::web::WebProgress const& p)" in cpp
+    assert "gpy_web_progress_progress(p.downloadProgress().value_or(-1.f), p.uploadProgress().value_or(-1.f))" in cpp
+    assert 'gpyWebTasks.find("profile-fetch")' in cpp
+    assert "gpyTask.cancel()" in cpp
+
+
+def test_configured_web_request_rejects_non_literal_header_keys():
+    source = """
+import geodepy
+geodepy.name = "Bad HTTP"
+geodepy.id = "test.bad-http"
+@geodepy.on_web_response
+def received(body, status):
+    pass
+@geodepy.on_click
+def send():
+    key = "Accept"
+    geodepy.web_request_ex("req", "GET", "https://example.test", "", {key: "application/json"}, {}, 5, received, None)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="header names must be literal strings"):
+        compile_source(source, "bad_http.py")
+
+
+def test_web_progress_handler_requires_two_parameters():
+    source = """
+import geodepy
+geodepy.name = "Bad progress"
+geodepy.id = "test.bad-progress"
+@geodepy.on_web_progress
+def progress(value):
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="exactly"):
+        compile_source(source, "bad_progress.py")
