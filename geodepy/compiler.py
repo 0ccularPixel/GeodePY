@@ -518,10 +518,10 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                 if len(node.args) != 4 or not isinstance(node.args[3], ast.Name) or node.args[3].id not in web_response_names:
                     raise GeodePyError("web_request callback must name a function decorated with @geodepy.on_web_response.", filename=filename, line=node.lineno, code="GPY1702")
             if isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request_ex"):
-                if (len(node.args) != 9 or not isinstance(node.args[7], ast.Name)
+                if (len(node.args) not in {8, 9} or not isinstance(node.args[7], ast.Name)
                         or node.args[7].id not in web_response_names):
                     raise GeodePyError("web_request_ex response callback must name a function decorated with @geodepy.on_web_response.", filename=filename, line=node.lineno, code="GPY1702")
-                progress = node.args[8]
+                progress = node.args[8] if len(node.args) == 9 else ast.Constant(None)
                 if not (isinstance(progress, ast.Constant) and progress.value is None):
                     progress_names = {handler.name for handler in web_progress_handlers}
                     if not isinstance(progress, ast.Name) or progress.id not in progress_names:
