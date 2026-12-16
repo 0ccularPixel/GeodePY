@@ -25,6 +25,7 @@ nav:
       - "3.1 Utilities": 03-api-reference/01-utilities.md
       - "3.2 Settings and State": 03-api-reference/02-state-and-settings.md
       - "3.3 Mod Integrations": 03-api-reference/03-mod-integrations.md
+      - "3.4 Complete API Catalog": api-reference.md
   - "04. Native UI":
       - Overview: 04-native-ui/index.md
       - "4.1 Controls and Layout": 04-native-ui/01-controls-and-layout.md
