@@ -389,3 +389,19 @@ def browse():
 ```
 
 The callback receives the selected path and a boolean. Cancelling the dialog or a picker error produces an empty path and `False`. The current API exposes one selection per picker invocation and does not yet provide extension filters or multi-select.
+
+
+## 3.20 Layout helpers and extended Cocos actions
+
+Node handles expose layout helpers that use Geode's layout system. The node must be a container with children.
+
+```python
+panel = geodepy.container()
+panel.set_row_layout(10, True)       # gap, grow cross-axis
+panel.update_layout()
+panel.set_column_layout(8, False)
+```
+
+`set_row_layout(gap, grow_cross_axis)` and `set_column_layout(gap, grow_cross_axis)` create a Geode RowLayout or ColumnLayout, apply it to the node, and update child positions. `update_layout()` reapplies the current layout after adding or removing children.
+
+Node handles also support `set_skew(x, y)` and `set_tag(tag)`. Eased actions are available as `move_to_eased(duration, x, y, rate)`, `scale_to_eased(duration, scale, rate)`, `fade_to_eased(duration, opacity, rate)`, and `rotate_to_eased(duration, degrees, rate)`. These use Cocos2d's CCEaseInOut wrapper around the corresponding interval action. Existing non-eased actions remain available.
