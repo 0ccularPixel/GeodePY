@@ -521,7 +521,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 missing_id = "bottom-menu" if element["parent"] == "bottom-menu" else element["parent_id"]
                 append_mapped("        if (!" + parent_var + ") { log::error(\"GeodePy: parent node ID '{}' was not found under page layer '{}'\", " + json.dumps(missing_id) + ", " + json.dumps(page_layer_id or page_class) + "); " + failure_return + " }")
             else:
-                append_mapped("        if (!" + parent_var + ") { log::error(\"GeodePy: generated menu parent is missing\"); return; }")
+                append_mapped("        if (!" + parent_var + ") { log::error(\"GeodePy: generated menu parent is missing\"); " + failure_return + " }")
             if element["relative"]:
                 if element["parent"] == "center":
                     px = _cpp_number(element["x"]) + " * gpyWinSize.width - gpyWinSize.width / 2.f"
