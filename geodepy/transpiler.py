@@ -136,8 +136,11 @@ class FunctionTranspiler:
                 and node.func.value.id in self.node_handles):
             if node.func.attr in {"is_toggled", "is_visible"}:
                 return "bool"
-            if node.func.attr in {"position_x", "position_y", "scale", "rotation"}:
+            if node.func.attr in {"position_x", "position_y", "scale", "rotation",
+                                  "content_width", "content_height", "anchor_x", "anchor_y"}:
                 return "double"
+            if node.func.attr in {"z_order", "opacity"}:
+                return "long long"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
             return self.infer_type(node.args[1])
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -285,6 +288,12 @@ class FunctionTranspiler:
                 "position_y": f"({variable} ? {variable}->getPositionY() : 0.f)",
                 "scale": f"({variable} ? {variable}->getScale() : 1.f)",
                 "rotation": f"({variable} ? {variable}->getRotation() : 0.f)",
+                "content_width": f"({variable} ? {variable}->getContentSize().width : 0.f)",
+                "content_height": f"({variable} ? {variable}->getContentSize().height : 0.f)",
+                "anchor_x": f"({variable} ? {variable}->getAnchorPoint().x : 0.5f)",
+                "anchor_y": f"({variable} ? {variable}->getAnchorPoint().y : 0.5f)",
+                "z_order": f"({variable} ? {variable}->getZOrder() : 0)",
+                "opacity": f"({variable} ? static_cast<CCNodeRGBA*>({variable})->getOpacity() : 255)",
             }
             if node.func.attr not in getters:
                 self.fail(f"node.{node.func.attr}() is not a supported getter.", node)
@@ -738,6 +747,39 @@ class FunctionTranspiler:
             if not isinstance(sound, ast.Constant) or not isinstance(sound.value, str):
                 self.fail("geodepy.play_sound currently requires a literal sound resource name.", node)
             return [indent + "FMODAudioEngine::sharedEngine()->playEffect(" + _cpp_string(sound.value) + ");"]
+        if name == "notify":
+            if not 1 <= len(call.args) <= 3:
+                self.fail("geodepy.notify expects message, optional icon and optional duration.", node)
+            values = {"message": call.args[0]}
+            for key, value in zip(("icon", "duration"), call.args[1:]):
+                values[key] = value
+            for keyword in call.keywords:
+                if keyword.arg not in {"message", "icon", "duration"} or keyword.arg is None:
+                    self.fail("geodepy.notify keyword arguments must be message, icon or duration.", node)
+                if keyword.arg in values:
+                    self.fail(f"geodepy.notify received {keyword.arg!r} more than once.", node)
+                values[keyword.arg] = keyword.value
+            icon_node = values.get("icon", ast.Constant("info"))
+            if not isinstance(icon_node, ast.Constant) or not isinstance(icon_node.value, str):
+                self.fail("geodepy.notify icon must be a literal string.", icon_node)
+            icons = {"none": "None", "loading": "Loading", "success": "Success",
+                     "warning": "Warning", "error": "Error", "info": "Info"}
+            icon = icons.get(icon_node.value.lower())
+            if icon is None:
+                self.fail("Notification icon must be none, loading, success, warning, error or info.", icon_node)
+            message_node = values["message"]
+            message = self.expression(message_node)
+            if self.infer_type(message_node) == "std::string" and not (
+                isinstance(message_node, ast.Constant) and isinstance(message_node.value, str)
+            ):
+                message += ".c_str()"
+            duration_node = values.get("duration", ast.Constant(1.8))
+            if self.infer_type(duration_node) not in {"double", "long long"}:
+                self.fail("geodepy.notify duration must be a number.", duration_node)
+            duration = self.expression(duration_node)
+            return [indent + "if (auto gpyNotification = geode::Notification::create(" + message +
+                    ", geode::NotificationIcon::" + icon + ", static_cast<float>(" + duration +
+                    "))) gpyNotification->show();"]
         if name in {"log", "debug", "warn", "error"}:
             if len(call.args) != 1 or call.keywords:
                 self.fail(f"geodepy.{name} expects one message argument.", node)
