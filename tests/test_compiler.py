@@ -570,3 +570,77 @@ def on_load():
 '''
     with pytest.raises(GeodePyError, match="cannot declare Python parameters"):
         compile_source(source, "invalid_keybind.py")
+
+
+def test_pages_generate_separate_layers_that_are_created_on_demand():
+    source = '''
+import geodepy
+geodepy.name = "Page system"
+geodepy.id = "test.page-system"
+
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open settings", on_click=open_settings)
+
+@geodepy.page("settings")
+def settings_page():
+    geodepy.label("Settings page", position=(0, 70), id="settings-title")
+    geodepy.button("Back", on_click=close_settings, position=(0, -70))
+
+@geodepy.on_click
+def open_settings():
+    geodepy.open_page("settings")
+
+@geodepy.on_click
+def close_settings():
+    geodepy.close_page("settings")
+
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    result = compile_source(source, "pages.py")
+    cpp = result["cpp"]
+    assert result["pages"] == ["settings"]
+    assert "class GeodePyPage_settings : public CCLayer" in cpp
+    assert "CREATE_FUNC(GeodePyPage_settings)" in cpp
+    assert 'gpy_open_page("settings");' in cpp
+    assert 'gpy_close_page("settings");' in cpp
+    assert 'if (auto page = GeodePyPage_settings::create()) scene->addChild(page, 1000);' in cpp
+    assert 'if (auto existing = scene->getChildByIDRecursive("geodepy-page-settings"))' in cpp
+    assert cpp.index("class GeodePyPage_settings") < cpp.index("static void gpy_open_page(const std::string& id) {")
+
+
+def test_page_ids_must_be_unique_and_valid():
+    source = '''
+import geodepy
+geodepy.name = "Duplicate pages"
+geodepy.id = "test.duplicate-pages"
+@geodepy.page("Settings")
+def first():
+    pass
+@geodepy.page("Settings")
+def second():
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    with pytest.raises(GeodePyError, match="Page IDs must start"):
+        compile_source(source, "duplicate_pages.py")
+
+
+def test_open_page_must_reference_a_declared_page():
+    source = '''
+import geodepy
+geodepy.name = "Unknown page"
+geodepy.id = "test.unknown-page"
+@geodepy.on_click
+def clicked():
+    geodepy.open_page("missing")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    with pytest.raises(GeodePyError, match="must reference a declared page ID"):
+        compile_source(source, "unknown_page.py")
