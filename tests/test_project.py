@@ -21,10 +21,10 @@ def test_init_project_creates_native_geode_project(tmp_path):
     compiled = compile_source(entrypoint)
     assert len(compiled["ui"]) == 2
     assert all(element["kind"] == "info_button" for element in compiled["ui"])
-    assert 'getChildByID("bottom-menu")' in compiled["cpp"]
+    assert 'getChildByIDRecursive("bottom-menu")' in compiled["cpp"]
     assert 'CCLabelBMFont::create("Quote", "bigFont.fnt")' in compiled["cpp"]
     assert "CircleButtonSprite::create" in compiled["cpp"]
-    assert 'getChildByID("bottom-menu")' in compiled["cpp"]
+    assert 'getChildByIDRecursive("bottom-menu")' in compiled["cpp"]
     assert "gpyButtonMenu->updateLayout()" in compiled["cpp"]
     assert (project / "src").is_dir()
     cmake = (project / "CMakeLists.txt").read_text(encoding="utf-8")
@@ -50,7 +50,7 @@ def test_init_project_validates_semver(tmp_path):
 def test_empty_template_keeps_python_entrypoint_minimal(tmp_path):
     project = init_project(tmp_path / "empty", mod_id="example.empty",
         name="Empty", developer="Dev", template="empty")
-    assert (project / "main.py").read_text(encoding="utf-8") == "import geodepy\\n"
+    assert (project / "main.py").read_text(encoding="utf-8") == "import geodepy\n"
     assert (project / "src").is_dir()
     assert (project / "resources").is_dir()
     assert (project / "mod.json").is_file()
