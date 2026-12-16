@@ -474,3 +474,30 @@ icon = geodepy.sprite_file("icons/tool.png")
 ```
 
 Audio calls use Geometry Dash's FMODAudioEngine. Resource paths must be literal strings so the compiler can validate the generated calls. `load_sprite_sheet` loads a Cocos2d plist and its associated texture into the sprite-frame cache; `sprite_file` creates a sprite directly from an image path. These APIs do not package assets automatically: include the files in your mod resources and reference their runtime paths.
+
+
+## 3.24 Geode game and scene event listeners
+
+Register for the built-in Geode game lifecycle events with `@geodepy.on_game_event`.
+
+```python
+@geodepy.on_game_event("ModsLoaded")
+def all_mods_loaded():
+    geodepy.log("All mods have finished loading")
+
+@geodepy.on_game_event("Exiting")
+def game_exiting():
+    geodepy.log("Game is shutting down")
+```
+
+Supported event names are `Loaded`, `Exiting`, `ModsLoaded`, `TexturesUnloaded`, and `TexturesLoaded`. These use Geode's native `$on_game` event mechanism.
+
+Use `@geodepy.on_scene_change` for Geode's `SceneEvent`, which fires immediately before the game switches scenes:
+
+```python
+@geodepy.on_scene_change
+def before_scene_switch():
+    geodepy.log("Scene transition requested")
+```
+
+The current scene-change callback is a notification-only callback; it does not yet expose the incoming `CCScene*` as a Python value. All listeners are retained for the mod lifetime and return `ListenerResult::Propagate`, so they do not block normal game processing.
