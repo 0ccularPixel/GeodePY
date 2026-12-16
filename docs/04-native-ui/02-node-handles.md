@@ -89,3 +89,21 @@ results.add_scroll_child(row)
 ~~~
 
 `add_scroll_child` adds a row to the ScrollLayer's actual content layer, rather than directly to the clipping viewport. `set_default_list_layout(gap)` uses Geode's built-in `createDefaultListLayout` helper, and `set_scroll_content_size(width, height)` sets the scrollable content extent.
+
+
+## TextInput change callbacks and scene lookups
+
+~~~python
+@geodepy.on_text_change
+def search_changed(value):
+    results = geodepy.scene_node("search-results")
+    results.remove_all_children()
+
+@geodepy.on_click
+def create_search():
+    search = geodepy.text_input(300, "Search mods")
+    search.set_id("search-field")
+    search.set_callback(search_changed)
+~~~
+
+`set_callback(handler)` connects a TextInput to a top-level `@geodepy.on_text_change` function. The handler receives the new text as a string and runs on the main thread. `scene_node(id)` finds an ID in the current running scene, allowing static event callbacks to update nodes created elsewhere. Node handles also support `set_id(id)` and `remove_all_children()`.
