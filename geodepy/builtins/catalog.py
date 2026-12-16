@@ -203,3 +203,23 @@ BUILTIN_APIS.update({
     "geodepy.sprite_node": {"kind": "factory", "cpp": "cocos2d::CCSprite::createWithSpriteFrameName", "signature": "sprite_node(frame) -> CCNode*", "supported_by_prototype": True},
     "geodepy.web_request": {"kind": "function", "cpp": "geode::utils::web::WebRequest / geode::async::spawn", "signature": "web_request(method, url, body, callback)", "supported_by_prototype": True},
 })
+
+
+BUILTIN_APIS.update({
+    "geodepy.on_text_change": {
+        "kind": "decorator",
+        "cpp": "geode::TextInput::setCallback",
+        "description": "Register a native TextInput change handler that receives the new text.",
+        "signature": "@on_text_change def changed(value: str): ...",
+        "supported_by_prototype": True,
+        "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/ui/TextInput.hpp",
+    },
+    "geodepy.scene_node": {
+        "kind": "function",
+        "cpp": "CCDirector::sharedDirector()->getRunningScene()->getChildByIDRecursive",
+        "description": "Find a node by ID in the running Cocos2d scene.",
+        "signature": "scene_node(node_id: str) -> CCNode*",
+        "supported_by_prototype": True,
+        "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/cocos/base_nodes/CCNode.h",
+    },
+})
