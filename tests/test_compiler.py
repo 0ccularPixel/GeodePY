@@ -363,3 +363,27 @@ def on_load():
     assert "gpyButtonMenu->updateLayout();" in cpp
     assert cpp.index("gpyInfoButton->setPosition(gpyPosition0);") < cpp.index("gpyButtonMenu->updateLayout();")
     assert "menu_selector(GeodePyPauseLayer::gpy_click_show_quote)" in cpp
+
+
+def test_pause_menu_button_uses_safe_pause_layer_defaults():
+    source = '''
+import geodepy
+geodepy.name = "Pause API"
+geodepy.id = "test.pause-api"
+@geodepy.on_menu
+def pause_menu():
+    geodepy.pause_menu_button(on_click=clicked)
+@geodepy.on_click
+def clicked():
+    geodepy.alert("Clicked", "It works!")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "pause_api.py")["cpp"]
+    assert "class $modify(GeodePyPauseLayer, PauseLayer)" in cpp
+    assert 'this->getChildByIDRecursive("mainlayer")' in cpp
+    assert 'gpyPageLayer->getChildByIDRecursive("right-button-menu")' in cpp
+    assert "typeinfo_cast<CCMenu*>(gpyParent0)" in cpp
+    assert "menu_selector(GeodePyPauseLayer::gpy_click_clicked)" in cpp
+    assert cpp.index("gpyInfoButton->setPosition(gpyPosition0);") < cpp.index("gpyButtonMenu->updateLayout();")
