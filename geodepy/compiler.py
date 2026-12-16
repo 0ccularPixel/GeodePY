@@ -1044,13 +1044,13 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         append_mapped("")
     append_mapped("$on_mod(Loaded) {")
     for line in compile_function_body(load_handlers[0], filename, base_indent=1,
-                                      node_id_aliases=node_id_aliases):
+                                      node_id_aliases=node_id_aliases, known_functions=frozenset(helper_signatures)):
         append_mapped(line, load_handlers[0].lineno)
     if imgui_handlers:
         append_mapped("    ImGuiCocos::get().setup([] {}).draw([] {")
         for handler in imgui_handlers:
             for line in compile_function_body(handler, filename, base_indent=2,
-                                              node_id_aliases=node_id_aliases):
+                                              node_id_aliases=node_id_aliases, known_functions=frozenset(helper_signatures)):
                 append_mapped(line, handler.lineno)
         append_mapped("    });")
     append_mapped("}")
@@ -1060,7 +1060,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             append_mapped("    listenForKeybindSettingPresses(" + json.dumps(setting_id) + ", [](Keybind const& keybind, bool down, bool repeat, double timestamp) {")
             append_mapped("        if (down && !repeat) {")
             for line in compile_function_body(function, filename, base_indent=3,
-                                              node_id_aliases=node_id_aliases):
+                                              node_id_aliases=node_id_aliases, known_functions=frozenset(helper_signatures)):
                 append_mapped(line, function.lineno)
             append_mapped("        }")
             append_mapped("    });")
