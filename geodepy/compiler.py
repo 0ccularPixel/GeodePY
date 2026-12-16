@@ -384,13 +384,24 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind")
         ) and not _has_hook_decorator(node):
             raise GeodePyError("Every compiled function must use a GeodePy lifecycle, click or hook decorator.",
                                filename=filename, line=node.lineno, code="GPY1010")
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
     menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
     imgui_handlers = [n for n in functions if _decorated(n, "on_imgui")]
+    keybind_handlers = []
+    for function in functions:
+        if _decorated(function, "on_keybind"):
+            decorator = next((item for item in function.decorator_list
+                              if isinstance(item, ast.Call) and _is_geodepy_call(item, "on_keybind")), None)
+            if decorator is None or len(decorator.args) != 1 or decorator.keywords:
+                raise GeodePyError("@geodepy.on_keybind expects one literal keybind setting ID.", filename=filename, line=function.lineno, code="GPY1501")
+            setting_id = _literal(decorator.args[0], filename, decorator.lineno)
+            if not isinstance(setting_id, str) or not setting_id.strip():
+                raise GeodePyError("Keybind setting IDs must be non-empty literal strings.", filename=filename, line=function.lineno, code="GPY1501")
+            keybind_handlers.append((function, setting_id))
     callbacks = {n.name: n for n in functions if _decorated(n, "on_click")}
     hook_handlers = []
     for function in functions:
@@ -402,6 +413,24 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 hook_handlers.append((function, event_spec))
     if len(load_handlers) != 1:
         raise GeodePyError("The compiler requires exactly one @geodepy.on_load handler.", filename=filename, code="GPY1003")
+    settings_by_id = {
+        item.get("id"): item for item in metadata.get("settings", [])
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    } if isinstance(metadata.get("settings", []), list) else {}
+    seen_keybind_ids = set()
+    for function, setting_id in keybind_handlers:
+        setting = settings_by_id.get(setting_id)
+        if not setting or setting.get("type") != "keybind":
+            raise GeodePyError(
+                f"@geodepy.on_keybind({setting_id!r}) needs a matching geodepy.settings entry with type='keybind'.",
+                filename=filename, line=function.lineno, code="GPY1502")
+        if setting_id in seen_keybind_ids:
+            raise GeodePyError(f"Keybind setting {setting_id!r} has more than one handler.",
+                               filename=filename, line=function.lineno, code="GPY1503")
+        seen_keybind_ids.add(setting_id)
+        if function.args.args or function.args.posonlyargs or function.args.vararg or function.args.kwonlyargs or function.args.kwarg:
+            raise GeodePyError("@geodepy.on_keybind handlers cannot declare Python parameters.",
+                               filename=filename, line=function.lineno, code="GPY1501")
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "node")
            for node in ast.walk(load_handlers[0])):
         raise GeodePyError("geodepy.node() requires a hooked Cocos2d layer and cannot run in @geodepy.on_load.",
@@ -470,6 +499,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     generated.extend(["#include <algorithm>", "#include <cmath>", "#include <cstdlib>", "#include <string>"])
     if imgui_handlers:
         generated.append("#include <imgui-cocos.hpp>")
+    if keybind_handlers:
+        generated.extend(["#include <Geode/loader/GameEvent.hpp>", "#include <Geode/loader/SettingV3.hpp>"])
     generated.extend(["using namespace geode::prelude;", ""])
     source_map = []
     def append_mapped(line: str, pyline: int | None = None):
@@ -668,6 +699,14 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     for line in compile_function_body(load_handlers[0], filename, base_indent=1,
                                       node_id_aliases=node_id_aliases):
         append_mapped(line, load_handlers[0].lineno)
+    for function, setting_id in keybind_handlers:
+        append_mapped("    listenForKeybindSettingPresses(" + json.dumps(setting_id) + ", [](Keybind const& keybind, bool down, bool repeat, double timestamp) {")
+        append_mapped("        if (down && !repeat) {")
+        for line in compile_function_body(function, filename, base_indent=3,
+                                          node_id_aliases=node_id_aliases):
+            append_mapped(line, function.lineno)
+        append_mapped("        }")
+        append_mapped("    });")
     if imgui_handlers:
         append_mapped("    ImGuiCocos::get().setup([] {}).draw([] {")
         for handler in imgui_handlers:
