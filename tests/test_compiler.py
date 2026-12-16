@@ -1367,3 +1367,20 @@ def animate():
     assert "CCTintTo::create" in cpp
     assert "setFlipX(true)" in cpp
     assert "setCascadeColorEnabled(true)" in cpp
+
+
+def test_configured_http_request_allows_omitting_progress_callback():
+    source = """
+import geodepy
+geodepy.name = "HTTP without progress"
+geodepy.id = "test.http-no-progress"
+@geodepy.on_web_response
+def received(body, status):
+    geodepy.log(status)
+@geodepy.on_load
+def on_load():
+    geodepy.web_request_ex("head-check", "HEAD", "https://example.test", "", {}, {}, 5, received)
+"""
+    cpp = compile_source(source, "http_no_progress.py")["cpp"]
+    assert '.send("HEAD"' in cpp
+    assert ".onProgress(" not in cpp
