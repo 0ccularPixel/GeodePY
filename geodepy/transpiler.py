@@ -768,6 +768,66 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls, compiled helper functions and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name == "web_request_ex":
+            if len(call.args) != 9 or call.keywords:
+                self.fail("web_request_ex expects request ID, method, URL, body, headers, params, timeout, response callback and optional progress callback.", node)
+            request_id, method_node, url_node, body_node, headers_node, params_node, timeout_node, response_node, progress_node = call.args
+            if not isinstance(request_id, ast.Constant) or not isinstance(request_id.value, str) or not request_id.value:
+                self.fail("web_request_ex request ID must be a non-empty literal string.", request_id)
+            if not isinstance(method_node, ast.Constant) or not isinstance(method_node.value, str):
+                self.fail("web_request_ex method must be a literal string.", method_node)
+            method = method_node.value.upper()
+            if method not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
+                self.fail("web_request_ex method must be GET, POST, PUT, PATCH or DELETE.", method_node)
+            if not isinstance(response_node, ast.Name):
+                self.fail("web_request_ex response callback must be a named @geodepy.on_web_response handler.", response_node)
+            if not isinstance(headers_node, ast.Dict) or not isinstance(params_node, ast.Dict):
+                self.fail("web_request_ex headers and params must be literal dictionaries.", node)
+            url = self.expression(url_node)
+            body = self.expression(body_node)
+            timeout = self.expression(timeout_node)
+            if self.infer_type(url_node) == "std::string" and not (isinstance(url_node, ast.Constant) and isinstance(url_node.value, str)):
+                url += ".c_str()"
+            header_lines = []
+            for key, value in zip(headers_node.keys, headers_node.values):
+                if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+                    self.fail("HTTP header names must be literal strings.", key)
+                if self.infer_type(value) != "std::string":
+                    self.fail("HTTP header values must be strings.", value)
+                header_lines.append(".header(" + self.expression(key) + ", " + self.expression(value) + ")")
+            param_lines = []
+            for key, value in zip(params_node.keys, params_node.values):
+                if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+                    self.fail("HTTP parameter names must be literal strings.", key)
+                param_lines.append(".param(" + self.expression(key) + ", " + self.expression(value) + ")")
+            progress = ""
+            if not (isinstance(progress_node, ast.Constant) and progress_node.value is None):
+                if not isinstance(progress_node, ast.Name):
+                    self.fail("Progress callback must be a named @geodepy.on_web_progress handler or None.", progress_node)
+                progress_name = re.sub(r"[^A-Za-z0-9_]", "_", progress_node.id)
+                progress = ".onProgress([](geode::utils::web::WebProgress const& p) { gpy_web_progress_" + progress_name + "(p.downloadProgress().value_or(-1.f), p.uploadProgress().value_or(-1.f)); })"
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", response_node.id)
+            request_key = _cpp_string(request_id.value)
+            lines = [indent + "{",
+                     indent + "    auto& gpyTask = gpyWebTasks[" + request_key + "];",
+                     indent + "    gpyTask.spawn(geode::utils::web::WebRequest()"]
+            for part in header_lines + param_lines:
+                lines.append(indent + "        " + part)
+            lines.extend([
+                indent + "        .timeout(asp::Duration::fromSecs(static_cast<double>(" + timeout + ")))",
+                indent + "        .bodyString(" + body + ")" + progress + ".send(" + _cpp_string(method) + ", " + url + "),",
+                indent + "        [](geode::utils::web::WebResponse gpyResponse) {",
+                indent + "            auto gpyResult = gpyResponse.string();",
+                indent + "            std::string gpyBody = gpyResult.isOk() ? gpyResult.unwrap() : std::string();",
+                indent + "            gpy_web_response_" + callback + "(std::move(gpyBody), gpyResponse.code());",
+                indent + "        });",
+                indent + "}",
+            ])
+            return lines
+        if name == "cancel_web_request":
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str) or not call.args[0].value:
+                self.fail("cancel_web_request expects one non-empty literal request ID.", node)
+            return [indent + "if (auto gpyTask = gpyWebTasks.find(" + _cpp_string(call.args[0].value) + "); gpyTask != gpyWebTasks.end()) gpyTask->second.cancel();"]
         if name == "web_request":
             if len(call.args) != 4 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str) or not isinstance(call.args[3], ast.Name):
                 self.fail("geodepy.web_request expects literal method, URL, body and a named response callback.", node)
