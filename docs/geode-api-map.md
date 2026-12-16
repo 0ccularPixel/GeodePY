@@ -22,6 +22,8 @@ Legend:
 | Mod settings | Partial | Scalar setting reads/writes | Typed setting schema, custom settings UI and callbacks |
 | Resources | Partial | Project sprites and includes | Full resource types, custom assets, atlas handling and runtime resource APIs |
 | Loader configuration | Not implemented | Geode CLI passthrough only | Python wrappers for loader configuration APIs |
+| Optional mod availability | Implemented | is_mod_loaded(mod_id) -> Loader::isModLoaded | Per-integration capability checks and wrappers |
+| Immediate-mode UI | Partial | @on_imgui and focused gd-imgui-cocos widgets | Full ImGui widget coverage, state helpers and platform verification |
 | Mod UI framework | Not implemented | None | Native mod settings panels, popup/navigation and UI extension APIs |
 
 ## Cocos2d and Geometry Dash UI
