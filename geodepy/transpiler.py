@@ -593,6 +593,35 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name == "change_page":
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("geodepy.change_page expects one literal Cocos2d node ID.", node, code="GPY1611")
+            target = call.args[0].value
+            if not target:
+                self.fail("geodepy.change_page node ID cannot be empty.", node, code="GPY1611")
+            node_id = _cpp_string(target)
+            return [
+                indent + "if (auto gpyScene = CCDirector::sharedDirector()->getRunningScene()) {",
+                indent + "    if (auto gpyTargetNode = gpyScene->getChildByIDRecursive(" + node_id + ")) {",
+                indent + "        if (auto gpyTargetItem = typeinfo_cast<CCMenuItem*>(gpyTargetNode)) {",
+                indent + "            gpyTargetItem->activate();",
+                indent + "        } else if (auto gpyParent = gpyTargetNode->getParent()) {",
+                indent + "            auto gpySiblings = gpyParent->getChildren();",
+                indent + "            for (unsigned int gpyIndex = 0; gpySiblings && gpyIndex < gpySiblings->count(); ++gpyIndex) {",
+                indent + "                if (auto gpySibling = typeinfo_cast<CCNode*>(gpySiblings->objectAtIndex(gpyIndex))) {",
+                indent + "                    gpySibling->setVisible(gpySibling == gpyTargetNode);",
+                indent + "                }",
+                indent + "            }",
+                indent + "        } else {",
+                indent + "            gpyTargetNode->setVisible(true);",
+                indent + "        }",
+                indent + "    } else {",
+                indent + '        log::warn("GeodePy: no page/menu node with the requested ID exists in the running scene.");',
+                indent + "    }",
+                indent + "} else {",
+                indent + '    log::warn("GeodePy: no running scene; cannot change page.");',
+                indent + "}",
+            ]
         if name == "open_game_menu":
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("geodepy.open_game_menu expects one literal target name or Cocos2d node ID.", node, code="GPY1610")
