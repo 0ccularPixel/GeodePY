@@ -1030,7 +1030,7 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
                     result["includes"].append(include)
                     result["cpp"] = result["cpp"].replace(
                         '#include "geodepy_node_ids.hpp"',
-                        '#include "geodepy_node_ids.hpp"\\n#include <' + include + '>', 1)
+                        '#include "geodepy_node_ids.hpp"\n#include <' + include + '>', 1)
                     for mapping in result["source_map"]:
                         if mapping["cpp_line"] > 4:
                             mapping["cpp_line"] += 1
@@ -1137,10 +1137,10 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
                 "Could not configure generated sources: CMakeLists.txt must contain setup_geode_mod(${PROJECT_NAME}).",
                 filename=str(cmake_path), code="GPY2012")
         source_block = (
-            marker + "\\n"
-            + 'file(GLOB_RECURSE GEODEPY_COMPILED_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/compiled/*.cpp")\\n'
-            + 'target_sources(${PROJECT_NAME} PRIVATE ${GEODEPY_COMPILED_SOURCES})\\n'
-            + 'target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/compiled")\\n\\n'
+            marker + "\n"
+            + 'file(GLOB_RECURSE GEODEPY_COMPILED_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/compiled/*.cpp")\n'
+            + 'target_sources(${PROJECT_NAME} PRIVATE ${GEODEPY_COMPILED_SOURCES})\n'
+            + 'target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/compiled")\n\n'
         )
         cmake_text = cmake_text.replace(setup_line, source_block + setup_line, 1)
         _write_if_changed(cmake_path, cmake_text)
