@@ -207,6 +207,8 @@ def create_controls():
     current_query = search.get_string()
     search.focus()
     scroll.add_scroll_child(spinner)
+    scroll.set_default_list_layout(4)
+    scroll.set_scroll_content_size(420, 900)
     scroll.scroll_to_top()
     panel.set_repeat_center(False)
 @geodepy.on_menu
@@ -222,7 +224,9 @@ def on_load():
     assert "geode::TextInput::create" in cpp
     assert "geode::ScrollLayer::create" in cpp
     assert "geode::LoadingSpinner::create" in cpp
-    assert "getClippingNode()->addChild" in cpp
+    assert "m_contentLayer->addChild" in cpp
+    assert "createDefaultListLayout" in cpp
+    assert "m_contentLayer->setContentSize" in cpp
     assert "setMaxCharCount" in cpp
     assert "getString()" in cpp
     assert "gpyInput->setEnabled(true)" in cpp
