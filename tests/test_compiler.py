@@ -838,3 +838,28 @@ def on_load():
     cpp = compile_source(source, "native_ui.py")["cpp"]
     for header in ("NineSlice.hpp", "TextInput.hpp", "ScrollLayer.hpp", "LoadingSpinner.hpp"):
         assert f"#include <Geode/ui/{header}>" in cpp
+
+
+
+def test_async_web_get_uses_geode_webrequest_and_main_thread_callback():
+    source = """
+import geodepy
+geodepy.name = "Web request"
+geodepy.id = "test.web-request"
+@geodepy.on_web_response
+def received(body, status):
+    if status == 200:
+        geodepy.log(body)
+@geodepy.on_click
+def refresh():
+    geodepy.web_get("https://api.example.test/mods", received)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "web_request.py")["cpp"]
+    assert "#include <Geode/utils/web.hpp>" in cpp
+    assert "#include <Geode/utils/async.hpp>" in cpp
+    assert "geode::async::spawn(geode::utils::web::WebRequest().get(" in cpp
+    assert "gpy_web_response_received(std::move(gpyBody), gpyResponse.code())" in cpp
+    assert "static void gpy_web_response_received(std::string body, int status)" in cpp
