@@ -23,5 +23,5 @@ The same templates are available through init with --template. Existing project 
 
 ---
 
-| [Prev Page](01-installation.md) | 1.2 - Project Wizard |  |
+| [Prev Page](01-installation.md) | 1.2 - Project Wizard | [Next Page](03-first-mod.md) |
 |:---|:---:|---:|
