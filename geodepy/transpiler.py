@@ -657,8 +657,11 @@ class FunctionTranspiler:
                         "set_content_size": 2, "set_color": 3, "move_to": 3,
                         "move_by": 3, "fade_to": 2, "scale_to": 2,
                         "scale_by": 2, "rotate_to": 2, "rotate_by": 2,
-                        "tint_to": 4, "blink": 2, "jump_to": 5, "jump_by": 5}.get(method, 1)
-            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children"}:
+                        "tint_to": 4, "blink": 2, "jump_to": 5, "jump_by": 5,
+                        "set_row_layout": 2, "set_column_layout": 2, "set_skew": 2,
+                        "move_to_eased": 4, "scale_to_eased": 3,
+                        "fade_to_eased": 3, "rotate_to_eased": 3}.get(method, 1)
+            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout"}:
                 expected = 0
             if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit"}:
                 expected = 1
@@ -668,6 +671,24 @@ class FunctionTranspiler:
                 expected = 2
             if len(args) != expected:
                 self.fail(f"node.{method}() expects {expected} argument(s).", node)
+            if method == "set_row_layout":
+                code = f"{variable}->setLayout(geode::RowLayout::create()->setGap(static_cast<float>({args[0]}))->setGrowCrossAxis({args[1]})); {variable}->updateLayout();"
+            elif method == "set_column_layout":
+                code = f"{variable}->setLayout(geode::ColumnLayout::create()->setGap(static_cast<float>({args[0]}))->setGrowCrossAxis({args[1]})); {variable}->updateLayout();"
+            elif method == "update_layout":
+                code = f"{variable}->updateLayout();"
+            elif method == "set_skew":
+                code = f"{variable}->setSkewX(static_cast<float>({args[0]})); {variable}->setSkewY(static_cast<float>({args[1]}));"
+            elif method == "set_tag":
+                code = f"{variable}->setTag(static_cast<int>({args[0]}));"
+            elif method == "move_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCMoveTo::create(static_cast<float>({args[0]}), CCPointMake({args[1]}, {args[2]})), static_cast<float>({args[3]})));"
+            elif method == "scale_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCScaleTo::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
+            elif method == "fade_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCFadeTo::create(static_cast<float>({args[0]}), static_cast<GLubyte>({args[1]})), static_cast<float>({args[2]})));"
+            elif method == "rotate_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCRotateTo::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
             if method == "set_position":
                 code = f"{variable}->setPosition(CCPointMake({args[0]}, {args[1]}));"
             elif method == "set_scale":
