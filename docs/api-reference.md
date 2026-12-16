@@ -193,3 +193,49 @@ def pause_menu():
 ~~~
 
 All UI declarations in one `@geodepy.on_menu` function must use the same page-layer target because they share one generated C++ hook. Separate handlers can target separate layers. `MenuLayer` is injected from `init()`; `PauseLayer` is injected from `customSetup()` so its `right-button-menu` is already available. Other layer classes currently use an `init()` hook and must expose a compatible signature and Geode modify header in the SDK.
+
+## 3.16 Optional mod integration
+
+```python
+deps = geodepy.Deps(optional=["author.optional-mod"])
+
+if geodepy.is_mod_loaded("author.optional-mod"):
+    geodepy.log("Optional integration is available")
+```
+
+`is_mod_loaded(mod_id)` returns a native runtime boolean from Geode's Loader. It accepts one literal Geode mod ID. This only checks whether the mod is loaded; it does not guarantee a particular node, event, or API exists.
+
+## 3.17 ImGui immediate-mode UI
+
+ImGui declarations are placed in a parameterless `@geodepy.on_imgui` handler. The callback is registered with `gd-imgui-cocos` and runs every frame.
+
+| API | Native operation |
+|---|---|
+| `imgui_begin(title)` | `ImGui::Begin`, returns visibility/open state |
+| `imgui_end()` | `ImGui::End` |
+| `imgui_text(text)` | `ImGui::TextUnformatted` |
+| `imgui_text_wrapped(text)` | `ImGui::TextWrapped` |
+| `imgui_button(label)` | `ImGui::Button`, returns pressed state |
+| `imgui_checkbox(label, local_bool)` | Checkbox editing an existing bool local |
+| `imgui_slider_float(label, local_float, min, max)` | Float slider editing a numeric local |
+| `imgui_slider_int(label, local_int, min, max)` | Integer slider editing an integer local |
+| `imgui_separator()` | Horizontal separator |
+| `imgui_same_line()` | Continue layout on the same row |
+| `imgui_collapsing_header(label)` | Collapsible section header |
+| `imgui_set_next_window_size(width, height)` | Set next window size |
+| `imgui_progress_bar(fraction[, width, height])` | Draw a progress bar |
+
+```python
+@geodepy.on_imgui
+def draw():
+    if geodepy.imgui_begin("Settings"):
+        geodepy.imgui_text("Runtime settings")
+        enabled = geodepy.get_setting("enabled", True)
+        if geodepy.imgui_checkbox("Enabled", enabled):
+            geodepy.set_setting("enabled", enabled)
+    geodepy.imgui_end()
+```
+
+Widget value arguments for checkboxes and sliders must be existing local variables. The compiler creates a temporary native scalar for sliders and writes a changed value back to the local. For state that must survive the next frame, read/write a Geode setting or saved value.
+
+The first ImGui build injects the `gd-imgui-cocos` CMake dependency and includes `imgui-cocos.hpp`. The CMake cache variable `GEODEPY_IMGUI_COCOS_REF` defaults to `main`; pin it to a tested commit for reproducible release builds. ImGui is an external CMake dependency, not part of the base Geode SDK.
