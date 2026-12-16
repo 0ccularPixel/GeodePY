@@ -384,7 +384,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "page")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "page")
         ) and not _has_hook_decorator(node):
             raise GeodePyError("Every compiled function must use a GeodePy lifecycle, click or hook decorator.",
                                filename=filename, line=node.lineno, code="GPY1010")
@@ -392,6 +392,17 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
     imgui_handlers = [n for n in functions if _decorated(n, "on_imgui")]
     web_response_handlers = [n for n in functions if _decorated(n, "on_web_response")]
+    text_change_handlers = [n for n in functions if _decorated(n, "on_text_change")]
+    for handler in text_change_handlers:
+        if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
+            raise GeodePyError("@geodepy.on_text_change handler must accept exactly one parameter (value).", filename=filename, line=handler.lineno, code="GPY1710")
+    for handler in text_change_handlers:
+        callback_name = "gpy_text_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(std::string const& value) {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "std::string"),)):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
     for handler in web_response_handlers:
         if len(handler.args.args) != 2 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_web_response handler must accept exactly (body, status).", filename=filename, line=handler.lineno, code="GPY1701")
@@ -428,6 +439,12 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             if isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request"):
                 if len(node.args) != 4 or not isinstance(node.args[3], ast.Name) or node.args[3].id not in web_response_names:
                     raise GeodePyError("web_request callback must name a function decorated with @geodepy.on_web_response.", filename=filename, line=node.lineno, code="GPY1702")
+    text_change_names = {handler.name for handler in text_change_handlers}
+    for function in functions:
+        for node in ast.walk(function):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "set_callback":
+                if not isinstance(node.func.value, ast.Name) or len(node.args) != 1 or not isinstance(node.args[0], ast.Name) or node.args[0].id not in text_change_names:
+                    raise GeodePyError("TextInput set_callback must reference a function decorated with @geodepy.on_text_change.", filename=filename, line=node.lineno, code="GPY1711")
     callbacks = {n.name: n for n in functions if _decorated(n, "on_click")}
     hook_handlers = []
     for function in functions:
