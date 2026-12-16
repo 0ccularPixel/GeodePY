@@ -543,3 +543,9 @@ def on_game_event(event_type: str):
 def on_scene_change(function: F) -> F:
     """Register a callback before the running scene is switched."""
     return _mark("SceneChange", function)
+
+
+def markdown_popup(title: str, markdown: str, callback: F,
+                   confirm_text: str = "OK", cancel_text: str = "Cancel") -> None:
+    """Show a Geode Markdown popup with a native confirmation callback."""
+    raise RuntimeError("GeodePy popup calls are compiled into native Geode code.")
