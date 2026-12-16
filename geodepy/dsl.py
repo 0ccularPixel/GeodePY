@@ -455,3 +455,12 @@ def on_file_picked(function: F) -> F:
 def pick_file(callback: F, mode: str = "open") -> None:
     """Open the native file picker in open, save, or folder mode."""
     raise RuntimeError("GeodePy file picker calls are compiled into native Geode code.")
+
+
+def on_keyboard(function: F) -> F:
+    """Mark a global keyboard callback receiving key code, action and modifier bits."""
+    return _mark("KeyboardInput", function)
+
+def on_text_focus(function: F) -> F:
+    """Mark a TextInput focus callback receiving True when focused."""
+    return _mark("TextFocus", function)
