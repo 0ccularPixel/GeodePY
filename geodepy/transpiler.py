@@ -928,7 +928,7 @@ class FunctionTranspiler:
             if not isinstance(method_node, ast.Constant) or not isinstance(method_node.value, str):
                 self.fail("web_request_ex method must be a literal string.", method_node)
             method = method_node.value.upper()
-            if method not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
+            if method not in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}:
                 self.fail("web_request_ex method must be GET, POST, PUT, PATCH or DELETE.", method_node)
             if not isinstance(response_node, ast.Name):
                 self.fail("web_request_ex response callback must be a named @geodepy.on_web_response handler.", response_node)
