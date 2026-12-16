@@ -347,7 +347,7 @@ def cancel_refresh():
     geodepy.cancel_web_request("profile-fetch")
 ```
 
-The request ID must be a non-empty literal string and is the cancellation key. HTTP method, header names, parameter names, and dictionary keys are compile-time literals. Header values must be strings. Query parameter values may be strings or supported numeric values. Timeout is in seconds. A progress callback receives download and upload percentages; either value is -1 when the transfer total is unknown. Passing `None` as the final argument disables progress callbacks. Cancelling a completed or unknown request ID is a no-op. Reusing an ID replaces and cancels the previous task with that ID.
+The request ID must be a non-empty literal string and is the cancellation key. HTTP method, header names, parameter names, and dictionary keys are compile-time literals. Header values must be strings. Query parameter values may be strings or supported numeric values. Timeout is in seconds. A progress callback receives download and upload percentages; either value is -1 when the transfer total is unknown. The progress callback may be omitted or passed as `None` to disable progress notifications. Cancelling a completed or unknown request ID is a no-op. Reusing an ID replaces and cancels the previous task with that ID.
 
 
 ## 3.18 Confirmation popups
