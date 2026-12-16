@@ -272,3 +272,11 @@ def imgui_progress_bar(fraction: float, width: float = -1.0, height: float = 0.0
 def is_mod_installed(mod_id: str) -> bool:
     """Check whether a Geode mod is installed, whether or not it is loaded."""
     raise RuntimeError("GeodePy mod-integration calls are compiled into native Geode code.")
+
+
+def on_keybind(setting_id: str):
+    """Register a native callback for a Geode keybind setting ID."""
+    def decorate(function: F) -> F:
+        setattr(function, "__geodepy_keybind__", setting_id)
+        return function
+    return decorate
