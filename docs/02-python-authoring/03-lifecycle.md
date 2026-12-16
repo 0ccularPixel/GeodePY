@@ -13,3 +13,8 @@ Lifecycle and click handlers have no Python parameters, except on_update's singl
 - on_keybind("setting-id") connects a parameterless callback to a Geode keybind setting.
 
 Pages are opened and closed from callbacks with `geodepy.open_page("page-id")` and `geodepy.close_page("page-id")`. The page ID must match a declared page.
+
+---
+
+| [Prev Page](02-language.md) | 2.3 - Lifecycle | [Next Page](../03-api-reference/index.md) |
+|:---|:---:|---:|
