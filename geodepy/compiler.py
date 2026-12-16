@@ -420,7 +420,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "on_web_progress", "page")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "on_web_progress", "on_confirm", "on_file_picked", "page")
         ) and not _has_hook_decorator(node):
             # Plain functions are native helper functions. Their parameter types
             # are explicit annotations so the generated C++ signature is stable.
@@ -438,10 +438,18 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     imgui_handlers = [n for n in functions if _decorated(n, "on_imgui")]
     web_response_handlers = [n for n in functions if _decorated(n, "on_web_response")]
     web_progress_handlers = [n for n in functions if _decorated(n, "on_web_progress")]
+    confirm_handlers = [n for n in functions if _decorated(n, "on_confirm")]
+    file_picked_handlers = [n for n in functions if _decorated(n, "on_file_picked")]
     text_change_handlers = [n for n in functions if _decorated(n, "on_text_change")]
     for handler in text_change_handlers:
         if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_text_change handler must accept exactly one parameter (value).", filename=filename, line=handler.lineno, code="GPY1710")
+    for handler in confirm_handlers:
+        if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
+            raise GeodePyError("@geodepy.on_confirm handler must accept exactly one parameter (confirmed).", filename=filename, line=handler.lineno, code="GPY1720")
+    for handler in file_picked_handlers:
+        if len(handler.args.args) != 2 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
+            raise GeodePyError("@geodepy.on_file_picked handler must accept exactly (path, selected).", filename=filename, line=handler.lineno, code="GPY1721")
     for handler in web_progress_handlers:
         if len(handler.args.args) != 2 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_web_progress handler must accept exactly (download_percent, upload_percent).", filename=filename, line=handler.lineno, code="GPY1703")
@@ -490,6 +498,14 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                     progress_names = {handler.name for handler in web_progress_handlers}
                     if not isinstance(progress, ast.Name) or progress.id not in progress_names:
                         raise GeodePyError("web_request_ex progress callback must name a function decorated with @geodepy.on_web_progress or be None.", filename=filename, line=node.lineno, code="GPY1703")
+            if isinstance(node, ast.Call) and _is_geodepy_call(node, "confirm"):
+                if len(node.args) not in {3, 5} or not isinstance(node.args[2], ast.Name):
+                    raise GeodePyError("confirm callback must name a function decorated with @geodepy.on_confirm.", filename=filename, line=node.lineno, code="GPY1722")
+                if node.args[2].id not in {handler.name for handler in confirm_handlers}:
+                    raise GeodePyError("confirm callback must name a function decorated with @geodepy.on_confirm.", filename=filename, line=node.lineno, code="GPY1722")
+            if isinstance(node, ast.Call) and _is_geodepy_call(node, "pick_file"):
+                if not node.args or not isinstance(node.args[0], ast.Name) or node.args[0].id not in {handler.name for handler in file_picked_handlers}:
+                    raise GeodePyError("pick_file callback must name a function decorated with @geodepy.on_file_picked.", filename=filename, line=node.lineno, code="GPY1723")
     text_change_names = {handler.name for handler in text_change_handlers}
     for function in functions:
         for node in ast.walk(function):
@@ -669,6 +685,12 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request_ex")
            for function in functions for node in ast.walk(function)):
         generated.extend(["#include <asp/time/Duration.hpp>", "#include <unordered_map>"])
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "confirm")
+           for function in functions for node in ast.walk(function)):
+        generated.append("#include <Geode/ui/Popup.hpp>")
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "pick_file")
+           for function in functions for node in ast.walk(function)):
+        generated.extend(["#include <Geode/utils/file.hpp>", "#include <Geode/utils/async.hpp>"])
     if game_menu_calls:
         generated.append("#include <Geode/binding/MenuLayer.hpp>")
     navigation_headers = {
@@ -695,6 +717,9 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request_ex")
            for function in functions for node in ast.walk(function)):
         generated.append("static std::unordered_map<std::string, geode::async::TaskHolder<geode::utils::web::WebResponse>> gpyWebTasks;")
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "pick_file")
+           for function in functions for node in ast.walk(function)):
+        generated.append("static geode::async::TaskHolder<geode::utils::file::PickResult> gpyFilePickerTask;")
     if page_handlers:
         generated.extend(["static void gpy_open_page(const std::string& id);",
                           "static void gpy_close_page(const std::string& id);", ""])
@@ -771,6 +796,23 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         for line in compile_function_body(handler, filename, base_indent=1,
                                           parameters=((handler.args.args[0].arg, "double"),
                                                       (handler.args.args[1].arg, "double")),
+                                          known_functions=frozenset(helper_signatures)):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
+    for handler in confirm_handlers:
+        callback_name = "gpy_confirm_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(bool confirmed) {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "bool"),),
+                                          known_functions=frozenset(helper_signatures)):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
+    for handler in file_picked_handlers:
+        callback_name = "gpy_file_picked_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(std::string path, bool selected) {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "std::string"),
+                                                      (handler.args.args[1].arg, "bool")),
                                           known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
         append_mapped("}")
