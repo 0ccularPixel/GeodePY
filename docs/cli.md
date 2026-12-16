@@ -9,7 +9,7 @@
 | geodepy compile PROJECT | Generate C++ and update mod.json |
 | geodepy compile PROJECT --resolve-dependencies | Inspect dependencies before compiling |
 | geodepy resolve PROJECT | Discover dependency metadata, sources and public headers |
-| geodepy build PROJECT | Compile Python then run Geode build |
+| geodepy build PROJECT | Compile Python then run Geode build |\n| geodepy build PROJECT --menu | Open interactive build control center |\n| geodepy build PROJECT --clean | Remove build/ and perform a clean configure/build |\n| geodepy build PROJECT --no-dependency-discovery | Skip GeodePy source/API discovery |\n| geodepy build PROJECT --launch | Launch Geometry Dash after a successful build |\n| geodepy build PROJECT --no-ninja | Use Geode CLI's default backend |
 | geodepy test PROJECT | Build and launch the game |
 | geodepy run PROJECT | Launch the project |
 | geodepy apis | List built-in API catalog |
@@ -69,3 +69,14 @@ Available templates:
 - **button** — a small random-message button example with five possible alert messages and a load log. It uses GeodePy's current declarative menu UI API; it is positioned in the lower area of the menu layer, not inserted into the game's existing vanilla bottom-bar menu.
 
 The non-interactive init command also accepts --template empty, --template structured or --template button.
+
+
+## 8.7 Build control center
+
+```powershell
+geodepy build . --menu
+```
+
+The interactive control center offers incremental build, clean rebuild, Python-to-C++ compile only, build-and-launch, or build without GeodePy dependency source/API discovery. It then lets you select automatic backend selection, forced Ninja, or the Geode CLI default backend.
+
+The default `geodepy build PROJECT` remains non-interactive. Ninja is preferred automatically when available unless `--no-ninja` is passed. `--no-dependency-discovery` skips GeodePy's Index/source/header inspection only; the official Geode CLI still resolves the dependencies declared in `mod.json`.
