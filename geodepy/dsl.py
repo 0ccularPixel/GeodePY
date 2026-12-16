@@ -414,3 +414,12 @@ def json_string_at(value, index: int, default: str = "") -> str:
 def json_dump(value, indentation: int = 2) -> str:
     """Serialize a JSON value to text."""
     raise RuntimeError("GeodePy JSON calls are compiled into native C++.")
+
+
+def read_file(path: str, default: str = "") -> str:
+    """Read a UTF-8 text file from this mod's private save directory."""
+    raise RuntimeError("GeodePy file calls are compiled into native C++.")
+
+def write_file(path: str, contents: str) -> bool:
+    """Write UTF-8 text to this mod's private save directory."""
+    raise RuntimeError("GeodePy file calls are compiled into native C++.")
