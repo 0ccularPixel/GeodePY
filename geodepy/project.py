@@ -4,7 +4,15 @@ import json
 import re
 from pathlib import Path
 
-TEMPLATES = {"empty": "Empty project", "structured": "Structured project", "button": "Quote button example"}
+TEMPLATES = {
+    "empty": "Empty project",
+    "structured": "Structured mod foundation",
+    "button": "Quote button example",
+    "qol": "Quality-of-life toolkit",
+    "integration": "Optional mod integration",
+    "gameplay": "Gameplay hook starter",
+    "imgui": "ImGui overlay",
+}
 
 def _cpp_project_name(mod_id: str) -> str:
     value = re.sub(r"[^A-Za-z0-9_]", "_", mod_id)
@@ -105,6 +113,98 @@ def show_quote():
 def on_load():
     geodepy.log("Quote mod loaded successfully!")
 """
+
+    if template == "qol":
+        return metadata + """\ngeodepy.settings = [
+    {"id": "enabled", "type": "bool", "name": "Enable feature", "default": True},
+    {"id": "strength", "type": "float", "name": "Feature strength", "default": 1.0},
+]
+
+@geodepy.on_menu
+def menu():
+    geodepy.label("QoL Toolkit", position=(0, 90), id="qol-title")
+    geodepy.toggle("Enable feature", on_click=toggle_feature,
+                   position=(0, 35), id="qol-enabled", default=True)
+    geodepy.button("Show status", on_click=show_status, position=(0, -25))
+
+@geodepy.on_click
+def toggle_feature():
+    enabled = geodepy.is_toggled("qol-enabled")
+    geodepy.set_setting("enabled", enabled)
+    geodepy.set_text("qol-title", "Feature enabled" if enabled else "Feature disabled")
+
+@geodepy.on_click
+def show_status():
+    enabled = geodepy.get_setting("enabled", True)
+    strength = geodepy.get_setting("strength", 1.0)
+    geodepy.alert("Feature status", f"Enabled: {enabled}; strength: {strength}")
+
+@geodepy.on_load
+def on_load():
+    loads = geodepy.get_saved("launch-count", 0)
+    geodepy.set_saved("launch-count", loads + 1)
+    geodepy.log(f"QoL Toolkit loaded {loads + 1} times")
+"""
+    if template == "integration":
+        return metadata + """\ndeps = geodepy.Deps(
+    optional=["geode.node-ids"],
+)
+
+@geodepy.on_menu
+def menu():
+    geodepy.button("Check integrations", on_click=check_integrations,
+                   position=(0, 0), id="integration-check")
+
+@geodepy.on_click
+def check_integrations():
+    if geodepy.is_mod_loaded("geode.node-ids"):
+        geodepy.alert("Integration", "NodeIDs is installed and loaded.")
+    else:
+        geodepy.alert("Integration", "NodeIDs is not currently loaded.")
+
+@geodepy.on_load
+def on_load():
+    geodepy.log("Optional integration example loaded")
+"""
+    if template == "gameplay":
+        return metadata + """\n@geodepy.on_load
+def on_load():
+    geodepy.log("Gameplay starter loaded")
+    geodepy.set_saved("session-count", geodepy.get_saved("session-count", 0) + 1)
+
+@geodepy.on_update
+def update(dt):
+    if dt > 0.05:
+        geodepy.warn(f"Long frame: {dt} seconds")
+
+@geodepy.hook("PlayLayer", "resetLevel")
+def after_reset():
+    geodepy.log("Level reset")
+"""
+    if template == "imgui":
+        return metadata + """\ngeodepy.settings = [
+    {"id": "overlay-enabled", "type": "bool", "name": "Overlay enabled", "default": True},
+]
+
+@geodepy.on_imgui
+def draw_overlay():
+    geodepy.imgui_set_next_window_size(420, 240)
+    if geodepy.imgui_begin("My GeodePy overlay"):
+        geodepy.imgui_text("This window is rendered by Dear ImGui.")
+        geodepy.imgui_separator()
+        if geodepy.imgui_button("Show alert"):
+            geodepy.alert("ImGui", "Your ImGui button works.")
+        enabled = geodepy.get_setting("overlay-enabled", True)
+        if geodepy.imgui_checkbox("Enable overlay feature", enabled):
+            geodepy.set_setting("overlay-enabled", enabled)
+        geodepy.imgui_text_wrapped("Use ImGui for dynamic panels, debug tools, and mod menus.")
+    geodepy.imgui_end()
+
+@geodepy.on_load
+def on_load():
+    geodepy.log("ImGui overlay initialised")
+"""
+
     raise ValueError(f"Unknown project template: {template}")
 
 def init_project(path: str | Path, *, mod_id: str, name: str, developer: str,
