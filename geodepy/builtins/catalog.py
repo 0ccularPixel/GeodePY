@@ -194,3 +194,12 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
 def get_api(name: str) -> dict[str, Any] | None:
     """Return built-in API metadata by dotted Python-facing name."""
     return BUILTIN_APIS.get(name)
+
+
+# Native SDK surface additions for dynamic catalogue construction
+BUILTIN_APIS.update({
+    "geodepy.container": {"kind": "factory", "cpp": "cocos2d::CCNode::create", "signature": "container() -> CCNode*", "supported_by_prototype": True},
+    "geodepy.label_node": {"kind": "factory", "cpp": "cocos2d::CCLabelBMFont::create", "signature": "label_node(text, font='bigFont.fnt') -> CCNode*", "supported_by_prototype": True},
+    "geodepy.sprite_node": {"kind": "factory", "cpp": "cocos2d::CCSprite::createWithSpriteFrameName", "signature": "sprite_node(frame) -> CCNode*", "supported_by_prototype": True},
+    "geodepy.web_request": {"kind": "function", "cpp": "geode::utils::web::WebRequest / geode::async::spawn", "signature": "web_request(method, url, body, callback)", "supported_by_prototype": True},
+})
