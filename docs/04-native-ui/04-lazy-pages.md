@@ -60,3 +60,21 @@ def open_existing_menu():
 The Settings targets call Geometry Dash's `MenuLayer::openOptions(bool)` and require the main-menu `MenuLayer` to be active. Node-ID targets require that the node already exists in the running scene. A missing scene or node produces a warning. This command does not create arbitrary game menus or instantiate hidden nodes that have not been created.
 
 `open_page()` remains the separate API for constructing GeodePy-declared lazy page layers.
+
+## Switching between existing game pages by node ID
+
+Use `geodepy.change_page(node_id)` when the destination already exists in the running scene and is identified by its Cocos2d node ID:
+
+~~~python
+@geodepy.on_click
+def show_inventory():
+    geodepy.change_page("inventory-menu")
+
+@geodepy.on_click
+def show_upgrades():
+    geodepy.change_page("upgrades-menu")
+~~~
+
+For a node ID belonging to a `CCMenuItem`, GeodePy activates that item so the game's own navigation callback runs. For a regular page/container node, GeodePy makes that node visible and hides its sibling nodes under the same parent, treating those siblings as mutually exclusive pages. If the target has no parent, it is simply made visible.
+
+The target node must already exist in the running scene. This does not construct a new page; use `@geodepy.page` with `open_page()` when GeodePy should create the page layer itself. Unlike `open_game_menu()`, `change_page()` does not reserve names such as `"settings"`: its argument is always interpreted as a node ID.
