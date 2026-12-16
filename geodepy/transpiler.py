@@ -664,6 +664,21 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name == "web_get":
+            if len(call.args) != 2 or call.keywords or not isinstance(call.args[1], ast.Name):
+                self.fail("geodepy.web_get expects a URL and a named @geodepy.on_web_response callback.", node)
+            url = self.expression(call.args[0])
+            if self.infer_type(call.args[0]) == "std::string":
+                url += ".c_str()"
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", call.args[1].id)
+            return [
+                indent + "geode::async::spawn(geode::utils::web::WebRequest().get(" + url + "),",
+                indent + "    [](geode::utils::web::WebResponse gpyResponse) {",
+                indent + "        auto gpyResult = gpyResponse.string();",
+                indent + "        std::string gpyBody = gpyResult.isOk() ? gpyResult.unwrap() : std::string();",
+                indent + "        gpy_web_response_" + callback + "(std::move(gpyBody), gpyResponse.code());",
+                indent + "    });",
+            ]
         if name == "open_url":
             if len(call.args) != 1 or call.keywords:
                 self.fail("geodepy.open_url expects one URL.", node)
