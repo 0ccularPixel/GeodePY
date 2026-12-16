@@ -106,6 +106,9 @@ class FunctionTranspiler:
                 return "double"
             if node.func.attr == "random_int":
                 return "long long"
+            if node.func.attr in {"is_mod_loaded", "imgui_begin", "imgui_button", "imgui_checkbox",
+                                  "imgui_slider_float", "imgui_slider_int", "imgui_collapsing_header"}:
+                return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
             if name in {"abs", "min", "max"} and node.args:
@@ -378,6 +381,32 @@ class FunctionTranspiler:
                 if name == "random_int":
                     return f"({minimum} + (std::rand() % (({maximum}) - ({minimum}) + 1)))"
                 return f"({minimum} + (static_cast<double>(std::rand()) / static_cast<double>(RAND_MAX)) * (({maximum}) - ({minimum})))"
+            if name == "is_mod_loaded":
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.is_mod_loaded expects one literal Geode mod ID.", node)
+                return "Loader::get()->isModLoaded(" + _cpp_string(node.args[0].value) + ")"
+            if name in {"imgui_begin", "imgui_button", "imgui_collapsing_header"}:
+                if len(node.args) != 1 or node.keywords:
+                    self.fail(f"geodepy.{name} expects one label/title string.", node)
+                return {"imgui_begin": "ImGui::Begin", "imgui_button": "ImGui::Button",
+                        "imgui_collapsing_header": "ImGui::CollapsingHeader"}[name] + "(" + self.expression(node.args[0]) + ")"
+            if name in {"imgui_checkbox", "imgui_slider_float", "imgui_slider_int"}:
+                expected = 2 if name == "imgui_checkbox" else 4
+                if len(node.args) != expected or node.keywords:
+                    self.fail(f"geodepy.{name} expects {expected} positional arguments.", node)
+                value_node = node.args[1]
+                if not isinstance(value_node, ast.Name) or value_node.id not in self.locals:
+                    self.fail(f"geodepy.{name} value must be an existing local variable.", node)
+                required_type = "bool" if name == "imgui_checkbox" else ("double" if name == "imgui_slider_float" else "long long")
+                if self.infer_type(value_node) != required_type:
+                    self.fail(f"geodepy.{name} value must be a {required_type} local variable.", node)
+                args = [self.expression(node.args[0]), "&" + self.expression(value_node)]
+                if name != "imgui_checkbox":
+                    args.extend(self.expression(arg) for arg in node.args[2:])
+                cpp_name = {"imgui_checkbox": "ImGui::Checkbox",
+                            "imgui_slider_float": "ImGui::SliderFloat",
+                            "imgui_slider_int": "ImGui::SliderInt"}[name]
+                return cpp_name + "(" + ", ".join(args) + ")"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
             if node.keywords:
@@ -537,6 +566,37 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name in {"imgui_end", "imgui_text", "imgui_text_wrapped", "imgui_separator",
+                    "imgui_same_line", "imgui_set_next_window_size", "imgui_progress_bar"}:
+            if name == "imgui_end" or name in {"imgui_separator", "imgui_same_line"}:
+                if call.args or call.keywords:
+                    self.fail(f"geodepy.{name} expects no arguments.", node)
+                cpp_call = {"imgui_end": "ImGui::End", "imgui_separator": "ImGui::Separator",
+                            "imgui_same_line": "ImGui::SameLine"}[name] + "()"
+            elif name in {"imgui_text", "imgui_text_wrapped"}:
+                if len(call.args) != 1 or call.keywords:
+                    self.fail(f"geodepy.{name} expects one text argument.", node)
+                value = self.expression(call.args[0])
+                if self.infer_type(call.args[0]) == "std::string":
+                    value += ".c_str()"
+                cpp_call = ("ImGui::TextUnformatted(" + value + ")" if name == "imgui_text"
+                            else "ImGui::TextWrapped(" + value + ")")
+            elif name == "imgui_set_next_window_size":
+                if len(call.args) != 2 or call.keywords:
+                    self.fail("geodepy.imgui_set_next_window_size expects width and height.", node)
+                cpp_call = "ImGui::SetNextWindowSize(ImVec2(" + self.expression(call.args[0]) + ", " + self.expression(call.args[1]) + "))"
+            else:
+                if not 1 <= len(call.args) <= 3 or call.keywords:
+                    self.fail("geodepy.imgui_progress_bar expects fraction and optional width/height.", node)
+                values = [self.expression(arg) for arg in call.args]
+                if len(values) == 1:
+                    values.append("ImVec2(-1.0f, 0.0f)")
+                else:
+                    width = values[1]
+                    height = values[2] if len(values) == 3 else "0.0f"
+                    values = [values[0], "ImVec2(" + width + ", " + height + ")"]
+                cpp_call = "ImGui::ProgressBar(" + ", ".join(values) + ")"
+            return [indent + cpp_call + ";"]
         if name == "play_sound":
             if len(call.args) != 1 or call.keywords:
                 self.fail("geodepy.play_sound expects one sound resource name.", node)
