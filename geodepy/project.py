@@ -12,6 +12,7 @@ TEMPLATES = {
     "integration": "Optional mod integration",
     "gameplay": "Gameplay hook starter",
     "imgui": "ImGui overlay",
+    "pages": "Lazy pages and keybinds",
 }
 
 def _cpp_project_name(mod_id: str) -> str:
@@ -185,6 +186,37 @@ def update(dt):
 @geodepy.hook("PlayLayer", "resetLevel")
 def after_reset():
     geodepy.log("Level reset")
+"""
+    if template == "pages":
+        return metadata + """\ngeodepy.settings = [
+    {"id": "open-tools", "type": "keybind", "name": "Open tools page",
+     "default": "Ctrl+Shift+P", "category": "universal"},
+]
+
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open tools", on_click=open_tools)
+
+@geodepy.page("tools")
+def tools_page():
+    geodepy.label("Tools page", position=(0, 60))
+    geodepy.button("Close", on_click=close_tools, position=(0, -60))
+
+@geodepy.on_click
+def open_tools():
+    geodepy.open_page("tools")
+
+@geodepy.on_click
+def close_tools():
+    geodepy.close_page("tools")
+
+@geodepy.on_keybind("open-tools")
+def keybind_open_tools():
+    geodepy.open_page("tools")
+
+@geodepy.on_load
+def on_load():
+    geodepy.log("Lazy pages and keybinds ready")
 """
     if template == "imgui":
         return metadata + """\ngeodepy.settings = [
