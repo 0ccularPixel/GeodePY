@@ -565,6 +565,10 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         "LevelSearchLayer": "Geode/binding/LevelSearchLayer.hpp",
         "RewardsPage": "Geode/binding/RewardsPage.hpp",
         "ChallengesPage": "Geode/binding/ChallengesPage.hpp",
+        "MoreOptionsLayer": "Geode/binding/MoreOptionsLayer.hpp",
+        "OptionsLayer": "Geode/binding/OptionsLayer.hpp",
+        "AccountLayer": "Geode/binding/AccountLayer.hpp",
+        "AchievementsLayer": "Geode/binding/AchievementsLayer.hpp",
     }
     for target in sorted(page_navigation_targets):
         header = navigation_headers.get(target)
