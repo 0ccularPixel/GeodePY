@@ -947,13 +947,13 @@ def test_compile_project_keeps_native_cpp_sources_in_src_and_links_compiled_outp
         "version": "v1.0.0", "dependencies": {}
     }), encoding="utf-8")
     (tmp_path / "CMakeLists.txt").write_text(
-        "project(Test)\\nadd_library(${PROJECT_NAME} SHARED src/main.cpp)\\nsetup_geode_mod(${PROJECT_NAME})",
+        "project(Test)\nadd_library(${PROJECT_NAME} SHARED src/main.cpp)\nsetup_geode_mod(${PROJECT_NAME})",
         encoding="utf-8",
     )
     (tmp_path / "main.py").write_text(VALID_SOURCE, encoding="utf-8")
     native = tmp_path / "src" / "systems"
     native.mkdir(parents=True)
-    (native / "network.cpp").write_text("void network_init() {}\\n", encoding="utf-8")
+    (native / "network.cpp").write_text("void network_init() {}\n", encoding="utf-8")
 
     output = compile_project(tmp_path)
 
