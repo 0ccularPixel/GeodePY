@@ -102,6 +102,10 @@ class FunctionTranspiler:
                 return "long long"
             return "const char*"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
+            if node.func.attr == "read_file":
+                return "std::string"
+            if node.func.attr == "write_file":
+                return "bool"
             if node.func.attr == "json_parse":
                 return "matjson::Value"
             if node.func.attr in {"json_get_string", "json_string_at", "json_dump"}:
@@ -393,6 +397,17 @@ class FunctionTranspiler:
             return value + ".empty()"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
             name = node.func.attr
+            if name == "read_file":
+                if len(node.args) not in {1, 2} or node.keywords:
+                    self.fail("geodepy.read_file expects a relative path and optional default text.", node)
+                path = self.expression(node.args[0])
+                fallback = self.expression(node.args[1]) if len(node.args) == 2 else "std::string(\"\")"
+                return "([&]() { auto gpyRead = geode::utils::file::readString(Mod::get()->getSaveDir() / " + path + "); return gpyRead.isOk() ? gpyRead.unwrap() : " + fallback + "; }())"
+            if name == "write_file":
+                if len(node.args) != 2 or node.keywords:
+                    self.fail("geodepy.write_file expects a relative path and text contents.", node)
+                path, contents = self.expression(node.args[0]), self.expression(node.args[1])
+                return "geode::utils::file::writeString(Mod::get()->getSaveDir() / " + path + ", " + contents + ").isOk()"
             if name == "json_parse":
                 if len(node.args) != 1 or node.keywords:
                     self.fail("geodepy.json_parse expects one JSON string.", node)
