@@ -516,13 +516,16 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 if not target:
                     raise GeodePyError("geodepy.open_game_menu target cannot be empty.", filename=filename, line=node.lineno, code="GPY1610")
                 game_menu_calls.append((node, target))
+    page_navigation_targets = set()
     for function in functions:
         for node in ast.walk(function):
             if isinstance(node, ast.Call) and _is_geodepy_call(node, "change_page"):
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
-                    raise GeodePyError("geodepy.change_page expects one literal Cocos2d node ID.", filename=filename, line=node.lineno, code="GPY1611")
-                if not node.args[0].value:
-                    raise GeodePyError("geodepy.change_page node ID cannot be empty.", filename=filename, line=node.lineno, code="GPY1611")
+                    raise GeodePyError("geodepy.change_page expects one literal menu class name or Cocos2d node ID.", filename=filename, line=node.lineno, code="GPY1611")
+                target = node.args[0].value
+                if not target:
+                    raise GeodePyError("geodepy.change_page target cannot be empty.", filename=filename, line=node.lineno, code="GPY1611")
+                page_navigation_targets.add(target)
     for function, page_id, elements in page_handlers:
         for element in elements:
             if element["callback"] and element["callback"] not in callbacks:
@@ -551,6 +554,22 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         generated.extend(["#include <Geode/loader/GameEvent.hpp>", "#include <Geode/loader/SettingV3.hpp>"])
     if game_menu_calls:
         generated.append("#include <Geode/binding/MenuLayer.hpp>")
+    navigation_headers = {
+        "ModsLayer": "Geode/ui/GeodeUI.hpp",
+        "GJGarageLayer": "Geode/binding/GJGarageLayer.hpp",
+        "CreatorLayer": "Geode/binding/CreatorLayer.hpp",
+        "SecretLayer": "Geode/binding/SecretLayer.hpp",
+        "SecretRewardsLayer": "Geode/binding/SecretRewardsLayer.hpp",
+        "GauntletSelectLayer": "Geode/binding/GauntletSelectLayer.hpp",
+        "LevelSelectLayer": "Geode/binding/LevelSelectLayer.hpp",
+        "LevelSearchLayer": "Geode/binding/LevelSearchLayer.hpp",
+        "RewardsPage": "Geode/binding/RewardsPage.hpp",
+        "ChallengesPage": "Geode/binding/ChallengesPage.hpp",
+    }
+    for target in sorted(page_navigation_targets):
+        header = navigation_headers.get(target)
+        if header:
+            generated.append("#include <" + header + ">")
     generated.extend(["using namespace geode::prelude;", ""])
     if page_handlers:
         generated.extend(["static void gpy_open_page(const std::string& id);",
