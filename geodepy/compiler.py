@@ -274,15 +274,15 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
             raise GeodePyError("An @geodepy.on_menu function may contain only UI declarations.", filename=filename, line=statement.lineno, code="GPY1101")
         call = statement.value
-        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite", "toggle", "image_button", "info_button"}:
+        if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite", "toggle", "image_button", "info_button", "pause_menu_button"}:
             raise GeodePyError("Menu declarations must use geodepy.button() or geodepy.label().", filename=filename, line=statement.lineno, code="GPY1101")
-        if (call.func.attr == "info_button" and call.args) or (call.func.attr != "info_button" and len(call.args) != 1):
+        if (call.func.attr in {"info_button", "pause_menu_button"} and call.args) or (call.func.attr not in {"info_button", "pause_menu_button"} and len(call.args) != 1):
             raise GeodePyError("info_button() takes no positional arguments; other UI elements require one text argument.", filename=filename, line=statement.lineno, code="GPY1102")
         if any(keyword.arg is None for keyword in call.keywords):
             raise GeodePyError("Unpacked UI keyword arguments are not supported.", filename=filename, line=statement.lineno, code="GPY1102")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
         text_value = (_literal(kwargs["text"], filename, statement.lineno)
-                      if call.func.attr == "info_button" and "text" in kwargs
+                      if call.func.attr in {"info_button", "pause_menu_button"} and "text" in kwargs
                       else "Quote" if call.func.attr == "info_button"
                       else _literal(call.args[0], filename, statement.lineno))
         if not isinstance(text_value, str):
@@ -293,7 +293,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         allowed = {"position", "id", "scale", "parent", "parent_id", "relative", "page_layer_id", "page_layer_class"}
         if call.func.attr == "info_button":
             allowed.add("text")
-        if call.func.attr in {"button", "toggle", "image_button", "info_button"}:
+        if call.func.attr in {"button", "toggle", "image_button", "info_button", "pause_menu_button"}:
             allowed.add("on_click")
         if call.func.attr == "toggle":
             allowed.add("default")
@@ -301,11 +301,11 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if unknown:
             raise GeodePyError("Unknown UI argument: " + ", ".join(sorted(unknown)), filename=filename, line=statement.lineno, code="GPY1102")
         position = _literal(kwargs.get("position", ast.Tuple(elts=[ast.Constant(0), ast.Constant(0)], ctx=ast.Load())), filename, statement.lineno)
-        parent = _literal(kwargs["parent"], filename, statement.lineno) if "parent" in kwargs else ("bottom-menu" if call.func.attr == "info_button" else "center")
-        parent_id = _literal(kwargs["parent_id"], filename, statement.lineno) if "parent_id" in kwargs else None
+        parent = ("custom" if call.func.attr == "pause_menu_button" else _literal(kwargs["parent"], filename, statement.lineno) if "parent" in kwargs else ("bottom-menu" if call.func.attr == "info_button" else "center"))
+        parent_id = (_literal(kwargs["parent_id"], filename, statement.lineno) if "parent_id" in kwargs else "right-button-menu" if call.func.attr == "pause_menu_button" else None)
         relative = _literal(kwargs["relative"], filename, statement.lineno) if "relative" in kwargs else False
-        page_layer_id = _literal(kwargs["page_layer_id"], filename, statement.lineno) if "page_layer_id" in kwargs else None
-        page_layer_class = _literal(kwargs["page_layer_class"], filename, statement.lineno) if "page_layer_class" in kwargs else "MenuLayer"
+        page_layer_id = (_literal(kwargs["page_layer_id"], filename, statement.lineno) if "page_layer_id" in kwargs else "mainlayer" if call.func.attr == "pause_menu_button" else None)
+        page_layer_class = "PauseLayer" if call.func.attr == "pause_menu_button" else (_literal(kwargs["page_layer_class"], filename, statement.lineno) if "page_layer_class" in kwargs else "MenuLayer")
         if page_layer_id is not None and (not isinstance(page_layer_id, str) or not page_layer_id.strip()):
             raise GeodePyError("page_layer_id must be a non-empty Geode node ID string.", filename=filename, line=statement.lineno, code="GPY1102")
         if not isinstance(page_layer_class, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", page_layer_class):
@@ -338,7 +338,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         default = _literal(kwargs["default"], filename, statement.lineno) if "default" in kwargs else False
         if call.func.attr == "toggle" and not isinstance(default, bool):
             raise GeodePyError("toggle default must be a boolean.", filename=filename, line=statement.lineno, code="GPY1110")
-        elements.append({"kind": call.func.attr, "text": text_value, "x": position[0], "y": position[1],
+        elements.append({"kind": "info_button" if call.func.attr == "pause_menu_button" else call.func.attr, "text": text_value, "x": position[0], "y": position[1],
                          "id": element_id, "scale": scale, "callback": callback,
                          "default": default, "parent": parent, "parent_id": parent_id,
                          "relative": relative, "page_layer_id": page_layer_id, "page_layer_class": page_layer_class, "line": statement.lineno})
