@@ -61,6 +61,13 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
         "supported_by_prototype": True,
         "source": "https://docs.geode-sdk.org/",
     },
+    "geodepy.is_mod_installed": {
+        "kind": "function", "cpp": "geode::Loader::isModInstalled",
+        "description": "Check whether an optional Geode dependency is installed, whether or not it is loaded.",
+        "signature": "is_mod_installed(mod_id: str) -> bool",
+        "supported_by_prototype": True,
+        "source": "https://docs.geode-sdk.org/",
+    },
     "api.geode.custom_keybinds": {
         "kind": "external_dependency", "mod_id": "geode.custom-keybinds",
         "description": "Geode's cross-platform custom keybind settings and input integration.",
