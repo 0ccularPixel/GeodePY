@@ -239,3 +239,6 @@ def draw():
 Widget value arguments for checkboxes and sliders must be existing local variables. The compiler creates a temporary native scalar for sliders and writes a changed value back to the local. For state that must survive the next frame, read/write a Geode setting or saved value.
 
 The first ImGui build injects the `gd-imgui-cocos` CMake dependency and includes `imgui-cocos.hpp`. The CMake cache variable `GEODEPY_IMGUI_COCOS_REF` defaults to `main`; pin it to a tested commit for reproducible release builds. ImGui is an external CMake dependency, not part of the base Geode SDK.
+
+
+`is_mod_installed(mod_id)` checks `Loader::isModInstalled`, while `is_mod_loaded(mod_id)` checks `Loader::isModLoaded`. An installed mod may be disabled or fail to load, so use the loaded check before accessing runtime APIs.
