@@ -698,38 +698,6 @@ class FunctionTranspiler:
                 expected = 2
             if len(args) != expected:
                 self.fail(f"node.{method}() expects {expected} argument(s).", node)
-            if method == "fade_in":
-                code = f"{variable}->runAction(CCFadeIn::create(static_cast<float>({args[0]})));"
-            elif method == "fade_out":
-                code = f"{variable}->runAction(CCFadeOut::create(static_cast<float>({args[0]})));"
-            elif method == "move_by_eased":
-                code = f"{variable}->runAction(CCEaseInOut::create(CCMoveBy::create(static_cast<float>({args[0]}), CCPointMake({args[1]}, {args[2]})), static_cast<float>({args[3]})));"
-            elif method == "rotate_by_eased":
-                code = f"{variable}->runAction(CCEaseInOut::create(CCRotateBy::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
-            elif method == "tint_to_eased":
-                code = f"{variable}->runAction(CCEaseInOut::create(CCTintTo::create(static_cast<float>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]}), static_cast<GLubyte>({args[3]})), static_cast<float>({args[4]})));"
-            elif method == "set_flip":
-                code = f"if (auto gpySprite = typeinfo_cast<CCSprite*>({variable})) {{ gpySprite->setFlipX({args[0]}); gpySprite->setFlipY({args[1]}); }}"
-            elif method == "set_cascade_color":
-                code = f"if (auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable})) gpyRGBA->setCascadeColorEnabled({args[0]});"
-            if method == "set_row_layout":
-                code = f"{variable}->setLayout(geode::RowLayout::create()->setGap(static_cast<float>({args[0]}))->setGrowCrossAxis({args[1]})); {variable}->updateLayout();"
-            elif method == "set_column_layout":
-                code = f"{variable}->setLayout(geode::ColumnLayout::create()->setGap(static_cast<float>({args[0]}))->setGrowCrossAxis({args[1]})); {variable}->updateLayout();"
-            elif method == "update_layout":
-                code = f"{variable}->updateLayout();"
-            elif method == "set_skew":
-                code = f"{variable}->setSkewX(static_cast<float>({args[0]})); {variable}->setSkewY(static_cast<float>({args[1]}));"
-            elif method == "set_tag":
-                code = f"{variable}->setTag(static_cast<int>({args[0]}));"
-            elif method == "move_to_eased":
-                code = f"{variable}->runAction(CCEaseInOut::create(CCMoveTo::create(static_cast<float>({args[0]}), CCPointMake({args[1]}, {args[2]})), static_cast<float>({args[3]})));"
-            elif method == "scale_to_eased":
-                code = f"{variable}->runAction(CCEaseInOut::create(CCScaleTo::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
-            elif method == "fade_to_eased":
-                code = f"{variable}->runAction(CCEaseInOut::create(CCFadeTo::create(static_cast<float>({args[0]}), static_cast<GLubyte>({args[1]})), static_cast<float>({args[2]})));"
-            elif method == "rotate_to_eased":
-                code = f"{variable}->runAction(CCEaseInOut::create(CCRotateTo::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
             if method == "set_position":
                 code = f"{variable}->setPosition(CCPointMake({args[0]}, {args[1]}));"
             elif method == "set_scale":
