@@ -300,9 +300,10 @@ def close_page(page_id: str) -> None:
     raise RuntimeError("GeodePy page navigation is compiled into native C++.")
 
 
-def open_game_menu(menu: str) -> None:
-    """Open a supported built-in Geometry Dash menu from a native callback.
+def open_game_menu(target: str) -> None:
+    """Open a built-in Geometry Dash menu or activate/show a node by its Cocos2d ID.
 
-    Supported targets currently include "settings" and "video_settings".
+    Special targets: "settings" and "video_settings". Any other non-empty
+    string is treated as a node ID in the running scene.
     """
     raise RuntimeError("GeodePy game-menu calls are compiled into native Geode code.")
