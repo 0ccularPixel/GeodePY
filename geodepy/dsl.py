@@ -154,6 +154,10 @@ def play_sound(sound: str) -> None:
     """Play a Geometry Dash sound/effect by its resource name."""
     raise RuntimeError("GeodePy sound calls are compiled into native Geode code.")
 
+def notify(message: str, icon: str = "info", duration: float = 1.8) -> None:
+    """Show a small Geode notification; icon is none/loading/success/warning/error/info."""
+    raise RuntimeError("GeodePy notification calls are compiled into native Geode code.")
+
 def window_width() -> float:
     """Return the current Cocos2d window width."""
     raise RuntimeError("GeodePy geometry queries are compiled into native Geode code.")
