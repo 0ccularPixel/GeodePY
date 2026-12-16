@@ -855,7 +855,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     append_mapped("}")
     append_mapped("")
     return {"metadata": metadata, "dependencies": dependencies, "includes": includes,
-        "ui": all_ui_elements, "pages": [page_id for _, page_id, _ in page_handlers],
+        "ui": all_ui_elements, "page_ui": [element for _, _, elements in page_handlers for element in elements], "pages": [page_id for _, page_id, _ in page_handlers],
         "imgui": bool(imgui_handlers), "cpp": "\n".join(generated), "source_map": source_map}
 
 
@@ -883,7 +883,7 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
     if not source_path.is_file() or project not in source_path.parents:
         raise GeodePyError(f"Python source file not found inside project: {python_file}", filename=str(project), code="GPY2002")
     result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name)
-    for element in result["ui"]:
+    for element in [*result["ui"], *result.get("page_ui", [])]:
         if element["kind"] in {"sprite", "image_button"}:
             asset = (project / "resources" / element["text"]).resolve()
             resources_root = (project / "resources").resolve()
