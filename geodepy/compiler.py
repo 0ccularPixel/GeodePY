@@ -1079,7 +1079,7 @@ def _load_project_python_modules(project: Path, entrypoint: Path) -> dict[str, s
             raise GeodePyError("Project modules must be imported with 'from src.package.module import function'.",
                                filename=str(importing_file), line=import_node.lineno, code="GPY1009")
         relative = Path(*module_name.split(".")[1:]).with_suffix(".py")
-        module_path = (project / relative).resolve()
+        module_path = (src_root / relative).resolve()
         if src_root not in module_path.parents or not module_path.is_file():
             raise GeodePyError(f"Imported project module not found: {module_name} ({relative.as_posix()})",
                                filename=str(importing_file), line=import_node.lineno, code="GPY1013")
