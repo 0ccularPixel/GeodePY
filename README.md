@@ -130,6 +130,40 @@ def on_load():
 
 You can browse the catalog with geodepy.node_ids.PauseLayer.all(), search it with geodepy.node_ids.find("checkpoint"), or use the CLI commands below.
 
+## ImGui overlays
+
+GeodePy supports immediate-mode overlays through `@geodepy.on_imgui`, backed by [gd-imgui-cocos](https://github.com/matcool/gd-imgui-cocos). When the compiler finds an ImGui callback, it adds the native header and inserts the CMake dependency automatically.
+
+```python
+@geodepy.on_imgui
+def draw_overlay():
+    if geodepy.imgui_begin("My overlay"):
+        geodepy.imgui_text("Hello from ImGui")
+        if geodepy.imgui_button("Click me"):
+            geodepy.log("Clicked")
+        enabled = geodepy.get_setting("enabled", True)
+        if geodepy.imgui_checkbox("Enabled", enabled):
+            geodepy.set_setting("enabled", enabled)
+    geodepy.imgui_end()
+```
+
+The callback runs every frame. Keep it lightweight and store persistent state through Geode settings or saved values. The first native configure downloads `gd-imgui-cocos`; its CMake ref can be changed through `GEODEPY_IMGUI_COCOS_REF`. ImGui support requires a network connection on the first build and has not yet been verified across every Geode target platform.
+
+## Optional mod integrations
+
+Declare optional Geode dependencies and check whether they are loaded before using optional features:
+
+```python
+deps = geodepy.Deps(optional=["geode.node-ids"])
+
+@geodepy.on_click
+def check_integration():
+    if geodepy.is_mod_loaded("geode.node-ids"):
+        geodepy.log("NodeIDs is loaded")
+```
+
+`is_mod_loaded` is a runtime availability check, not proof that a particular node or API exists. Check the actual feature you intend to use before accessing it.
+
 ## Native C++ escape hatch
 
 The current Python compiler cannot translate arbitrary Python. geodepy.cpp("...") lets you insert literal C++ at file scope (for native $modify hook classes) or inside the generated load handler. geodepy.include("...") adds a header.
@@ -196,7 +230,7 @@ The target for compile/build must currently be a Geode CLI project with mod.json
 
 ## Compiler boundary
 
-The compiler supports literal mod metadata, arbitrary required/optional dependency IDs, lazy dependency.load declarations, dependency source/API-header discovery, header includes, one @geodepy.on_load handler, one @geodepy.on_menu handler, buttons, labels, decorated click callbacks, logging, and native C++ escape blocks. It is a Python DSL compiler, not an implementation of the full Python language. Unsupported Python is reported with its source filename and line rather than silently producing incorrect C++.
+The compiler supports literal mod metadata, arbitrary required/optional dependency IDs, lazy dependency.load declarations, dependency source/API-header discovery, header includes, one @geodepy.on_load handler, multiple @geodepy.on_menu handlers, buttons, labels, decorated click callbacks, logging, and native C++ escape blocks. It is a Python DSL compiler, not an implementation of the full Python language. Unsupported Python is reported with its source filename and line rather than silently producing incorrect C++.
 
 The SDK scanner is for discovery; the optional Clang AST scanner parses individual headers. GeodePy does not yet synthesize Python-callable wrappers for arbitrary C++ APIs; the cached symbol index is discovery data, not an automatic Python binding. The current route for calling a discovered dependency API is to include its public header and use a native C++ escape block. Broader native UI controls, high-level scene/layer/gameplay/editor event helpers, classes, arbitrary Python imports, collections, exceptions, async functions and automatic C++ API-to-Python binding generation remain future compiler work.
 
