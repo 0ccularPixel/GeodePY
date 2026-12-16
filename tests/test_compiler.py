@@ -1041,7 +1041,7 @@ def send_request():
     assert ".onProgress([](geode::utils::web::WebProgress const& p)" in cpp
     assert "gpy_web_progress_progress(p.downloadProgress().value_or(-1.f), p.uploadProgress().value_or(-1.f))" in cpp
     assert 'gpyWebTasks.find("profile-fetch")' in cpp
-    assert "gpyTask.cancel()" in cpp
+    assert "gpyTask->second.cancel()" in cpp
 
 
 def test_configured_web_request_rejects_non_literal_header_keys():
@@ -1360,8 +1360,8 @@ def animate():
     sprite.set_cascade_color(True)
 """
     cpp = compile_source(source, "more_actions.py")["cpp"]
-    assert "CCFadeIn::create(static_cast<float>(0.2))" in cpp
-    assert "CCFadeOut::create(static_cast<float>(0.4))" in cpp
+    assert "CCFadeIn::create(0.2)" in cpp
+    assert "CCFadeOut::create(0.4)" in cpp
     assert "CCMoveBy::create" in cpp
     assert "CCRotateBy::create" in cpp
     assert "CCTintTo::create" in cpp
