@@ -614,10 +614,18 @@ class FunctionTranspiler:
                 return [
                     indent + "geode::openModsList();",
                 ]
-            if target in {"RewardsPage", "ChallengesPage"}:
+            if target in {"RewardsPage", "ChallengesPage", "MoreOptionsLayer"}:
                 return [
                     indent + "if (auto gpyPopup = " + target + "::create()) {",
                     indent + "    gpyPopup->show();",
+                    indent + "}",
+                ]
+            if target in {"OptionsLayer", "AccountLayer", "AchievementsLayer"}:
+                return [
+                    indent + "if (auto gpyMenu = " + target + "::create()) {",
+                    indent + "    if (auto gpyScene = CCDirector::sharedDirector()->getRunningScene()) {",
+                    indent + "        gpyScene->addChild(gpyMenu, 1000);",
+                    indent + "    }",
                     indent + "}",
                 ]
             if target in scene_factories:
