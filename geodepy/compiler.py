@@ -384,12 +384,13 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui")
         ) and not _has_hook_decorator(node):
             raise GeodePyError("Every compiled function must use a GeodePy lifecycle, click or hook decorator.",
                                filename=filename, line=node.lineno, code="GPY1010")
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
     menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
+    imgui_handlers = [n for n in functions if _decorated(n, "on_imgui")]
     callbacks = {n.name: n for n in functions if _decorated(n, "on_click")}
     hook_handlers = []
     for function in functions:
@@ -416,7 +417,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         ui_groups_by_target.setdefault(target, []).extend(elements)
     ui_groups = list(ui_groups_by_target.values())
     ui_elements = [element for group in ui_groups for element in group]
-    for handler in [*load_handlers, *menu_handlers, *callbacks.values()]:
+    for handler in [*load_handlers, *menu_handlers, *imgui_handlers, *callbacks.values()]:
         if handler.args.args or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg:
             raise GeodePyError("Native lifecycle and click handlers cannot declare Python parameters.", filename=filename, line=handler.lineno, code="GPY1109")
     for function, spec in hook_handlers:
@@ -466,6 +467,8 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     generated.extend(f"#include <Geode/modify/{spec['class_name']}.hpp>"
                      for _, spec in hook_handlers)
     generated.extend(["#include <algorithm>", "#include <cmath>", "#include <cstdlib>", "#include <string>"])
+    if imgui_handlers:
+        generated.append("#include <imgui-cocos.hpp>")
     generated.extend(["using namespace geode::prelude;", ""])
     source_map = []
     def append_mapped(line: str, pyline: int | None = None):
@@ -664,10 +667,17 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     for line in compile_function_body(load_handlers[0], filename, base_indent=1,
                                       node_id_aliases=node_id_aliases):
         append_mapped(line, load_handlers[0].lineno)
+    if imgui_handlers:
+        append_mapped("    ImGuiCocos::get().setup([] {}).draw([] {")
+        for handler in imgui_handlers:
+            for line in compile_function_body(handler, filename, base_indent=2,
+                                              node_id_aliases=node_id_aliases):
+                append_mapped(line, handler.lineno)
+        append_mapped("    });")
     append_mapped("}")
     append_mapped("")
     return {"metadata": metadata, "dependencies": dependencies, "includes": includes,
-        "ui": ui_elements, "cpp": "\n".join(generated), "source_map": source_map}
+        "ui": ui_elements, "imgui": bool(imgui_handlers), "cpp": "\n".join(generated), "source_map": source_map}
 
 
 def resolve_project_dependencies(project_path: str | Path, python_file: str = "main.py") -> list[ResolvedDependency]:
@@ -714,6 +724,25 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
                     for mapping in result["source_map"]:
                         if mapping["cpp_line"] > 4:
                             mapping["cpp_line"] += 1
+    if result.get("imgui"):
+        cmake_path = project / "CMakeLists.txt"
+        cmake_text = cmake_path.read_text(encoding="utf-8")
+        marker = "# GeodePy ImGui integration (gd-imgui-cocos)"
+        if marker not in cmake_text:
+            setup_line = "setup_geode_mod(${PROJECT_NAME})"
+            if setup_line not in cmake_text:
+                raise GeodePyError(
+                    "ImGui support needs setup_geode_mod(${PROJECT_NAME}) in CMakeLists.txt.",
+                    filename=str(cmake_path), code="GPY2010")
+            imgui_cmake = (
+                marker + "\n"
+                + 'set(IMGUI_VERSION "v1.92.3" CACHE STRING "Dear ImGui version used by GeodePy")\n'
+                + 'set(GEODEPY_IMGUI_COCOS_REF "main" CACHE STRING "gd-imgui-cocos Git ref")\n'
+                + 'CPMAddPackage("gh:matcool/gd-imgui-cocos#${GEODEPY_IMGUI_COCOS_REF}")\n'
+                + 'target_link_libraries(${PROJECT_NAME} imgui-cocos)\n\n'
+            )
+            cmake_text = cmake_text.replace(setup_line, imgui_cmake + setup_line, 1)
+            _write_if_changed(cmake_path, cmake_text)
     manifest_path = project / "mod.json"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
