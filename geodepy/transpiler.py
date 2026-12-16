@@ -688,9 +688,9 @@ class FunctionTranspiler:
                         "move_to_eased": 4, "move_by_eased": 4, "scale_to_eased": 3,
                         "fade_to_eased": 3, "rotate_to_eased": 3, "rotate_by_eased": 3,
                         "tint_to_eased": 5, "set_flip": 2}.get(method, 1)
-            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "fade_in", "fade_out"}:
+            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout"}:
                 expected = 0
-            if method in {"scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit"}:
+            if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit"}:
                 expected = 1
             if method in {"add_child", "add_scroll_child", "set_default_list_layout", "set_callback", "set_id"}:
                 expected = 1
