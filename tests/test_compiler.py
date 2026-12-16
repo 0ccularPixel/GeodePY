@@ -863,3 +863,39 @@ def on_load():
     assert "geode::async::spawn(geode::utils::web::WebRequest().get(" in cpp
     assert "gpy_web_response_received(std::move(gpyBody), gpyResponse.code())" in cpp
     assert "static void gpy_web_response_received(std::string body, int status)" in cpp
+
+
+
+def test_web_request_supports_post_and_validates_response_callback():
+    source = """
+import geodepy
+geodepy.name = "Web POST"
+geodepy.id = "test.web-post"
+@geodepy.on_web_response
+def received(body, status):
+    geodepy.log(status)
+@geodepy.on_click
+def send():
+    geodepy.web_request("POST", "https://example.test/api", "{\\"query\\":\\"x\\"}", received)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "web_post.py")["cpp"]
+    assert 'bodyString("{\\"query\\":\\"x\\"}").send("POST"' in cpp
+
+
+def test_web_get_rejects_unregistered_response_callback():
+    source = """
+import geodepy
+geodepy.name = "Bad web callback"
+geodepy.id = "test.bad-web-callback"
+@geodepy.on_click
+def send():
+    geodepy.web_get("https://example.test", missing)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="on_web_response"):
+        compile_source(source, "bad_web_callback.py")
