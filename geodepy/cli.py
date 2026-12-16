@@ -125,9 +125,19 @@ class _UI:
 
 
 _TEMPLATE_INFO = {
-    "empty": ("Minimal starting point", "Just import geodepy in main.py, with the native project skeleton."),
-    "structured": ("Organised mod foundation", "Metadata plus empty on_load, on_menu and on_click handlers."),
-    "button": ("Interactive example", "A menu button that displays one of five random messages."),
+    "empty": ("Minimal starting point", "A clean Python entrypoint and native Geode project skeleton."),
+    "structured": ("Organised mod foundation", "Metadata, lifecycle handlers and a tidy starting layout."),
+    "button": ("Interactive example", "A quote button on the main menu and pause menu."),
+    "qol": ("Quality-of-life toolkit", "Settings, saved data, toggles, alerts and UI state updates."),
+    "integration": ("Optional mod integration", "Optional dependencies and safe loaded-mod detection."),
+    "gameplay": ("Gameplay hook starter", "Frame updates, timing diagnostics and a typed gameplay hook."),
+    "imgui": ("ImGui overlay", "An immediate-mode overlay powered by gd-imgui-cocos."),
+    "incremental": ("Incremental build", "Reuse existing CMake/Ninja outputs for a fast rebuild."),
+    "clean": ("Clean rebuild", "Delete the native build folder and configure everything again."),
+    "compile": ("Compile Python only", "Generate C++ and update the Geode manifest without native linking."),
+    "launch": ("Build and launch", "Build the mod, then launch Geometry Dash with the Geode CLI."),
+    "offline": ("Build without API discovery", "Skip GeodePy's dependency source/API inspection; Geode CLI still resolves actual dependencies."),
+    "cancel": ("Cancel", "Return to the terminal without starting a build."),
 }
 
 
@@ -152,7 +162,7 @@ def _choose_option(title: str, options: list[tuple[str, str]]) -> str:
     while True:
         print("\x1b[2J\x1b[H", end="")
         print(f"{_UI.BLUE}{_UI.BOLD}  ╔══════════════════════════════════════════════════════════════╗")
-        print("  ║   ◈  G E O D E P Y                         PROJECT WIZARD   ║")
+        print("  ║   ◈  G E O D E P Y              " + ("BUILD CONTROL CENTER" if "BUILD" in title.upper() else "PROJECT WIZARD") + "   ║")
         print(f"  ╚══════════════════════════════════════════════════════════════╝{_UI.RESET}")
         print()
         print(f"  {_UI.WHITE}{_UI.BOLD}{title}{_UI.RESET}")
@@ -252,7 +262,13 @@ def main(argv: list[str] | None = None) -> int:
     build_parser = commands.add_parser("build", help="Compile Python source, then run geode build.")
     build_parser.add_argument("project", type=Path)
     build_parser.add_argument("--file", default="main.py")
-    build_parser.add_argument("--ninja", action="store_true")
+    build_parser.add_argument("--ninja", action="store_true", help="Prefer Ninja for the native build.")
+    build_parser.add_argument("--no-ninja", action="store_true", help="Use the Geode CLI's default native build backend.")
+    build_parser.add_argument("--clean", action="store_true", help="Remove the native build directory before configuring.")
+    build_parser.add_argument("--no-dependency-discovery", action="store_true",
+        help="Skip GeodePy's Index/source/API inspection; Geode CLI still resolves declared dependencies.")
+    build_parser.add_argument("--launch", action="store_true", help="Launch Geometry Dash after a successful build.")
+    build_parser.add_argument("--menu", action="store_true", help="Open the interactive build control center.")
     test_parser = commands.add_parser("test", help="Build the mod and launch Geometry Dash.")
     test_parser.add_argument("project", type=Path)
     test_parser.add_argument("--file", default="main.py")
@@ -293,6 +309,30 @@ def main(argv: list[str] | None = None) -> int:
         return _doctor()
     if args.command == "new":
         return _new_project_wizard()
+    if args.command == "build" and args.menu:
+        choice = _choose_option("BUILD CONTROL CENTER", [
+            ("incremental", "Incremental build"),
+            ("clean", "Clean rebuild"),
+            ("compile", "Compile Python only"),
+            ("launch", "Build and launch Geometry Dash"),
+            ("offline", "Build without dependency API discovery"),
+            ("cancel", "Cancel"),
+        ])
+        if choice == "cancel":
+            print("  Build cancelled.")
+            return 0
+        args.clean = choice == "clean"
+        args.launch = choice == "launch"
+        args.no_dependency_discovery = choice == "offline"
+        if choice == "compile":
+            args.command = "compile"
+        backend = _choose_option("NATIVE BUILD BACKEND", [
+            ("auto", "Automatic (prefer Ninja when installed)"),
+            ("ninja", "Force Ninja"),
+            ("default", "Geode CLI default backend"),
+        ])
+        args.ninja = backend == "ninja"
+        args.no_ninja = backend == "default"
     if args.command == "init":
         try:
             project = init_project(args.path, mod_id=args.mod_id, name=args.name,
@@ -465,7 +505,15 @@ def main(argv: list[str] | None = None) -> int:
     resolved = None
     import time
     started = time.perf_counter()
-    needs_dependencies = args.command in {"build", "test"} or getattr(args, "resolve_dependencies", False)
+    if getattr(args, "clean", False):
+        build_dir = project / "build"
+        if build_dir.is_dir():
+            print(f"  {_UI.BLUE}Cleaning native build directory: {build_dir}{_UI.RESET}")
+            shutil.rmtree(build_dir)
+    needs_dependencies = (
+        (args.command in {"build", "test"} and not getattr(args, "no_dependency_discovery", False))
+        or getattr(args, "resolve_dependencies", False)
+    )
     if needs_dependencies:
         dependency_started = time.perf_counter()
         _progress("Resolve project dependencies")
@@ -497,13 +545,15 @@ def main(argv: list[str] | None = None) -> int:
     # Ninja is substantially faster than Makefiles for incremental native builds.
     # Prefer it automatically when installed; --ninja remains an explicit opt-in
     # for environments where the executable is not discoverable on PATH.
-    if args.ninja or shutil.which("ninja"):
+    if not getattr(args, "no_ninja", False) and (args.ninja or shutil.which("ninja")):
         command.append("--ninja")
     result = _run_geode(command, project)
     if result:
         return result
     if args.command == "build":
         print(f"\n  {_UI.GREEN}✓ Build completed in {time.perf_counter() - started:.2f}s{_UI.RESET}")
+        if getattr(args, "launch", False):
+            return _run_geode(["run"], project)
         return 0
     return _run_geode(["run"], project)
 
