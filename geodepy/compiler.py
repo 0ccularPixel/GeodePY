@@ -865,18 +865,21 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         append_mapped("}")
     for handler in confirm_handlers:
         callback_name = "gpy_confirm_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
-        append_mapped("static void " + callback_name + "(bool confirmed) {", handler.lineno)
+        confirmed_arg = handler.args.args[0].arg
+        append_mapped("static void " + callback_name + "(bool " + confirmed_arg + ") {", handler.lineno)
         for line in compile_function_body(handler, filename, base_indent=1,
-                                          parameters=((handler.args.args[0].arg, "bool"),),
+                                          parameters=((confirmed_arg, "bool"),),
                                           known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
         append_mapped("}")
     for handler in file_picked_handlers:
         callback_name = "gpy_file_picked_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
-        append_mapped("static void " + callback_name + "(std::string path, bool selected) {", handler.lineno)
+        path_arg = handler.args.args[0].arg
+        selected_arg = handler.args.args[1].arg
+        append_mapped("static void " + callback_name + "(std::string " + path_arg + ", bool " + selected_arg + ") {", handler.lineno)
         for line in compile_function_body(handler, filename, base_indent=1,
-                                          parameters=((handler.args.args[0].arg, "std::string"),
-                                                      (handler.args.args[1].arg, "bool")),
+                                          parameters=((path_arg, "std::string"),
+                                                      (selected_arg, "bool")),
                                           known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
         append_mapped("}")
