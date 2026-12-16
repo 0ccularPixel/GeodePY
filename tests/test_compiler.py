@@ -359,7 +359,7 @@ def on_load():
     assert "void customSetup()" in cpp
     assert "PauseLayer::customSetup();" in cpp
     assert 'gpyPageLayer->getChildByIDRecursive("right-button-menu")' in cpp
-    assert "if (!gpyParent1) { log::error(" in cpp
+    assert "if (!gpyParent0) { log::error(" in cpp
     assert "gpyButtonMenu->updateLayout();" in cpp
-    assert cpp.index("gpyButtonMenu->updateLayout();") < cpp.index("gpyInfoButton->setPosition(gpyPosition1);")
+    assert cpp.index("gpyButtonMenu->updateLayout();") < cpp.index("gpyInfoButton->setPosition(gpyPosition0);")
     assert "menu_selector(GeodePyPauseLayer::gpy_click_show_quote)" in cpp
