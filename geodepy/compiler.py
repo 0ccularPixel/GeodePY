@@ -475,6 +475,10 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             if element["id"] in declared_ui:
                 raise GeodePyError(f"Duplicate UI node ID {element['id']!r}.", filename=filename, line=element["line"], code="GPY1108")
             declared_ui[element["id"]] = element["kind"]
+    for _, _, page_elements in page_handlers:
+        for element in page_elements:
+            if element["id"]:
+                declared_ui.setdefault(element["id"], element["kind"])
     for callback in callbacks.values():
         for node in ast.walk(callback):
             if not isinstance(node, ast.Call) or not any(_is_geodepy_call(node, name) for name in ("set_visible", "set_scale", "set_text", "set_toggled", "is_toggled", "set_position", "set_rotation", "set_opacity", "set_color", "set_enabled")):
