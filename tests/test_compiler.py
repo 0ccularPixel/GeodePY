@@ -1036,7 +1036,7 @@ def send_request():
     assert '.header("Accept", "application/json")' in cpp
     assert '.header("X-Client", "GeodePy")' in cpp
     assert '.param("user", "guest")' in cpp
-    assert '.param("page", 2)' in cpp
+    assert '.param("page", "2")' in cpp
     assert "asp::Duration::fromSecs(static_cast<double>(12.5))" in cpp
     assert ".onProgress([](geode::utils::web::WebProgress const& p)" in cpp
     assert "gpy_web_progress_progress(p.downloadProgress().value_or(-1.f), p.uploadProgress().value_or(-1.f))" in cpp
