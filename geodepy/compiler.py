@@ -272,10 +272,10 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         if isinstance(statement, ast.Pass):
             continue
         if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
-            raise GeodePyError("An @geodepy.on_menu function may contain only UI declarations.", filename=filename, line=statement.lineno, code="GPY1101")
+            raise GeodePyError("An @geodepy.on_menu or @geodepy.page function may contain only UI declarations.", filename=filename, line=statement.lineno, code="GPY1101")
         call = statement.value
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy" or call.func.attr not in {"button", "label", "sprite", "toggle", "image_button", "info_button"}:
-            raise GeodePyError("Menu declarations must use geodepy.button() or geodepy.label().", filename=filename, line=statement.lineno, code="GPY1101")
+            raise GeodePyError("UI declarations must use geodepy.button(), geodepy.label(), geodepy.sprite(), or a supported control.", filename=filename, line=statement.lineno, code="GPY1101")
         if (call.func.attr in {"info_button"} and call.args) or (call.func.attr not in {"info_button"} and len(call.args) != 1):
             raise GeodePyError("info_button() takes no positional arguments; other UI elements require one text argument.", filename=filename, line=statement.lineno, code="GPY1102")
         if any(keyword.arg is None for keyword in call.keywords):
@@ -510,7 +510,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 raise GeodePyError("Page UI currently supports parent='center' or parent='main-menu'.", filename=filename, line=element["line"], code="GPY1603")
             if element["page_layer_id"] is not None:
                 raise GeodePyError("Page UI is already attached to its own layer; page_layer_id is not allowed.", filename=filename, line=element["line"], code="GPY1603")
-    for callback in [*callbacks.values(), *(item[0] for item in keybind_handlers)]:
+    for callback in functions:
         for node in ast.walk(callback):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"open_page", "close_page"}:
                 if len(node.args) != 1 or not isinstance(node.args[0], ast.Constant) or node.args[0].value not in page_ids:
