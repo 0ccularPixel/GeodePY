@@ -54,6 +54,13 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
     "cocos2d.CCMenuItemToggler": {"kind": "class", "cpp": "cocos2d::CCMenuItemToggler", "description": "Two-state menu item commonly used for checkbox controls.", "source": "https://docs.geode-sdk.org/"},
     "cocos2d.CCAction": {"kind": "class", "cpp": "cocos2d::CCAction", "description": "Base class for timed and sequence-based node actions.", "source": "https://docs.geode-sdk.org/"},
     "cocos2d.CCScheduler": {"kind": "class", "cpp": "cocos2d::CCScheduler", "description": "Schedules callbacks and timed updates on the Cocos2d thread.", "source": "https://docs.geode-sdk.org/"},
+    "geodepy.notify": {
+        "kind": "function", "cpp": "geode::Notification::create",
+        "description": "Show a small queued Geode toast notification.",
+        "signature": 'notify(message: str, icon: str = "info", duration: float = 1.8) -> None',
+        "supported_by_prototype": True,
+        "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/ui/Notification.hpp",
+    },
     "geodepy.is_mod_loaded": {
         "kind": "function", "cpp": "geode::Loader::isModLoaded",
         "description": "Check whether an optional Geode dependency is currently loaded.",
