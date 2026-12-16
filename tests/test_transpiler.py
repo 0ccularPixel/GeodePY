@@ -269,3 +269,26 @@ geodepy.log(contents)
     assert "#include <Geode/utils/file.hpp>" in cpp
     assert "geode::utils::file::readString(Mod::get()->getSaveDir()" in cpp
     assert "geode::utils::file::writeString(Mod::get()->getSaveDir()" in cpp
+
+def test_textinput_enter_callback_uses_geode_enter_callback():
+    source = """
+import geodepy
+geodepy.name = "Text enter"
+geodepy.id = "test.text-enter"
+@geodepy.on_text_change
+def submitted(value):
+    geodepy.log(value)
+@geodepy.on_click
+def build():
+    field = geodepy.text_input(240, "Search")
+    field.set_enter_callback(submitted)
+@geodepy.on_menu
+def menu():
+    geodepy.button("Build", on_click=build)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source)["cpp"]
+    assert "setEnterCallback" in cpp
+    assert "gpy_text_change_submitted(value)" in cpp
