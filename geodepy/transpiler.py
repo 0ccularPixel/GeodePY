@@ -595,10 +595,37 @@ class FunctionTranspiler:
         name = call.func.attr
         if name == "change_page":
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
-                self.fail("geodepy.change_page expects one literal Cocos2d node ID.", node, code="GPY1611")
+                self.fail("geodepy.change_page expects one literal menu class name or Cocos2d node ID.", node, code="GPY1611")
             target = call.args[0].value
             if not target:
-                self.fail("geodepy.change_page node ID cannot be empty.", node, code="GPY1611")
+                self.fail("geodepy.change_page target cannot be empty.", node, code="GPY1611")
+            # These targets have verified native constructors/navigation entry points
+            # in the Geometry Dash 2.2091 bindings or Geode's public UI API.
+            scene_factories = {
+                "GJGarageLayer": "GJGarageLayer::scene()",
+                "CreatorLayer": "CreatorLayer::scene()",
+                "SecretLayer": "SecretLayer::scene()",
+                "SecretRewardsLayer": "SecretRewardsLayer::scene(false)",
+                "GauntletSelectLayer": "GauntletSelectLayer::scene(0)",
+                "LevelSelectLayer": "LevelSelectLayer::scene(0)",
+                "LevelSearchLayer": "LevelSearchLayer::scene(0)",
+            }
+            if target == "ModsLayer":
+                return [
+                    indent + "geode::openModsList();",
+                ]
+            if target in {"RewardsPage", "ChallengesPage"}:
+                return [
+                    indent + "if (auto gpyPopup = " + target + "::create()) {",
+                    indent + "    gpyPopup->show();",
+                    indent + "}",
+                ]
+            if target in scene_factories:
+                return [
+                    indent + "if (auto gpyTargetScene = " + scene_factories[target] + ") {",
+                    indent + "    CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.5f, gpyTargetScene));",
+                    indent + "}",
+                ]
             node_id = _cpp_string(target)
             return [
                 indent + "if (auto gpyScene = CCDirector::sharedDirector()->getRunningScene()) {",
@@ -616,12 +643,13 @@ class FunctionTranspiler:
                 indent + "            gpyTargetNode->setVisible(true);",
                 indent + "        }",
                 indent + "    } else {",
-                indent + '        log::warn("GeodePy: no page/menu node with the requested ID exists in the running scene.");',
+                indent + '        log::warn("GeodePy: no registered menu factory or node ID named \'{}\' exists.", ' + node_id + ");",
                 indent + "    }",
                 indent + "} else {",
                 indent + '    log::warn("GeodePy: no running scene; cannot change page.");',
                 indent + "}",
             ]
+
         if name == "open_game_menu":
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("geodepy.open_game_menu expects one literal target name or Cocos2d node ID.", node, code="GPY1610")
