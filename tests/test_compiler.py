@@ -814,3 +814,27 @@ def test_open_game_menu_rejects_empty_target():
     )
     with pytest.raises(GeodePyError, match="target cannot be empty"):
         compile_source(source, "empty_game_menu.py")
+
+
+
+def test_geode_ui_sdk_factories_add_only_required_headers():
+    source = """
+import geodepy
+geodepy.name = "Native UI"
+geodepy.id = "test.native-ui"
+@geodepy.on_click
+def build_ui():
+    panel = geodepy.nine_slice("square.png", 300, 200)
+    field = geodepy.text_input(240, "Search")
+    scroll = geodepy.scroll_layer(300, 120)
+    spinner = geodepy.loading_spinner()
+    panel.add_child(field)
+    panel.add_child(scroll)
+    panel.add_child(spinner)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "native_ui.py")["cpp"]
+    for header in ("NineSlice.hpp", "TextInput.hpp", "ScrollLayer.hpp", "LoadingSpinner.hpp"):
+        assert f"#include <Geode/ui/{header}>" in cpp
