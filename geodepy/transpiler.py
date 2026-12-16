@@ -661,6 +661,11 @@ class FunctionTranspiler:
                 code = f"{variable}->runAction(CCFadeIn::create({args[0]}));"
             elif method == "fade_out":
                 code = f"{variable}->runAction(CCFadeOut::create({args[0]}));"
+            elif method == "set_id":
+                value = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
+                code = f"{variable}->setID({value});"
+            elif method == "remove_all_children":
+                code = f"{variable}->removeAllChildrenWithCleanup(true);"
             elif method == "add_child":
                 code = f"if ({args[0]}) {variable}->addChild({args[0]});"
             elif method == "add_scroll_child":
