@@ -962,3 +962,53 @@ def test_compile_project_keeps_native_cpp_sources_in_src_and_links_compiled_outp
     cmake = (tmp_path / "CMakeLists.txt").read_text(encoding="utf-8")
     assert 'src" "${CMAKE_CURRENT_SOURCE_DIR}/compiled' in cmake
     assert "target_sources(${PROJECT_NAME} PRIVATE ${GEODEPY_COMPILED_SOURCES})" in cmake
+
+def test_compile_source_supports_imported_annotated_helper_functions():
+    source = """
+import geodepy
+from src.utils import add_score
+geodepy.name = "Mod"
+geodepy.id = "test.mod"
+@geodepy.on_load
+def on_load():
+    result = add_score(4, 5)
+    geodepy.log(str(result))
+"""
+    modules = {
+        "src.utils": """
+def add_score(left: int, right: int) -> int:
+    return left + right
+"""
+    }
+    cpp = compile_source(source, "main.py", additional_sources=modules)["cpp"]
+    assert "static long long add_score(long long left, long long right);" in cpp
+    assert "static long long add_score(long long left, long long right) {" in cpp
+    assert "return left + right;" in cpp
+    assert "add_score(4LL, 5LL)" in cpp
+
+
+def test_compile_project_loads_optional_src_python_modules(tmp_path):
+    (tmp_path / "mod.json").write_text(json.dumps({
+        "id": "test.modules", "name": "Modules", "version": "v1.0.0", "dependencies": {}
+    }), encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text(
+        "project(Test)\\nadd_library(${PROJECT_NAME} SHARED src/main.cpp)\\nsetup_geode_mod(${PROJECT_NAME})",
+        encoding="utf-8",
+    )
+    (tmp_path / "main.py").write_text(
+        "import geodepy\\nfrom src.utils import greet\\ngeodepy.name = 'Modules'\\ngeodepy.id = 'test.modules'\\n"
+        "@geodepy.on_load\\ndef on_load():\\n    greet('GeodePy')\\n",
+        encoding="utf-8",
+    )
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "utils.py").write_text(
+        "def greet(name: str) -> None:\\n    geodepy.log('Hello ' + name)\\n",
+        encoding="utf-8",
+    )
+
+    output = compile_project(tmp_path)
+
+    cpp = output.read_text(encoding="utf-8")
+    assert "static void greet(std::string name);" in cpp
+    assert 'log::info("Hello " + name);' in cpp
