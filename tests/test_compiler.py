@@ -245,7 +245,7 @@ def on_load():
 '''
     cpp = compile_source(source, "parents.py")["cpp"]
     assert 'gpyMainMenu->setID("geodepy-main-menu")' in cpp
-    assert 'getChildByID("my-container")' in cpp
+    assert 'getChildByIDRecursive("my-container")' in cpp
     assert "0.96f * gpyWinSize.width - gpyWinSize.width / 2.f" in cpp
     assert "0.94f * gpyWinSize.height - gpyWinSize.height / 2.f" in cpp
 
@@ -285,7 +285,7 @@ def on_load():
     cpp = compile_source(source, "page_target.py")["cpp"]
     assert "class $modify(GeodePyMenuLayer, MenuLayer)" in cpp
     assert 'this->getChildByIDRecursive("settings-page")' in cpp
-    assert "if (!gpyPageLayer) { log::error(" in cpp
+    assert "if (!gpyPageLayer) { log::warn(" in cpp
     assert 'gpyPageLayer->getChildByIDRecursive("settings-buttons")' in cpp
 
 
