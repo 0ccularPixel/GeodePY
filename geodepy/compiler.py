@@ -680,7 +680,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         generated.append("#include <Geode/modify/" + page_class + ".hpp>")
     generated.extend(f"#include <Geode/modify/{spec['class_name']}.hpp>"
                      for _, spec in hook_handlers)
-    generated.extend(["#include <algorithm>", "#include <cmath>", "#include <cstdlib>", "#include <string>"])
+    generated.extend(["#include <algorithm>", "#include <cmath>", "#include <cstdlib>", "#include <string>", "#include <vector>"])
     if imgui_handlers:
         generated.append("#include <imgui-cocos.hpp>")
     if keybind_handlers:
