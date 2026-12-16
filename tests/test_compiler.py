@@ -471,6 +471,11 @@ def test_imgui_project_adds_cmake_dependency_once(tmp_path):
     (tmp_path / "CMakeLists.txt").write_text(
         "project(Test)\nadd_library(Test SHARED src/main.cpp)\n"
         "add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)\n"
+        "# GeodePy ImGui integration (gd-imgui-cocos)\n"
+        'set(IMGUI_VERSION "v1.92.3" CACHE STRING "Dear ImGui version used by GeodePy")\n'
+        'set(GEODEPY_IMGUI_COCOS_REF "main" CACHE STRING "gd-imgui-cocos Git ref")\n'
+        'CPMAddPackage("gh:matcool/gd-imgui-cocos#${GEODEPY_IMGUI_COCOS_REF}")\n'
+        "target_link_libraries(${PROJECT_NAME} imgui-cocos)\n\n"
         "setup_geode_mod(${PROJECT_NAME})\n",
         encoding="utf-8",
     )
@@ -491,10 +496,14 @@ def on_load():
     compile_project(tmp_path)
     cmake = (tmp_path / "CMakeLists.txt").read_text(encoding="utf-8")
     assert cmake.count("GeodePy ImGui integration") == 1
-    assert "gh:matcool/gd-imgui-cocos" in cmake
+    assert "934958c68b1f050a8976d893584fa71368c1df1f" in cmake
+    assert 'set(GEODEPY_IMGUI_VERSION "v1.92.4"' in cmake
+    assert 'set(IMGUI_VERSION "${GEODEPY_IMGUI_VERSION}")' in cmake
+    assert "GEODEPY_IMGUI_COCOS_REF" not in cmake
     compile_project(tmp_path)
     cmake = (tmp_path / "CMakeLists.txt").read_text(encoding="utf-8")
     assert cmake.count("GeodePy ImGui integration") == 1
+    assert cmake.count("934958c68b1f050a8976d893584fa71368c1df1f") == 1
 
 
 def test_is_mod_installed_generates_native_loader_check():
