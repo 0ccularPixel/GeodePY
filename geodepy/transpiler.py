@@ -406,7 +406,13 @@ class FunctionTranspiler:
                 required_type = "bool" if name == "imgui_checkbox" else ("double" if name == "imgui_slider_float" else "long long")
                 if self.infer_type(value_node) != required_type:
                     self.fail(f"geodepy.{name} value must be a {required_type} local variable.", node)
-                args = [self.expression(node.args[0]), "&" + self.expression(value_node)]
+                label_node = node.args[0]
+                label = self.expression(label_node)
+                if self.infer_type(label_node) == "std::string" and not (
+                    isinstance(label_node, ast.Constant) and isinstance(label_node.value, str)
+                ):
+                    label += ".c_str()"
+                args = [label, "&" + self.expression(value_node)]
                 if name != "imgui_checkbox":
                     args.extend(self.expression(arg) for arg in node.args[2:])
                 if name == "imgui_checkbox":
