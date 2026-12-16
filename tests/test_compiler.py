@@ -284,9 +284,9 @@ def on_load():
 '''
     cpp = compile_source(source, "page_target.py")["cpp"]
     assert "class $modify(GeodePyMenuLayer, MenuLayer)" in cpp
-    assert 'this->getChildByID("settings-page")' in cpp
-    assert "if (!gpyPageLayer) gpyPageLayer = this;" in cpp
-    assert 'gpyPageLayer->getChildByID("settings-buttons")' in cpp
+    assert 'this->getChildByIDRecursive("settings-page")' in cpp
+    assert "if (!gpyPageLayer) { log::error(" in cpp
+    assert 'gpyPageLayer->getChildByIDRecursive("settings-buttons")' in cpp
 
 
 def test_ui_can_hook_a_different_page_layer_class():
@@ -358,6 +358,8 @@ def on_load():
     assert "bool init()" in cpp
     assert "void customSetup()" in cpp
     assert "PauseLayer::customSetup();" in cpp
-    assert 'gpyPageLayer->getChildByID("right-button-menu")' in cpp
+    assert 'gpyPageLayer->getChildByIDRecursive("right-button-menu")' in cpp
+    assert "if (!gpyParent1) { log::error(" in cpp
     assert "gpyButtonMenu->updateLayout();" in cpp
+    assert cpp.index("gpyButtonMenu->updateLayout();") < cpp.index("gpyInfoButton->setPosition(gpyPosition1);")
     assert "menu_selector(GeodePyPauseLayer::gpy_click_show_quote)" in cpp
