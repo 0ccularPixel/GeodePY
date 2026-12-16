@@ -1183,3 +1183,50 @@ def on_load():
     assert "CCEaseInOut::create(CCScaleTo::create" in cpp
     assert "CCEaseInOut::create(CCFadeTo::create" in cpp
     assert "CCEaseInOut::create(CCRotateTo::create" in cpp
+
+
+def test_global_keyboard_event_listener_dispatches_key_action_and_modifiers():
+    source = """
+import geodepy
+geodepy.name = "Keyboard events"
+geodepy.id = "test.keyboard-events"
+@geodepy.on_keyboard
+def keyboard(key, action, modifiers):
+    geodepy.log(key)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "keyboard_events.py")["cpp"]
+    assert "#include <Geode/utils/Keyboard.hpp>" in cpp
+    assert "static geode::ListenerHandle gpyKeyboardListener;" in cpp
+    assert "$on_mod(Loaded)" in cpp
+    assert "geode::KeyboardInputEvent().listen(" in cpp
+    assert "static_cast<int>(data.key)" in cpp
+    assert "static_cast<int>(data.action)" in cpp
+    assert "static_cast<int>(data.modifiers)" in cpp
+    assert "return geode::ListenerResult::Propagate;" in cpp
+    assert "gpy_keyboard_keyboard(key, action, modifiers)" in cpp
+
+
+def test_textinput_focus_callback_dispatches_focus_state():
+    source = """
+import geodepy
+geodepy.name = "Text focus"
+geodepy.id = "test.text-focus"
+@geodepy.on_text_focus
+def focus_changed(focused):
+    if focused:
+        geodepy.log("Focused")
+@geodepy.on_click
+def create_input():
+    field = geodepy.text_input(240, "Search")
+    field.set_focus_callback(focus_changed)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "text_focus.py")["cpp"]
+    assert "setFocusCallback([](geode::TextInput::FocusState state)" in cpp
+    assert "gpy_text_focus_focus_changed(state == geode::TextInput::FocusState::Focused)" in cpp
+    assert "static void gpy_text_focus_focus_changed(bool focused)" in cpp
