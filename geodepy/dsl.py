@@ -300,6 +300,15 @@ def close_page(page_id: str) -> None:
     raise RuntimeError("GeodePy page navigation is compiled into native C++.")
 
 
+def change_page(node_id: str) -> None:
+    """Switch to an existing page/menu node identified by its Cocos2d node ID.
+
+    If the ID belongs to a menu item, it is activated. Otherwise the target
+    node is shown and its sibling nodes are hidden.
+    """
+    raise RuntimeError("GeodePy page navigation is compiled into native Geode code.")
+
+
 def open_game_menu(target: str) -> None:
     """Open a built-in Geometry Dash menu or activate/show a node by its Cocos2d ID.
 
