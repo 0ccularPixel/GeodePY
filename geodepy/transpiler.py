@@ -583,6 +583,11 @@ class FunctionTranspiler:
                 and call.func.value.id in self.node_handles):
             variable = self.locals[call.func.value.id]
             method = call.func.attr
+            if method == "set_callback":
+                if len(call.args) != 1 or not isinstance(call.args[0], ast.Name):
+                    self.fail("TextInput set_callback expects a named @geodepy.on_text_change function.", node)
+                callback = re.sub(r"[^A-Za-z0-9_]", "_", call.args[0].id)
+                return [indent + f"if ({variable}) {{ if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setCallback([](std::string const& value) {{ gpy_text_change_{callback}(value); }}); }}"]
             args = [self.expression(value) for value in call.args]
             if call.keywords:
                 self.fail("Node handle methods do not accept keyword arguments.", node)
