@@ -89,6 +89,21 @@ def _run_geode(args: list[str], project: Path) -> int:
 
 
 
+def _copy_built_geode(project: Path) -> Path | None:
+    """Copy the newest Geode package from the native build tree to the project root."""
+    build_dir = project / "build"
+    if not build_dir.is_dir():
+        return None
+    artifacts = [path for path in build_dir.rglob("*.geode") if path.is_file()]
+    if not artifacts:
+        return None
+    artifact = max(artifacts, key=lambda path: path.stat().st_mtime_ns)
+    destination = project / artifact.name
+    if artifact.resolve() != destination.resolve():
+        shutil.copy2(artifact, destination)
+    return destination
+
+
 def _enable_ansi() -> None:
     """Enable ANSI escape sequences in modern Windows terminals."""
     if os.name != "nt":
@@ -557,6 +572,11 @@ def main(argv: list[str] | None = None) -> int:
     if result:
         return result
     if args.command == "build":
+        package = _copy_built_geode(project)
+        if package:
+            print(f"    Package copied to project: {package}")
+        else:
+            print("    Warning: native build succeeded, but no .geode package was found under build/.")
         print(f"\n  {_UI.GREEN}✓ Build completed in {time.perf_counter() - started:.2f}s{_UI.RESET}")
         if getattr(args, "launch", False):
             return _run_geode(["run"], project)
