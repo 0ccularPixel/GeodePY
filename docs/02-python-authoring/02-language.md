@@ -13,3 +13,8 @@ The native compiler supports a documented subset:
 Arbitrary imports, Python classes, async functions, exceptions, general collections, closures and unrestricted runtime semantics are not supported. Unsupported syntax produces a source-located GeodePy diagnostic.
 
 The final mod runs C++, not Python. A Python helper function is not automatically a runtime function; compiled functions must use supported GeodePy decorators.
+
+---
+
+| [Prev Page](01-metadata.md) | 2.2 - Supported Language | [Next Page](03-lifecycle.md) |
+|:---|:---:|---:|
