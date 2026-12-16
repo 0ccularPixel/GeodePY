@@ -298,3 +298,11 @@ def open_page(page_id: str) -> None:
 def close_page(page_id: str) -> None:
     """Close a declared page layer by its page ID."""
     raise RuntimeError("GeodePy page navigation is compiled into native C++.")
+
+
+def open_game_menu(menu: str) -> None:
+    """Open a supported built-in Geometry Dash menu from a native callback.
+
+    Supported targets currently include "settings" and "video_settings".
+    """
+    raise RuntimeError("GeodePy game-menu calls are compiled into native Geode code.")
