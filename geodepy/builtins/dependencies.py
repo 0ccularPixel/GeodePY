@@ -39,6 +39,13 @@ COMMON_DEPENDENCIES = {
         "documentation": "https://github.com/geode-sdk/CustomKeybinds",
         "kind": "integration",
     },
+    "geode.custom_keybinds": {
+        "id": "geode.custom-keybinds", "name": "Custom Keybinds", "version": "any",
+        "description": "Geode's cross-platform custom keybind settings and input integration.",
+        "repository": "https://github.com/geode-sdk/CustomKeybinds",
+        "documentation": "https://github.com/geode-sdk/CustomKeybinds",
+        "kind": "integration",
+    },
     "geode.gmd_api": {
         "id": "hjfod.gmd-api", "name": "GMD API", "version": ">=v1.0.0",
         "description": "API for working with Geometry Dash .GMD files.",
