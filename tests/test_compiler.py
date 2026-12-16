@@ -513,3 +513,60 @@ def test_is_mod_installed_generates_native_loader_check():
     )
     cpp = compile_source(source, "integration.py")["cpp"]
     assert 'Loader::get()->isModInstalled("author.optional-mod")' in cpp
+
+
+def test_keybind_setting_generates_native_geode_listener():
+    source = '''
+import geodepy
+geodepy.name = "Keybind test"
+geodepy.id = "test.keybind"
+geodepy.settings = [
+    {"id": "open-panel", "type": "keybind", "name": "Open panel", "default": "Ctrl+Shift+P"}
+]
+@geodepy.on_keybind("open-panel")
+def open_panel():
+    geodepy.log("Keybind pressed")
+@geodepy.on_load
+def on_load():
+    geodepy.log("Loaded")
+'''
+    result = compile_source(source, "keybind.py")
+    cpp = result["cpp"]
+    assert '#include <Geode/loader/GameEvent.hpp>' in cpp
+    assert '#include <Geode/loader/SettingV3.hpp>' in cpp
+    assert 'listenForKeybindSettingPresses("open-panel"' in cpp
+    assert 'if (down && !repeat)' in cpp
+    assert 'log::info("Keybind pressed");' in cpp
+
+
+def test_keybind_handler_requires_keybind_setting_declaration():
+    source = '''
+import geodepy
+geodepy.name = "Missing keybind"
+geodepy.id = "test.missing-keybind"
+@geodepy.on_keybind("missing")
+def pressed():
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    with pytest.raises(GeodePyError, match="matching geodepy.settings entry"):
+        compile_source(source, "missing_keybind.py")
+
+
+def test_keybind_handler_rejects_parameters():
+    source = '''
+import geodepy
+geodepy.name = "Invalid keybind"
+geodepy.id = "test.invalid-keybind"
+geodepy.settings = [{"id": "action", "type": "keybind", "name": "Action", "default": "K"}]
+@geodepy.on_keybind("action")
+def pressed(timestamp):
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    with pytest.raises(GeodePyError, match="cannot declare Python parameters"):
+        compile_source(source, "invalid_keybind.py")
