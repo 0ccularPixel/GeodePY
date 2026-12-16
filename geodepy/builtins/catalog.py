@@ -241,3 +241,7 @@ BUILTIN_APIS.update({
     "geodepy.read_file": {"kind": "function", "cpp": "geode::utils::file::readString / Mod::getSaveDir", "signature": "read_file(path, default='') -> str", "description": "Read UTF-8 text from the mod-private save directory.", "supported_by_prototype": True, "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/utils/file.hpp"},
     "geodepy.write_file": {"kind": "function", "cpp": "geode::utils::file::writeString / Mod::getSaveDir", "signature": "write_file(path, contents) -> bool", "description": "Write UTF-8 text to the mod-private save directory.", "supported_by_prototype": True, "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/utils/file.hpp"},
 })
+
+BUILTIN_APIS.update({
+    "geodepy.node.set_enter_callback": {"kind": "method", "cpp": "geode::TextInput::setEnterCallback", "signature": "field.set_enter_callback(handler)", "description": "Call a text-change handler when Enter is pressed in a TextInput.", "supported_by_prototype": True, "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/ui/TextInput.hpp"},
+})
