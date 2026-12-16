@@ -685,9 +685,10 @@ class FunctionTranspiler:
                         "scale_by": 2, "rotate_to": 2, "rotate_by": 2,
                         "tint_to": 4, "blink": 2, "jump_to": 5, "jump_by": 5,
                         "set_row_layout": 2, "set_column_layout": 2, "set_skew": 2,
-                        "move_to_eased": 4, "scale_to_eased": 3,
-                        "fade_to_eased": 3, "rotate_to_eased": 3}.get(method, 1)
-            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout"}:
+                        "move_to_eased": 4, "move_by_eased": 4, "scale_to_eased": 3,
+                        "fade_to_eased": 3, "rotate_to_eased": 3, "rotate_by_eased": 3,
+                        "tint_to_eased": 5, "set_flip": 2}.get(method, 1)
+            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "fade_in", "fade_out"}:
                 expected = 0
             if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit"}:
                 expected = 1
@@ -697,6 +698,20 @@ class FunctionTranspiler:
                 expected = 2
             if len(args) != expected:
                 self.fail(f"node.{method}() expects {expected} argument(s).", node)
+            if method == "fade_in":
+                code = f"{variable}->runAction(CCFadeIn::create(static_cast<float>({args[0]})));"
+            elif method == "fade_out":
+                code = f"{variable}->runAction(CCFadeOut::create(static_cast<float>({args[0]})));"
+            elif method == "move_by_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCMoveBy::create(static_cast<float>({args[0]}), CCPointMake({args[1]}, {args[2]})), static_cast<float>({args[3]})));"
+            elif method == "rotate_by_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCRotateBy::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
+            elif method == "tint_to_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCTintTo::create(static_cast<float>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]}), static_cast<GLubyte>({args[3]})), static_cast<float>({args[4]})));"
+            elif method == "set_flip":
+                code = f"if (auto gpySprite = typeinfo_cast<CCSprite*>({variable})) {{ gpySprite->setFlipX({args[0]}); gpySprite->setFlipY({args[1]}); }}"
+            elif method == "set_cascade_color":
+                code = f"if (auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable})) gpyRGBA->setCascadeColorEnabled({args[0]});"
             if method == "set_row_layout":
                 code = f"{variable}->setLayout(geode::RowLayout::create()->setGap(static_cast<float>({args[0]}))->setGrowCrossAxis({args[1]})); {variable}->updateLayout();"
             elif method == "set_column_layout":
@@ -854,6 +869,18 @@ class FunctionTranspiler:
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail("load_sprite_sheet expects one literal plist path.", node)
             return [indent + "CCSpriteFrameCache::sharedSpriteFrameCache()->addSpriteFramesWithFile(" + self.expression(call.args[0]) + ");"]
+        if name == "markdown_popup":
+            if len(call.args) != 5 or call.keywords or not isinstance(call.args[2], ast.Name):
+                self.fail("markdown_popup expects title, markdown, named @geodepy.on_confirm callback, confirm label and cancel label.", node)
+            if not all(isinstance(value, ast.Constant) and isinstance(value.value, str) for value in (call.args[3], call.args[4])):
+                self.fail("Markdown popup button labels must be literal strings.", node)
+            title = self.expression(call.args[0])
+            if self.infer_type(call.args[0]) == "std::string" and not (isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str)):
+                title += ".c_str()"
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", call.args[2].id)
+            return [indent + "geode::MDPopup::create(" + title + ", " + self.expression(call.args[1]) +
+                    ", " + self.expression(call.args[4]) + ", " + self.expression(call.args[3]) +
+                    ", [](bool confirmed) { gpy_confirm_" + callback + "(confirmed); })->show();"]
         if name == "confirm":
             if len(call.args) not in {3, 5} or call.keywords:
                 self.fail("geodepy.confirm expects title, message, callback and optional confirm/cancel button labels.", node)
