@@ -54,6 +54,24 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
     "cocos2d.CCMenuItemToggler": {"kind": "class", "cpp": "cocos2d::CCMenuItemToggler", "description": "Two-state menu item commonly used for checkbox controls.", "source": "https://docs.geode-sdk.org/"},
     "cocos2d.CCAction": {"kind": "class", "cpp": "cocos2d::CCAction", "description": "Base class for timed and sequence-based node actions.", "source": "https://docs.geode-sdk.org/"},
     "cocos2d.CCScheduler": {"kind": "class", "cpp": "cocos2d::CCScheduler", "description": "Schedules callbacks and timed updates on the Cocos2d thread.", "source": "https://docs.geode-sdk.org/"},
+    "geodepy.is_mod_loaded": {
+        "kind": "function", "cpp": "geode::Loader::isModLoaded",
+        "description": "Check whether an optional Geode dependency is currently loaded.",
+        "signature": "is_mod_loaded(mod_id: str) -> bool",
+        "supported_by_prototype": True,
+        "source": "https://docs.geode-sdk.org/",
+    },
+    "api.geode.custom_keybinds": {
+        "kind": "external_dependency", "mod_id": "geode.custom-keybinds",
+        "description": "Geode's cross-platform custom keybind settings and input integration.",
+        "source": "https://github.com/geode-sdk/CustomKeybinds",
+    },
+    "api.imgui": {
+        "kind": "external_library", "cpp": "ImGui",
+        "description": "Immediate-mode UI through matcool/gd-imgui-cocos; available in @geodepy.on_imgui handlers.",
+        "header": "imgui-cocos.hpp",
+        "source": "https://github.com/matcool/gd-imgui-cocos",
+    },
     "api.geode.texture_loader": {
         "kind": "external_dependency", "mod_id": "geode.texture-loader",
         "header": "geode.texture-loader/include/TextureLoader.hpp",
