@@ -608,7 +608,7 @@ def on_load():
     assert 'gpy_open_page("settings");' in cpp
     assert 'gpy_close_page("settings");' in cpp
     assert 'if (auto page = GeodePyPage_settings::create()) scene->addChild(page, 1000);' in cpp
-    assert 'if (auto existing = scene->getChildByIDRecursive("geodepy-page-settings"))' in cpp
+    assert 'if (auto existing = scene->getChildByIDRecursive("geodepy-test-page-system-page-settings"))' in cpp
     assert cpp.index("class GeodePyPage_settings") < cpp.index("static void gpy_open_page(const std::string& id) {")
 
 
