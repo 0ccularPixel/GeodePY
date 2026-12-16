@@ -37,3 +37,8 @@ def close_settings():
 ~~~
 
 A page is compiled into its own `CCLayer` subclass. GeodePy creates the layer when `open_page` is first called, then reuses an existing page layer if it is already present. Closing removes the layer; opening it again constructs a fresh instance. Its controls are therefore not created during the parent menu's initial setup. Current page layouts support `parent="center"` and `parent="main-menu"`; page-specific `page_layer_id` and bottom-menu targeting are not applicable.
+
+---
+
+| [Prev Page](index.md) | 4.1 - Controls and Layout | [Next Page](02-node-handles.md) |
+|:---|:---:|---:|
