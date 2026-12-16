@@ -762,7 +762,13 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 if element["id"]:
                     append_mapped("        gpyPageToggle" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 append_mapped("        " + parent_var + "->addChild(gpyPageToggle" + str(index) + ");")
-                append_mapped("        gpyPageToggle" + str(index) + "->setPosition(" + position_var + ");")
+                append_mapped("        gpyPageToggle" + str(index) + "->setPosition(CCPointMake(" + position_var + ".x - 45.f, " + position_var + ".y));")
+                append_mapped("        auto gpyPageToggleLabel" + str(index) + " = CCLabelBMFont::create(" + json.dumps(element["text"]) + ', "bigFont.fnt");')
+                append_mapped("        if (gpyPageToggleLabel" + str(index) + ") {")
+                append_mapped("            gpyPageToggleLabel" + str(index) + "->setAnchorPoint(CCPointMake(0.f, 0.5f));")
+                append_mapped("            gpyPageToggleLabel" + str(index) + "->setPosition(CCPointMake(" + position_var + ".x - 25.f, " + position_var + ".y));")
+                append_mapped("            " + parent_var + "->addChild(gpyPageToggleLabel" + str(index) + ");")
+                append_mapped("        }")
             elif element["kind"] == "sprite":
                 append_mapped("        auto gpyPageSprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"]) + ");")
                 if element["id"]:
