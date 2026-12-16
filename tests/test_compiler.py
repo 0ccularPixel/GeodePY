@@ -365,25 +365,43 @@ def on_load():
     assert "menu_selector(GeodePyPauseLayer::gpy_click_show_quote)" in cpp
 
 
-def test_pause_menu_button_uses_safe_pause_layer_defaults():
+def test_mainlayer_infers_pause_layer_and_falls_back_to_hooked_layer():
     source = '''
 import geodepy
-geodepy.name = "Pause API"
-geodepy.id = "test.pause-api"
+geodepy.name = "Pause fallback"
+geodepy.id = "test.pause-fallback"
 @geodepy.on_menu
 def pause_menu():
-    geodepy.pause_menu_button(on_click=clicked)
+    geodepy.info_button(text="Quote", parent="custom",
+                        parent_id="right-button-menu", page_layer_id="mainlayer",
+                        on_click=clicked)
 @geodepy.on_click
 def clicked():
-    geodepy.alert("Clicked", "It works!")
+    pass
 @geodepy.on_load
 def on_load():
     pass
 '''
-    cpp = compile_source(source, "pause_api.py")["cpp"]
+    cpp = compile_source(source, "pause_fallback.py")["cpp"]
     assert "class $modify(GeodePyPauseLayer, PauseLayer)" in cpp
     assert 'this->getChildByIDRecursive("mainlayer")' in cpp
+    assert 'gpyPageLayer = this;' in cpp
     assert 'gpyPageLayer->getChildByIDRecursive("right-button-menu")' in cpp
-    assert "typeinfo_cast<CCMenu*>(gpyParent0)" in cpp
-    assert "menu_selector(GeodePyPauseLayer::gpy_click_clicked)" in cpp
-    assert cpp.index("gpyInfoButton->setPosition(gpyPosition0);") < cpp.index("gpyButtonMenu->updateLayout();")
+    assert "using the hooked layer" in cpp
+
+
+def test_pause_layer_can_be_selected_explicitly_without_page_node_id():
+    source = '''
+import geodepy
+geodepy.name = "Pause layer"
+geodepy.id = "test.pause-layer"
+@geodepy.on_menu
+def pause_menu():
+    geodepy.label("Pause", page_layer_class="PauseLayer")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "pause_layer.py")["cpp"]
+    assert "class $modify(GeodePyPauseLayer, PauseLayer)" in cpp
+    assert "void customSetup()" in cpp
