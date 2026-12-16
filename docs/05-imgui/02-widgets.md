@@ -5,3 +5,8 @@ Available helpers include imgui_begin, imgui_end, imgui_text, imgui_text_wrapped
 Checkbox and slider values must be existing local variables. Slider helpers convert between the DSL's native scalar type and ImGui's float/int widget types.
 
 The draw handler runs every frame. Ordinary local variables are recreated each invocation. Use Geode settings or saved values for persistent state, and keep expensive computation, disk access and network operations out of the draw callback.
+
+---
+
+| [Prev Page](01-setup.md) | 5.2 - Widgets | [Next Page](03-example.md) |
+|:---|:---:|---:|
