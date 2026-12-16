@@ -300,3 +300,19 @@ geodepy.open_url("https://docs.geode-sdk.org/")
 ```
 
 These helpers generate native Geode SDK UI objects. They do not introduce a Python runtime into the built mod.
+
+
+## Asynchronous web requests
+
+```python
+@geodepy.on_web_response
+def received(body, status):
+    if status == 200:
+        geodepy.log(body)
+
+@geodepy.on_click
+def refresh():
+    geodepy.web_get("https://example.com/data.json", received)
+```
+
+The callback runs on Geode's main thread after the asynchronous request completes. Check the HTTP status and validate the body before using it.
