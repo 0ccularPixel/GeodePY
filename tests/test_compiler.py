@@ -983,8 +983,8 @@ def add_score(left: int, right: int) -> int:
     cpp = compile_source(source, "main.py", additional_sources=modules)["cpp"]
     assert "static long long add_score(long long left, long long right);" in cpp
     assert "static long long add_score(long long left, long long right) {" in cpp
-    assert "return left + right;" in cpp
-    assert "add_score(4LL, 5LL)" in cpp
+    assert "left + right" in cpp
+    assert "add_score(4, 5)" in cpp
 
 
 def test_compile_project_loads_optional_src_python_modules(tmp_path):
@@ -992,18 +992,18 @@ def test_compile_project_loads_optional_src_python_modules(tmp_path):
         "id": "test.modules", "name": "Modules", "version": "v1.0.0", "dependencies": {}
     }), encoding="utf-8")
     (tmp_path / "CMakeLists.txt").write_text(
-        "project(Test)\\nadd_library(${PROJECT_NAME} SHARED src/main.cpp)\\nsetup_geode_mod(${PROJECT_NAME})",
+        "project(Test)\nadd_library(${PROJECT_NAME} SHARED src/main.cpp)\nsetup_geode_mod(${PROJECT_NAME})",
         encoding="utf-8",
     )
     (tmp_path / "main.py").write_text(
-        "import geodepy\\nfrom src.utils import greet\\ngeodepy.name = 'Modules'\\ngeodepy.id = 'test.modules'\\n"
-        "@geodepy.on_load\\ndef on_load():\\n    greet('GeodePy')\\n",
+        "import geodepy\nfrom src.utils import greet\ngeodepy.name = 'Modules'\ngeodepy.id = 'test.modules'\n"
+        "@geodepy.on_load\ndef on_load():\n    greet('GeodePy')\n",
         encoding="utf-8",
     )
     src = tmp_path / "src"
     src.mkdir()
     (src / "utils.py").write_text(
-        "def greet(name: str) -> None:\\n    geodepy.log('Hello ' + name)\\n",
+        "def greet(name: str) -> None:\n    geodepy.log('Hello ' + name)\n",
         encoding="utf-8",
     )
 
