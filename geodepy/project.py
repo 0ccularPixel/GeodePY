@@ -246,7 +246,7 @@ def on_load():
 
 def init_project(path: str | Path, *, mod_id: str, name: str, developer: str,
                  version: str = "v1.0.0",
-                 description: str = "A Geometry Dash Geode mod authored with GeodePy.",
+                 description: str = "A Geometry Dash Geode mod.",
                  geode_version: str = "6.1.0", gd_version: str = "2.2091",
                  template: str = "structured") -> Path:
     """Create a native Geode project using an empty, structured or example template."""
