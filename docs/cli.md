@@ -64,9 +64,13 @@ On Windows, use the Up and Down arrow keys to highlight a template and press Ent
 
 Available templates:
 
-- **empty** — minimal Python entrypoint containing only import geodepy, plus the native Geode project files and empty src/ and resources/ directories. Add mod metadata to main.py before compiling.
-- **structured** — module metadata plus empty on_load, on_menu and on_click handlers; mod.json, CMakeLists.txt, README, about file, resources/ and src/ are generated alongside main.py.
-- **button** — a small random-message button example with five possible alert messages and a load log. It uses GeodePy's current declarative menu UI API; it is positioned in the lower area of the menu layer, not inserted into the game's existing vanilla bottom-bar menu.
+- **empty** — minimal Python entrypoint and native Geode project skeleton.
+- **structured** — module metadata plus empty lifecycle handlers.
+- **button** — quote buttons attached to the main menu bottom bar and PauseLayer right-side menu.
+- **qol** — settings, saved values, toggles, alerts and UI state changes.
+- **integration** — optional NodeIDs and Custom Keybinds dependencies with loaded-mod checks.
+- **gameplay** — per-frame update diagnostics and a typed PlayLayer reset hook.
+- **imgui** — Dear ImGui overlay using the gd-imgui-cocos CMake integration.
 
 The non-interactive init command also accepts --template empty, --template structured or --template button.
 
