@@ -367,3 +367,13 @@ def sprite_node(frame: str):
 def web_request(method: str, url: str, body: str, callback: F) -> None:
     """Send an asynchronous HTTP request and dispatch its text response."""
     raise RuntimeError("GeodePy web requests are compiled into native Geode code.")
+
+
+def on_text_change(function: F) -> F:
+    """Mark a native TextInput change callback receiving the current text."""
+    return _mark("TextChange", function)
+
+
+def scene_node(node_id: str):
+    """Find a node by ID in the currently running Cocos2d scene."""
+    raise RuntimeError("GeodePy scene lookups are compiled into native C++.")
