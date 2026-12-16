@@ -36,6 +36,10 @@ def on_update(function: F) -> F:
     """Run a native callback after each PlayLayer update; receives frame delta time."""
     return _mark("Update", function)
 
+def on_imgui(function: F) -> F:
+    """Register an ImGui draw callback rendered every frame by gd-imgui-cocos."""
+    return _mark("ImGui", function)
+
 def alert(title: str, message: str, button: str = "OK") -> None:
     """Show a native Geode alert popup from a compiled callback."""
     raise RuntimeError("GeodePy DSL calls are compiled into native Geode code.")
@@ -193,3 +197,73 @@ def remove_node(id: str) -> None:
 def node(id: str):
     """Return a native handle to a node in the current hooked layer by ID."""
     raise RuntimeError("GeodePy node handles are compiled into native C++.")
+
+
+def is_mod_loaded(mod_id: str) -> bool:
+    """Check whether a Geode mod ID is currently loaded."""
+    raise RuntimeError("GeodePy mod-integration calls are compiled into native Geode code.")
+
+
+def imgui_begin(title: str) -> bool:
+    """Begin an ImGui window inside an @geodepy.on_imgui callback."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_end() -> None:
+    """End the current ImGui window."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_text(text: str) -> None:
+    """Draw plain ImGui text."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_text_wrapped(text: str) -> None:
+    """Draw wrapped ImGui text."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_button(label: str) -> bool:
+    """Draw an ImGui button and return whether it was pressed."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_checkbox(label: str, value: bool) -> bool:
+    """Draw a checkbox, updating a local bool when the user changes it."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_slider_float(label: str, value: float, minimum: float, maximum: float) -> bool:
+    """Draw a float slider that updates a local float."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_slider_int(label: str, value: int, minimum: int, maximum: int) -> bool:
+    """Draw an integer slider that updates a local integer."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_separator() -> None:
+    """Draw an ImGui separator."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_same_line() -> None:
+    """Place the next ImGui item on the same line."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_collapsing_header(label: str) -> bool:
+    """Draw a collapsible ImGui section header."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_set_next_window_size(width: float, height: float) -> None:
+    """Set the next ImGui window size in pixels."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_progress_bar(fraction: float, width: float = -1.0, height: float = 0.0) -> None:
+    """Draw an ImGui progress bar."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
