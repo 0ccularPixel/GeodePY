@@ -593,6 +593,24 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name == "open_game_menu":
+            if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+                self.fail("geodepy.open_game_menu expects one literal game-menu name.", node, code="GPY1610")
+            target = call.args[0].value
+            if target not in {"settings", "video_settings"}:
+                self.fail("Unsupported game menu. Available targets: 'settings', 'video_settings'.", node, code="GPY1610")
+            video = "true" if target == "video_settings" else "false"
+            return [
+                indent + "if (auto gpyScene = CCDirector::sharedDirector()->getRunningScene()) {",
+                indent + "    if (auto gpyMenuLayer = gpyScene->getChildByType<MenuLayer>(0)) {",
+                indent + "        gpyMenuLayer->openOptions(" + video + ");",
+                indent + "    } else {",
+                indent + '        log::warn("GeodePy: the main-menu layer is not active; cannot open the Settings menu.");',
+                indent + "    }",
+                indent + "} else {",
+                indent + '    log::warn("GeodePy: no running scene; cannot open the Settings menu.");',
+                indent + "}",
+            ]
         if name in {"open_page", "close_page"}:
             if len(call.args) != 1 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail(f"geodepy.{name} expects one literal page ID.", node)
