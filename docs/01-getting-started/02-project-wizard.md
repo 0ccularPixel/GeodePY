@@ -20,3 +20,8 @@ Templates include:
 - **pages** — lazy native Cocos2d pages and user-rebindable Geode keybinds.
 
 The same templates are available through init with --template. Existing project files are never overwritten.
+
+---
+
+| [Prev Page](01-installation.md) | 1.2 - Project Wizard |  |
+|:---|:---:|---:|
