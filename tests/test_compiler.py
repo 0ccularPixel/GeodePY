@@ -60,16 +60,20 @@ def test_notify_rejects_unknown_icon_names():
 
 
 def test_node_handles_expose_more_simple_ccnode_getters():
-    source = VALID_SOURCE.replace(
-        '    geodepy.log("hello")',
-        '''    item = geodepy.node("my-node")
+    source = VALID_SOURCE + '''
+@geodepy.on_menu
+def menu():
+    geodepy.button("Inspect", on_click=inspect_node)
+@geodepy.on_click
+def inspect_node():
+    item = geodepy.node("my-node")
     width = item.content_width()
     height = item.content_height()
     anchor = item.anchor_x()
     depth = item.z_order()
     opacity = item.opacity()
-    geodepy.log(f"Node {width}x{height}, anchor={anchor}, z={depth}, alpha={opacity}")''',
-    )
+    geodepy.log(f"Node {width}x{height}, anchor={anchor}, z={depth}, alpha={opacity}")
+'''
     cpp = compile_source(source, "node_getters.py")["cpp"]
     assert "getContentSize().width" in cpp
     assert "getContentSize().height" in cpp
@@ -771,7 +775,7 @@ def test_change_page_rejects_empty_node_id():
         '    geodepy.log("hello")',
         '    geodepy.change_page("")',
     )
-    with pytest.raises(GeodePyError, match="node ID cannot be empty"):
+    with pytest.raises(GeodePyError, match="target cannot be empty"):
         compile_source(source, "empty_change_page.py")
 
 
@@ -853,6 +857,9 @@ def received(body, status):
 @geodepy.on_click
 def refresh():
     geodepy.web_get("https://api.example.test/mods", received)
+@geodepy.on_menu
+def menu():
+    geodepy.button("Refresh", on_click=refresh)
 @geodepy.on_load
 def on_load():
     pass
