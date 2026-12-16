@@ -44,3 +44,8 @@ def refresh():
 
 
 For other HTTP verbs or a text request body, use `web_request(method, url, body, callback)`. Supported methods are GET, POST, PUT, PATCH and DELETE. It uses the same asynchronous response callback contract as `web_get`. Prefer GET for public index catalogue retrieval.
+
+---
+
+| [Prev Page](index.md) | 3.1 - Utilities | [Next Page](02-state-and-settings.md) |
+|:---|:---:|---:|
