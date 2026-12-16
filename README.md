@@ -451,7 +451,7 @@ def pressed():
 
 Image buttons use a project resource sprite and a native CCMenuItemSpriteExtra callback.
 
-Additional node helpers are available for anchor points, independent X/Y scale, content size, z-order, cascade opacity and removal. See the [native UI chapter](docs/ui.md).
+Additional node helpers are available for anchor points, independent X/Y scale, content size, z-order, cascade opacity and removal. See the [native UI chapter](docs/04-native-ui/index.md).
 
 
 ### Index the installed Geode SDK
@@ -478,8 +478,8 @@ def move_status():
     status.set_text("Hidden")
 ~~~
 
-The compiler lowers these methods to native CCNode calls. See the [node handle documentation](docs/ui.md#410-pythonic-node-handles) for the full list and type requirements.
+The compiler lowers these methods to native CCNode calls. See the [node handle documentation](docs/04-native-ui/02-node-handles.md) for the full list and type requirements.
 
 See the [examples index](examples/README.md) for complete small projects covering menus, gameplay hooks, helpers and node handles.
 
-Node handles also support Cocos2d actions such as move_to, move_by, scale_to, rotate_to, fade_to, fade_in, fade_out, tint_to, blink, jump_to, jump_by and stop_actions. Durations are specified in seconds. See the [UI chapter](docs/ui.md) for the full reference.
+Node handles also support Cocos2d actions such as move_to, move_by, scale_to, rotate_to, fade_to, fade_in, fade_out, tint_to, blink, jump_to, jump_by and stop_actions. Durations are specified in seconds. See the [native UI chapter](docs/04-native-ui/index.md) for the full reference.
