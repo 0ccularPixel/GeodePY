@@ -283,7 +283,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
         text_value = (_literal(kwargs["text"], filename, statement.lineno)
                       if call.func.attr in {"info_button", "pause_menu_button"} and "text" in kwargs
-                      else "Quote" if call.func.attr == "info_button"
+                      else "Quote" if call.func.attr in {"info_button", "pause_menu_button"}
                       else _literal(call.args[0], filename, statement.lineno))
         if not isinstance(text_value, str):
             raise GeodePyError("UI text or sprite path must be a literal string.", filename=filename, line=statement.lineno, code="GPY1102")
@@ -291,7 +291,7 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
             raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
         allowed = {"position", "id", "scale", "parent", "parent_id", "relative", "page_layer_id", "page_layer_class"}
-        if call.func.attr == "info_button":
+        if call.func.attr in {"info_button", "pause_menu_button"}:
             allowed.add("text")
         if call.func.attr in {"button", "toggle", "image_button", "info_button", "pause_menu_button"}:
             allowed.add("on_click")
