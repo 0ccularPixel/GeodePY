@@ -280,3 +280,11 @@ def on_keybind(setting_id: str):
         setattr(function, "__geodepy_keybind__", setting_id)
         return function
     return decorate
+
+
+def page(page_id: str):
+    """Declare a lazily-created native Cocos2d page layer."""
+    def decorate(function: F) -> F:
+        setattr(function, "__geodepy_page__", page_id)
+        return function
+    return decorate
