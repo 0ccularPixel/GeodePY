@@ -228,7 +228,7 @@ def _new_project_wizard() -> int:
     default_id = re.sub(r"[^A-Za-z0-9_.-]+", "-", name.lower()).strip("-.") or "username.my-mod"
     mod_id = _UI.prompt("Mod ID", default_id)
     developer = _UI.prompt("Developer", "Developer")
-    description = _UI.prompt("Description", "A Geometry Dash Geode mod authored with GeodePy.")
+    description = _UI.prompt("Description", "A Geometry Dash Geode mod.")
     version = _UI.prompt("Mod version", "v1.0.0")
     geode_version = _UI.prompt("Geode version", "6.1.0")
     gd_version = _UI.prompt("GD version", "2.2091")
@@ -261,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     init_parser.add_argument("--id", required=True, dest="mod_id")
     init_parser.add_argument("--name", required=True)
     init_parser.add_argument("--developer", required=True)
-    init_parser.add_argument("--description", default="A Geometry Dash Geode mod authored with GeodePy.")
+    init_parser.add_argument("--description", default="A Geometry Dash Geode mod.")
     init_parser.add_argument("--version", default="v1.0.0")
     init_parser.add_argument("--geode-version", default="6.1.0")
     init_parser.add_argument("--gd-version", default="2.2091")
