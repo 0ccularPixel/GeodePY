@@ -46,7 +46,7 @@ def test_notify_uses_geode_notification_api_and_supports_named_options():
     )
     result = compile_source(source, "notify.py")
     assert "#include <Geode/ui/Notification.hpp>" in result["cpp"]
-    assert "geode::Notification::create(\\"Saved!\\", geode::NotificationIcon::Success, static_cast<float>(2.5))" in result["cpp"]
+    assert 'geode::Notification::create("Saved!", geode::NotificationIcon::Success, static_cast<float>(2.5))' in result["cpp"]
     assert "gpyNotification->show();" in result["cpp"]
 
 
