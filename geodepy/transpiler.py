@@ -133,7 +133,7 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner"}:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node"}:
             return "CCNode*"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -382,6 +382,25 @@ class FunctionTranspiler:
             return value + ".empty()"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
             name = node.func.attr
+            if name == "container":
+                if node.args or node.keywords:
+                    self.fail("geodepy.container expects no arguments.", node)
+                return "CCNode::create()"
+            if name == "label_node":
+                if len(node.args) not in {1, 2} or node.keywords:
+                    self.fail("geodepy.label_node expects text and optional font name.", node)
+                text_node = node.args[0]
+                text_value = self.expression(text_node)
+                if self.infer_type(text_node) == "std::string":
+                    text_value += ".c_str()"
+                font_node = node.args[1] if len(node.args) == 2 else ast.Constant("bigFont.fnt")
+                if not isinstance(font_node, ast.Constant) or not isinstance(font_node.value, str):
+                    self.fail("geodepy.label_node font must be a literal string.", font_node)
+                return "CCLabelBMFont::create(" + text_value + ", " + _cpp_string(font_node.value) + ")"
+            if name == "sprite_node":
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
+                return "CCSprite::createWithSpriteFrameName(" + _cpp_string(node.args[0].value) + ")"
             if name == "nine_slice":
                 if len(node.args) not in {3, 4} or node.keywords:
                     self.fail("geodepy.nine_slice expects frame, width, height and optional inset.", node)
@@ -664,6 +683,27 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name == "web_request":
+            if len(call.args) != 4 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str) or not isinstance(call.args[3], ast.Name):
+                self.fail("geodepy.web_request expects literal method, URL, body and a named response callback.", node)
+            method = call.args[0].value.upper()
+            if method not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
+                self.fail("web_request method must be GET, POST, PUT, PATCH or DELETE.", call.args[0])
+            url = self.expression(call.args[1])
+            body = self.expression(call.args[2])
+            if self.infer_type(call.args[1]) == "std::string":
+                url += ".c_str()"
+            if self.infer_type(call.args[2]) == "std::string":
+                body += ".c_str()"
+            callback = re.sub(r"[^A-Za-z0-9_]", "_", call.args[3].id)
+            return [
+                indent + "geode::async::spawn(geode::utils::web::WebRequest().bodyString(" + body + ").send(" + _cpp_string(method) + ", " + url + "),",
+                indent + "    [](geode::utils::web::WebResponse gpyResponse) {",
+                indent + "        auto gpyResult = gpyResponse.string();",
+                indent + "        std::string gpyBody = gpyResult.isOk() ? gpyResult.unwrap() : std::string();",
+                indent + "        gpy_web_response_" + callback + "(std::move(gpyBody), gpyResponse.code());",
+                indent + "    });",
+            ]
         if name == "web_get":
             if len(call.args) != 2 or call.keywords or not isinstance(call.args[1], ast.Name):
                 self.fail("geodepy.web_get expects a URL and a named @geodepy.on_web_response callback.", node)
