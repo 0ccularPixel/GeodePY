@@ -59,6 +59,40 @@ def test_unsupported_statement_is_reported():
         raise AssertionError("Expected GeodePyError")
 
 
+
+def test_compile_project_converts_python_settings_list_to_geode_manifest_object(tmp_path):
+    (tmp_path / "mod.json").write_text(json.dumps({
+        "id": "old.id", "name": "Old", "version": "v1.0.0", "dependencies": {}
+    }), encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text("project(Test)", encoding="utf-8")
+    (tmp_path / "main.py").write_text('''
+import geodepy
+geodepy.name = "Keybind test"
+geodepy.id = "test.keybind"
+geodepy.settings = [
+    {"id": "open-panel", "type": "keybind", "name": "Open panel",
+     "default": "Ctrl+Shift+P", "category": "universal"},
+]
+@geodepy.on_keybind("open-panel")
+def open_panel():
+    geodepy.log("Pressed")
+@geodepy.on_load
+def on_load():
+    pass
+''', encoding="utf-8")
+
+    compile_project(tmp_path)
+    manifest = json.loads((tmp_path / "mod.json").read_text(encoding="utf-8"))
+    assert manifest["settings"] == {
+        "open-panel": {
+            "type": "keybind",
+            "name": "Open panel",
+            "default": "Ctrl+Shift+P",
+            "category": "universal",
+        }
+    }
+
+
 def test_compile_project_updates_manifest_and_generates_cpp(tmp_path):
     (tmp_path / "mod.json").write_text(json.dumps({
         "id": "old.id", "name": "Old", "version": "v1.0.0", "dependencies": {}
@@ -72,6 +106,7 @@ def test_compile_project_updates_manifest_and_generates_cpp(tmp_path):
     assert generated_ids.is_file()
     assert 'inline constexpr char play_button[] = "play-button";' in generated_ids.read_text(encoding="utf-8")
     assert manifest["id"] == "username.mod_name"
+    assert isinstance(manifest.get("settings", {}), dict)
     assert manifest["description"] == "Example Desc"
     assert manifest["early-load"] is True
     assert manifest["incompatibilities"] == {"old.broken-mod": ">=v1.0.0"}
