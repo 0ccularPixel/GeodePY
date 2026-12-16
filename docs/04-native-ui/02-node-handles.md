@@ -57,3 +57,10 @@ def build_panel():
 Factories: `nine_slice(frame, width, height, inset=16)`, `text_input(width, placeholder="")`, `scroll_layer(width, height)` and `loading_spinner(size=32)`. Handles support Cocos2d transforms and `add_child(child)`. TextInput handles support `set_string`, `get_string`, `set_filter`, `set_max_char_count`, `focus` and `unfocus`. ScrollLayer handles support `add_scroll_child`, `scroll_to_top`, `scroll_to_from_top` and `enable_scroll_wheel`. NineSlice handles support `set_repeat_center`.
 
 This is an initial UI construction surface, not a complete wrapper for every TextInput event, ScrollLayer layout or NineSlice property. Use the SDK header directly for unwrapped members.
+
+
+Additional TextInput methods: `set_placeholder`, `set_label`, `set_enabled`, `set_numeric_mode`, `set_multiline`, `set_wrap`, `set_password_mode`, `set_display_emojis`, `set_font_scale` and `set_placeholder_scale`.
+
+Additional ScrollLayer methods: `enable_touch_clipping`, `enable_scroll_clipping`, `set_stealing_touches` and `set_cancel_touch_limit`.
+
+NineSlice also supports `set_scale_multiplier`. These are thin wrappers around the corresponding Geode 6.1.0 methods; consult the SDK header for parameter semantics and platform-specific behavior.
