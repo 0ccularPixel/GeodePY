@@ -26,3 +26,8 @@ if geodepy.is_mod_loaded("geode.custom-keybinds"):
 ~~~
 
 is_mod_installed lowers to Loader::isModInstalled; is_mod_loaded lowers to Loader::isModLoaded. A mod can be installed but disabled or unable to load. Check the loaded state before accessing its runtime API.
+
+---
+
+| [Prev Page](02-state-and-settings.md) | 3.3 - Mod Integrations | [Next Page](../api-reference.md) |
+|:---|:---:|---:|
