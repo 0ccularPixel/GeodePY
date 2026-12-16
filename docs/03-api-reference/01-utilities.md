@@ -17,3 +17,11 @@ geodepy.notify("Loading...", icon="loading", duration=0)
 The icon can be "none", "loading", "success", "warning", "error" or "info". The default is "info". Duration is measured in seconds; the default is 1.8 seconds. A duration of 0 leaves the notification visible until it is hidden by native code or otherwise removed by the notification system. This wraps Geode 6.1.0's Notification API.
 
 Use native logging for diagnostics rather than printing to Python stdout; the finished mod has no Python interpreter.
+
+## Opening external links
+
+~~~python
+geodepy.open_url("https://docs.geode-sdk.org/")
+~~~
+
+This uses Geode's safe browser utility, which accepts supported URL schemes such as HTTP, HTTPS and mailto.
