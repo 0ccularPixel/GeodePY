@@ -388,8 +388,14 @@ class FunctionTranspiler:
             if name in {"imgui_begin", "imgui_button", "imgui_collapsing_header"}:
                 if len(node.args) != 1 or node.keywords:
                     self.fail(f"geodepy.{name} expects one label/title string.", node)
+                label_node = node.args[0]
+                label = self.expression(label_node)
+                if self.infer_type(label_node) == "std::string" and not (
+                    isinstance(label_node, ast.Constant) and isinstance(label_node.value, str)
+                ):
+                    label += ".c_str()"
                 return {"imgui_begin": "ImGui::Begin", "imgui_button": "ImGui::Button",
-                        "imgui_collapsing_header": "ImGui::CollapsingHeader"}[name] + "(" + self.expression(node.args[0]) + ")"
+                        "imgui_collapsing_header": "ImGui::CollapsingHeader"}[name] + "(" + label + ")"
             if name in {"imgui_checkbox", "imgui_slider_float", "imgui_slider_int"}:
                 expected = 2 if name == "imgui_checkbox" else 4
                 if len(node.args) != expected or node.keywords:
@@ -588,10 +594,12 @@ class FunctionTranspiler:
                 if len(call.args) != 1 or call.keywords:
                     self.fail(f"geodepy.{name} expects one text argument.", node)
                 value = self.expression(call.args[0])
-                if self.infer_type(call.args[0]) == "std::string":
+                if self.infer_type(call.args[0]) == "std::string" and not (
+                    isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str)
+                ):
                     value += ".c_str()"
                 cpp_call = ("ImGui::TextUnformatted(" + value + ")" if name == "imgui_text"
-                            else "ImGui::TextWrapped(" + value + ")")
+                            else "ImGui::TextWrapped(\"%s\", " + value + ")")
             elif name == "imgui_set_next_window_size":
                 if len(call.args) != 2 or call.keywords:
                     self.fail("geodepy.imgui_set_next_window_size expects width and height.", node)
