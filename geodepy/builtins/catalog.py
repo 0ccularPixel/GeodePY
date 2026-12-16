@@ -113,8 +113,8 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
     },
     "geodepy.open_game_menu": {
         "kind": "function", "cpp": "MenuLayer::openOptions",
-        "description": "Open a supported built-in Geometry Dash menu such as the main Settings or Video Settings screen.",
-        "signature": "open_game_menu(menu: str) -> None",
+        "description": "Open Settings or Video Settings, or activate/show a Cocos2d node by its node ID.",
+        "signature": "open_game_menu(target: str) -> None",
         "supported_by_prototype": True,
         "source": "https://gd.tcbot.pro/2.2091/win/GeometryDash.exe/broma/fn/MenuLayer%3A%3AopenOptions",
     },
