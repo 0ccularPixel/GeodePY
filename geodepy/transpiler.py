@@ -403,10 +403,21 @@ class FunctionTranspiler:
                 args = [self.expression(node.args[0]), "&" + self.expression(value_node)]
                 if name != "imgui_checkbox":
                     args.extend(self.expression(arg) for arg in node.args[2:])
-                cpp_name = {"imgui_checkbox": "ImGui::Checkbox",
-                            "imgui_slider_float": "ImGui::SliderFloat",
-                            "imgui_slider_int": "ImGui::SliderInt"}[name]
-                return cpp_name + "(" + ", ".join(args) + ")"
+                if name == "imgui_checkbox":
+                    return "ImGui::Checkbox(" + ", ".join(args) + ")"
+                if name == "imgui_slider_float":
+                    local = self.expression(value_node)
+                    return ("([&]() { float gpyImGuiValue = static_cast<float>(" + local + "); "
+                            "bool gpyImGuiChanged = ImGui::SliderFloat(" + args[0] + ", &gpyImGuiValue, "
+                            "static_cast<float>(" + args[2] + "), static_cast<float>(" + args[3] + ")); "
+                            "if (gpyImGuiChanged) " + local + " = static_cast<double>(gpyImGuiValue); "
+                            "return gpyImGuiChanged; }())")
+                local = self.expression(value_node)
+                return ("([&]() { int gpyImGuiValue = static_cast<int>(" + local + "); "
+                        "bool gpyImGuiChanged = ImGui::SliderInt(" + args[0] + ", &gpyImGuiValue, "
+                        "static_cast<int>(" + args[2] + "), static_cast<int>(" + args[3] + ")); "
+                        "if (gpyImGuiChanged) " + local + " = static_cast<long long>(gpyImGuiValue); "
+                        "return gpyImGuiChanged; }())")
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
             if node.keywords:
