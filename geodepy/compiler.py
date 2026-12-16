@@ -578,6 +578,12 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "notify")
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/ui/Notification.hpp>")
+    if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+           and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy"
+           and node.func.attr in {"json_parse", "json_get_string", "json_get_int", "json_get_number",
+                                  "json_get_bool", "json_has", "json_size", "json_string_at", "json_dump"}
+           for function in functions for node in ast.walk(function)):
+        generated.append("#include <matjson.hpp>")
     sdk_headers = {
         "nine_slice": "Geode/ui/NineSlice.hpp",
         "text_input": "Geode/ui/TextInput.hpp",
