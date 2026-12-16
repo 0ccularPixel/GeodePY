@@ -645,3 +645,32 @@ def on_load():
 '''
     with pytest.raises(GeodePyError, match="must reference a declared page ID"):
         compile_source(source, "unknown_page.py")
+
+
+def test_open_game_menu_targets_vanilla_settings_layer():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    geodepy.open_game_menu("settings")',
+    )
+    cpp = compile_source(source, "game_menu.py")["cpp"]
+    assert "#include <Geode/binding/MenuLayer.hpp>" in cpp
+    assert "gpyMenuLayer->openOptions(false);" in cpp
+    assert "getChildByType<MenuLayer>(0)" in cpp
+
+
+def test_open_game_menu_can_open_video_settings():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    geodepy.open_game_menu("video_settings")',
+    )
+    cpp = compile_source(source, "video_settings.py")["cpp"]
+    assert "gpyMenuLayer->openOptions(true);" in cpp
+
+
+def test_open_game_menu_rejects_unknown_targets():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    geodepy.open_game_menu("profile")',
+    )
+    with pytest.raises(GeodePyError, match="Unsupported game menu"):
+        compile_source(source, "unknown_game_menu.py")
