@@ -61,20 +61,46 @@ The Settings targets call Geometry Dash's `MenuLayer::openOptions(bool)` and req
 
 `open_page()` remains the separate API for constructing GeodePy-declared lazy page layers.
 
-## Switching between existing game pages by node ID
+## Switching between game menus and existing pages
 
-Use `geodepy.change_page(node_id)` when the destination already exists in the running scene and is identified by its Cocos2d node ID:
+Use `geodepy.change_page(target)` for either a known Geometry Dash menu class or an existing Cocos2d node ID. The class-name routes construct or open menus that are not already present in the running scene:
 
 ~~~python
-@geodepy.on_click
-def show_inventory():
-    geodepy.change_page("inventory-menu")
-
-@geodepy.on_click
-def show_upgrades():
-    geodepy.change_page("upgrades-menu")
+@geodepy.on_imgui
+def draw_overlay():
+    if geodepy.imgui_begin("Quick controls"):
+        if geodepy.imgui_button("Geode"):
+            geodepy.change_page("ModsLayer")
+        if geodepy.imgui_button("Garage"):
+            geodepy.change_page("GJGarageLayer")
+        if geodepy.imgui_button("Chests"):
+            geodepy.change_page("RewardsPage")
+    geodepy.imgui_end()
 ~~~
 
-For a node ID belonging to a `CCMenuItem`, GeodePy activates that item so the game's own navigation callback runs. For a regular page/container node, GeodePy makes that node visible and hides its sibling nodes under the same parent, treating those siblings as mutually exclusive pages. If the target has no parent, it is simply made visible.
+### Built-in class routes
 
-The target node must already exist in the running scene. This does not construct a new page; use `@geodepy.page` with `open_page()` when GeodePy should create the page layer itself. Unlike `open_game_menu()`, `change_page()` does not reserve names such as `"settings"`: its argument is always interpreted as a node ID.
+The current native factory registry supports:
+
+| Target | Behavior |
+| --- | --- |
+| `ModsLayer` | Opens Geode's mod browser using the public `geode::openModsList()` API. |
+| `GJGarageLayer` | Creates the garage scene and transitions to it. |
+| `RewardsPage` | Creates and displays the rewards/chests popup. |
+| `CreatorLayer` | Creates the Create menu scene and transitions to it. |
+| `SecretLayer` | Creates and transitions to the Vault scene. |
+| `SecretRewardsLayer` | Creates and transitions to the Treasure Room scene. |
+| `GauntletSelectLayer` | Opens the gauntlet selector (initial page). |
+| `LevelSelectLayer` | Opens the level selector (initial page). |
+| `LevelSearchLayer` | Opens the level search screen (default search mode). |
+| `ChallengesPage` | Creates and displays the quests/challenges popup. |
+
+Scene-based routes use a fade transition. Popup routes call the popup's native `show()` method. The factory list is deliberately explicit: different GD layers have different constructor arguments and display lifecycles, so GeodePy does not guess a constructor for arbitrary C++ class names.
+
+### Existing node IDs
+
+If `target` is not a registered class name, GeodePy treats it as a Cocos2d node ID in the running scene. If the node is a `CCMenuItem`, it activates it so the game's own navigation callback runs. Otherwise it makes the target visible and hides sibling nodes under the same parent.
+
+Node-ID routes require the node to have already been constructed. This fallback cannot instantiate a lazy game layer from its class name. For a new menu class that is not in the built-in registry, use its actual navigation button/node ID or add a verified native route using `geodepy.cpp()`. Use `@geodepy.page` and `open_page()` for GeodePy-owned lazy pages.
+
+The class registry targets the Geometry Dash 2.2091 bindings and is not a universal runtime reflection system. A menu with required runtime data (for example, a specific level object or player account ID) needs that data supplied by a dedicated API rather than a guessed default.
