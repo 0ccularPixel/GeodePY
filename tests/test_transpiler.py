@@ -259,3 +259,13 @@ geodepy.log(f"{name} {count} {ratio} {enabled} {has_count} {size} {first} {encod
     assert ".contains(" in cpp
     assert ".size()" in cpp
     assert ".dump(static_cast<int>(" in cpp
+
+def test_mod_save_directory_file_helpers():
+    cpp = _compile("""
+contents = geodepy.read_file("cache/data.json", "{}")
+saved = geodepy.write_file("cache/data.json", contents)
+geodepy.log(contents)
+""")
+    assert "#include <Geode/utils/file.hpp>" in cpp
+    assert "geode::utils::file::readString(Mod::get()->getSaveDir()" in cpp
+    assert "geode::utils::file::writeString(Mod::get()->getSaveDir()" in cpp
