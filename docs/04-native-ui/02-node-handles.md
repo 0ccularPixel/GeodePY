@@ -147,3 +147,8 @@ if updated:
 ~~~
 
 Paths are intended to be relative filenames inside the mod's save directory. `read_file` returns the default when reading fails; `write_file` returns whether Geode's write operation succeeded. These wrappers do not create missing parent directories, provide binary I/O, or expose arbitrary filesystem access. Keep user-controlled paths validated by your own mod before passing them to file helpers.
+
+---
+
+| [Prev Page](01-controls-and-layout.md) | 4.2 - Node Handles | [Next Page](03-actions.md) |
+|:---|:---:|---:|
