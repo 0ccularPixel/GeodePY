@@ -482,6 +482,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         page_class = ui_elements[0]["page_layer_class"]
         page_layer_id = ui_elements[0]["page_layer_id"]
         page_hook = "GeodePy" + page_class
+        failure_return = "return;" if page_class == "PauseLayer" else "return true;"
         append_mapped("class $modify(" + page_hook + ", " + page_class + ") {")
         if page_class == "PauseLayer":
             append_mapped("    void customSetup() {")
@@ -518,7 +519,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 append_mapped("        auto " + parent_var + " = gpyPageLayer->getChildByIDRecursive(" + json.dumps(element["parent_id"]) + ");", element["line"])
             if element["parent"] in {"bottom-menu", "custom"}:
                 missing_id = "bottom-menu" if element["parent"] == "bottom-menu" else element["parent_id"]
-                append_mapped("        if (!" + parent_var + ") { log::error(\"GeodePy: parent node ID '{}' was not found under page layer '{}'\", " + json.dumps(missing_id) + ", " + json.dumps(page_layer_id or page_class) + "); return; }")
+                append_mapped("        if (!" + parent_var + ") { log::error(\"GeodePy: parent node ID '{}' was not found under page layer '{}'\", " + json.dumps(missing_id) + ", " + json.dumps(page_layer_id or page_class) + "); " + failure_return + " }")
             else:
                 append_mapped("        if (!" + parent_var + ") { log::error(\"GeodePy: generated menu parent is missing\"); return; }")
             if element["relative"]:
@@ -553,7 +554,7 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
                 append_mapped("                        gpyButtonMenu->addChild(gpyInfoButton);")
                 append_mapped("                        gpyInfoButton->setPosition(" + position_var + ");")
                 append_mapped("                        gpyButtonMenu->updateLayout();")
-                append_mapped("                    } else { log::error(\"GeodePy: parent node for info_button is not a CCMenu\"); return; }")
+                append_mapped("                    } else { log::error(\"GeodePy: parent node for info_button is not a CCMenu\"); " + failure_return + " }")
                 append_mapped("                }")
                 append_mapped("            }")
             elif element["kind"] == "image_button":
