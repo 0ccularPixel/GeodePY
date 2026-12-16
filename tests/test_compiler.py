@@ -405,3 +405,93 @@ def on_load():
     cpp = compile_source(source, "pause_layer.py")["cpp"]
     assert "class $modify(GeodePyPauseLayer, PauseLayer)" in cpp
     assert "void customSetup()" in cpp
+
+
+def test_imgui_callback_generates_native_draw_loop_and_scalar_widgets():
+    source = '''
+import geodepy
+geodepy.name = "ImGui"
+geodepy.id = "test.imgui"
+geodepy.settings = [
+    {"id": "enabled", "type": "bool", "name": "Enabled", "default": True},
+    {"id": "amount", "type": "float", "name": "Amount", "default": 1.0},
+]
+@geodepy.on_imgui
+def draw():
+    geodepy.imgui_set_next_window_size(420, 240)
+    if geodepy.imgui_begin("Test window"):
+        geodepy.imgui_text("Hello ImGui")
+        if geodepy.imgui_button("Click"):
+            geodepy.log("Clicked")
+        enabled = geodepy.get_setting("enabled", True)
+        if geodepy.imgui_checkbox("Enabled", enabled):
+            geodepy.set_setting("enabled", enabled)
+        amount = geodepy.get_setting("amount", 1.0)
+        if geodepy.imgui_slider_float("Amount", amount, 0.0, 2.0):
+            geodepy.set_setting("amount", amount)
+    geodepy.imgui_end()
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    result = compile_source(source, "imgui.py")
+    cpp = result["cpp"]
+    assert result["imgui"] is True
+    assert '#include <imgui-cocos.hpp>' in cpp
+    assert 'ImGuiCocos::get().setup([] {}).draw([] {' in cpp
+    assert 'ImGui::Begin("Test window")' in cpp
+    assert 'ImGui::Checkbox("Enabled", &gpy_enabled)' in cpp
+    assert 'ImGui::SliderFloat("Amount"' in cpp
+    assert 'ImGui::End();' in cpp
+
+
+def test_imgui_requires_a_parameterless_draw_callback():
+    source = VALID_SOURCE + '''
+@geodepy.on_imgui
+def draw(dt):
+    geodepy.imgui_text("Invalid")
+'''
+    with pytest.raises(GeodePyError, match="cannot declare Python parameters"):
+        compile_source(source, "imgui_params.py")
+
+
+def test_is_mod_loaded_generates_native_loader_check():
+    source = VALID_SOURCE.replace(
+        '    geodepy.log("hello")',
+        '    if geodepy.is_mod_loaded("author.optional-mod"):\n        geodepy.log("optional integration active")',
+    )
+    cpp = compile_source(source, "integration.py")["cpp"]
+    assert 'Loader::get()->isModLoaded("author.optional-mod")' in cpp
+
+
+def test_imgui_project_adds_cmake_dependency_once(tmp_path):
+    (tmp_path / "mod.json").write_text(json.dumps({
+        "id": "old.id", "name": "Old", "version": "v1.0.0", "dependencies": {}
+    }), encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text(
+        "project(Test)\nadd_library(Test SHARED src/main.cpp)\n"
+        "add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)\n"
+        "setup_geode_mod(${PROJECT_NAME})\n",
+        encoding="utf-8",
+    )
+    source = '''
+import geodepy
+geodepy.name = "ImGui project"
+geodepy.id = "test.imgui-project"
+@geodepy.on_imgui
+def draw():
+    if geodepy.imgui_begin("Window"):
+        geodepy.imgui_text("Ready")
+    geodepy.imgui_end()
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    (tmp_path / "main.py").write_text(source, encoding="utf-8")
+    compile_project(tmp_path)
+    cmake = (tmp_path / "CMakeLists.txt").read_text(encoding="utf-8")
+    assert cmake.count("GeodePy ImGui integration") == 1
+    assert "gh:matcool/gd-imgui-cocos" in cmake
+    compile_project(tmp_path)
+    cmake = (tmp_path / "CMakeLists.txt").read_text(encoding="utf-8")
+    assert cmake.count("GeodePy ImGui integration") == 1
