@@ -106,7 +106,7 @@ def create_search():
     search.set_callback(search_changed)
 ~~~
 
-`set_callback(handler)` connects a TextInput to a top-level `@geodepy.on_text_change` function. The handler receives the new text as a string and runs on the main thread. `scene_node(id)` finds an ID in the current running scene, allowing static event callbacks to update nodes created elsewhere. Node handles also support `set_id(id)` and `remove_all_children()`.
+`set_callback(handler)` connects a TextInput to a top-level `@geodepy.on_text_change` function. The handler receives the new text as a string and runs on the main thread. `set_enter_callback(handler)` uses the same handler signature but runs when the user presses Enter. Both callbacks receive the current input string. `scene_node(id)` finds an ID in the current running scene, allowing static event callbacks to update nodes created elsewhere. Node handles also support `set_id(id)` and `remove_all_children()`.
 
 ## JSON parsing and data access
 
