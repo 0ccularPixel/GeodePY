@@ -349,12 +349,40 @@ def _callback_body(function: ast.FunctionDef, filename: str, node_id_aliases: fr
     return compile_function_body(function, filename, base_indent=2, node_id_aliases=node_id_aliases)
 
 
-def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
+def compile_source(source: str, filename: str = "main.py", additional_sources: dict[str, str] | None = None) -> dict[str, Any]:
     try:
         tree = ast.parse(source, filename=filename)
     except SyntaxError as error:
         raise GeodePyError(error.msg, filename=filename, line=error.lineno, code="GPY0001") from error
     metadata, dependencies, includes, global_cpp = _extract_configuration(tree, filename)
+    additional_sources = additional_sources or {}
+    imported_functions = []
+    for module_name, module_source in additional_sources.items():
+        try:
+            module_tree = ast.parse(module_source, filename=module_name.replace(".", "/") + ".py")
+        except SyntaxError as error:
+            raise GeodePyError(error.msg, filename=module_name.replace(".", "/") + ".py",
+                               line=error.lineno, code="GPY0001") from error
+        for module_node in module_tree.body:
+            if isinstance(module_node, ast.FunctionDef):
+                imported_functions.append(module_node)
+            elif isinstance(module_node, ast.Expr) and isinstance(module_node.value, ast.Constant) and isinstance(module_node.value.value, str):
+                continue
+            elif isinstance(module_node, (ast.Import, ast.ImportFrom)):
+                if isinstance(module_node, ast.Import) and all(alias.name == "geodepy" for alias in module_node.names):
+                    continue
+                if isinstance(module_node, ast.ImportFrom) and (
+                    module_node.module == "geodepy" or (module_node.module or "").startswith("src.")
+                ):
+                    continue
+                raise GeodePyError("Modules under src/ may only import geodepy or other src modules.",
+                                   filename=module_name.replace(".", "/") + ".py",
+                                   line=module_node.lineno, code="GPY1009")
+            else:
+                raise GeodePyError("Modules under src/ may contain function definitions and imports only.",
+                                   filename=module_name.replace(".", "/") + ".py",
+                                   line=getattr(module_node, "lineno", None), code="GPY1012")
+    tree.body.extend(imported_functions)
     node_id_aliases = set()
     for top_level in tree.body:
         if isinstance(top_level, ast.Import):
@@ -374,8 +402,16 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
             ):
                 for alias in top_level.names:
                     node_id_aliases.add(alias.asname or "node_ids")
+            elif top_level.level == 0 and top_level.module in additional_sources and all(
+                alias.asname is None or alias.asname == alias.name for alias in top_level.names
+            ):
+                available = {function.name for function in imported_functions}
+                missing = [alias.name for alias in top_level.names if alias.name not in available]
+                if missing:
+                    raise GeodePyError("Imported function(s) not found: " + ", ".join(missing),
+                                       filename=filename, line=top_level.lineno, code="GPY1013")
             else:
-                raise GeodePyError("Only 'from geodepy import node_ids' is supported in compiled Python files.",
+                raise GeodePyError("Only 'from geodepy import node_ids' and 'from src.module import function' imports are supported.",
                                    filename=filename, line=top_level.lineno, code="GPY1009")
     node_id_aliases = frozenset(node_id_aliases)
     functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
@@ -386,8 +422,17 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         if isinstance(node, ast.FunctionDef) and not any(
             _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "page")
         ) and not _has_hook_decorator(node):
-            raise GeodePyError("Every compiled function must use a GeodePy lifecycle, click or hook decorator.",
-                               filename=filename, line=node.lineno, code="GPY1010")
+            # Plain functions are native helper functions. Their parameter types
+            # are explicit annotations so the generated C++ signature is stable.
+            if node.args.vararg or node.args.kwarg or node.args.kwonlyargs or node.args.posonlyargs or node.args.defaults or node.args.kw_defaults:
+                raise GeodePyError("Native helper functions support annotated positional parameters without defaults.",
+                                   filename=filename, line=node.lineno, code="GPY1012")
+            if any(arg.annotation is None for arg in node.args.args):
+                raise GeodePyError("Every native helper parameter needs a type annotation (str, int, float or bool).",
+                                   filename=filename, line=node.lineno, code="GPY1012")
+    helper_functions = [n for n in functions if not any(
+        _decorated(n, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "page")
+    ) and not _has_hook_decorator(n)]
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
     menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
     imgui_handlers = [n for n in functions if _decorated(n, "on_imgui")]
@@ -643,6 +688,39 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         for native_line in native.splitlines() or [""]:
             append_mapped(native_line, pyline)
 
+    helper_types = {"str": "std::string", "int": "long long", "float": "double",
+                    "double": "double", "bool": "bool"}
+    helper_signatures = {}
+    for helper in helper_functions:
+        parameters = []
+        for argument in helper.args.args:
+            annotation = argument.annotation
+            if not isinstance(annotation, ast.Name) or annotation.id not in helper_types:
+                raise GeodePyError("Native helper annotations must be str, int, float, double or bool.",
+                                   filename=filename, line=helper.lineno, code="GPY1012")
+            parameters.append((argument.arg, helper_types[annotation.id]))
+        return_type = "void"
+        if helper.returns is not None:
+            if isinstance(helper.returns, ast.Constant) and helper.returns.value is None:
+                return_type = "void"
+            elif isinstance(helper.returns, ast.Name) and helper.returns.id in helper_types:
+                return_type = helper_types[helper.returns.id]
+            else:
+                raise GeodePyError("Native helper return annotations must be str, int, float, double, bool or None.",
+                                   filename=filename, line=helper.lineno, code="GPY1012")
+        helper_signatures[helper.name] = (parameters, return_type)
+    for helper in helper_functions:
+        parameters, return_type = helper_signatures[helper.name]
+        signature = ", ".join(cpp_type + " " + name for name, cpp_type in parameters)
+        append_mapped("static " + return_type + " " + helper.name + "(" + signature + ");", helper.lineno)
+    for helper in helper_functions:
+        parameters, return_type = helper_signatures[helper.name]
+        signature = ", ".join(cpp_type + " " + name for name, cpp_type in parameters)
+        append_mapped("static " + return_type + " " + helper.name + "(" + signature + ") {", helper.lineno)
+        for line in compile_function_body(helper, filename, base_indent=1,
+                                          parameters=tuple(parameters), return_type=return_type):
+            append_mapped(line, helper.lineno)
+        append_mapped("}", helper.lineno)
     for handler in text_change_handlers:
         callback_name = "gpy_text_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string const& value);", handler.lineno)
