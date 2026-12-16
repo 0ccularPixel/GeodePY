@@ -202,6 +202,7 @@ Useful commands:
 
 ~~~powershell
 geodepy doctor
+geodepy new
 geodepy init C:/Mods/MyMod --id username.my-mod --name MyMod --developer Username
 geodepy apis
 geodepy deps
@@ -213,6 +214,7 @@ geodepy scan-sdk C:/GeodeSDK
 geodepy scan-header C:/GeodeSDK/loader/include/Geode/Geode.hpp
 geodepy compile C:/Mods/MyMod
 geodepy build C:/Mods/MyMod
+geodepy build C:/Mods/MyMod --menu
 geodepy test C:/Mods/MyMod
 geodepy run C:/Mods/MyMod
 ~~~
