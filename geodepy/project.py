@@ -291,8 +291,8 @@ setup_geode_mod(${{PROJECT_NAME}})
         "main.py": _entrypoint(template, mod_id=mod_id, name=name, developer=developer,
             description=description, version=version, geode_version=geode_version, gd_version=gd_version),
         ".gitignore": "build/\nbuild-*/\ncompiled/\n.geodepy/\n.geodepy-map.json\n__pycache__/\n*.py[cod]\n",
-        "about.md": f"# {name}\n\n{description}\n\nAuthored with GeodePy.\n",
-        "README.md": f"# {name}\n\n{description}\n\nBuild with: geodepy build .\n",
+        "about.md": f"# {name}\n\n{description}\n",
+        "README.md": f"# {name}\n\n{description}\n",
     }
     existing = [filename for filename in [*files, "src/main.cpp"] if (root / filename).exists()]
     if existing:
