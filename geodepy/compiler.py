@@ -678,6 +678,15 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         and node.func.attr in sdk_headers
     }
     generated.extend("#include <" + header + ">" for header in sorted(used_sdk_headers))
+    node_methods = {node.func.attr for function in functions for node in ast.walk(function)
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in {"set_row_layout", "set_column_layout", "update_layout",
+                                           "move_to_eased", "scale_to_eased", "fade_to_eased", "rotate_to_eased"}}
+    if node_methods & {"set_row_layout", "set_column_layout", "update_layout"}:
+        generated.append("#include <Geode/ui/Layout.hpp>")
+    if node_methods & {"move_to_eased", "scale_to_eased", "fade_to_eased", "rotate_to_eased"}:
+        generated.extend(["#include <Geode/cocos/actions/CCActionEase.h>",
+                          "#include <Geode/cocos/actions/CCActionInterval.h>"])
     if any(isinstance(node, ast.Call) and (_is_geodepy_call(node, "web_get") or _is_geodepy_call(node, "web_request")
                                                or _is_geodepy_call(node, "web_request_ex") or _is_geodepy_call(node, "cancel_web_request"))
            for function in functions for node in ast.walk(function)):
