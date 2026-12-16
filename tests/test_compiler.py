@@ -108,7 +108,7 @@ def test_compile_project_converts_python_settings_list_to_geode_manifest_object(
     (tmp_path / "mod.json").write_text(json.dumps({
         "id": "old.id", "name": "Old", "version": "v1.0.0", "dependencies": {}
     }), encoding="utf-8")
-    (tmp_path / "CMakeLists.txt").write_text("project(Test)", encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text("project(Test)\nadd_library(${PROJECT_NAME} SHARED src/main.cpp)\nsetup_geode_mod(${PROJECT_NAME})", encoding="utf-8")
     (tmp_path / "main.py").write_text('''
 import geodepy
 geodepy.name = "Keybind test"
@@ -141,12 +141,16 @@ def test_compile_project_updates_manifest_and_generates_cpp(tmp_path):
     (tmp_path / "mod.json").write_text(json.dumps({
         "id": "old.id", "name": "Old", "version": "v1.0.0", "dependencies": {}
     }), encoding="utf-8")
-    (tmp_path / "CMakeLists.txt").write_text("project(Test)", encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text("project(Test)\nadd_library(${PROJECT_NAME} SHARED src/main.cpp)\nsetup_geode_mod(${PROJECT_NAME})", encoding="utf-8")
     (tmp_path / "main.py").write_text(VALID_SOURCE, encoding="utf-8")
     output = compile_project(tmp_path)
     manifest = json.loads((tmp_path / "mod.json").read_text(encoding="utf-8"))
     assert output.is_file()
-    generated_ids = tmp_path / "src" / "geodepy_node_ids.hpp"
+    assert output == tmp_path / "compiled" / "main.cpp"
+    cmake = (tmp_path / "CMakeLists.txt").read_text(encoding="utf-8")
+    assert "GEODEPY_COMPILED_SOURCES" in cmake
+    assert "compiled/*.cpp" in cmake
+    generated_ids = tmp_path / "compiled" / "geodepy_node_ids.hpp"
     assert generated_ids.is_file()
     assert 'inline constexpr char play_button[] = "play-button";' in generated_ids.read_text(encoding="utf-8")
     assert manifest["id"] == "username.mod_name"
@@ -936,3 +940,25 @@ def on_load():
     assert "setCallback([](std::string const& value)" in cpp
     assert "gpy_text_change_changed(value)" in cpp
     assert "static void gpy_text_change_changed(std::string const& value)" in cpp
+
+def test_compile_project_keeps_native_cpp_sources_in_src_and_links_compiled_output(tmp_path):
+    (tmp_path / "mod.json").write_text(json.dumps({
+        "id": "test.native-sources", "name": "Native sources",
+        "version": "v1.0.0", "dependencies": {}
+    }), encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text(
+        "project(Test)\\nadd_library(${PROJECT_NAME} SHARED src/main.cpp)\\nsetup_geode_mod(${PROJECT_NAME})",
+        encoding="utf-8",
+    )
+    (tmp_path / "main.py").write_text(VALID_SOURCE, encoding="utf-8")
+    native = tmp_path / "src" / "systems"
+    native.mkdir(parents=True)
+    (native / "network.cpp").write_text("void network_init() {}\\n", encoding="utf-8")
+
+    output = compile_project(tmp_path)
+
+    assert output == tmp_path / "compiled" / "main.cpp"
+    assert (native / "network.cpp").is_file()
+    cmake = (tmp_path / "CMakeLists.txt").read_text(encoding="utf-8")
+    assert 'src" "${CMAKE_CURRENT_SOURCE_DIR}/compiled' in cmake
+    assert "target_sources(${PROJECT_NAME} PRIVATE ${GEODEPY_COMPILED_SOURCES})" in cmake
