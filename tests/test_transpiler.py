@@ -205,6 +205,9 @@ def create_controls():
     scroll.add_scroll_child(spinner)
     scroll.scroll_to_top()
     panel.set_repeat_center(False)
+@geodepy.on_menu
+def menu():
+    geodepy.button("Build", on_click=create_controls)
 @geodepy.on_load
 def on_load():
     pass
