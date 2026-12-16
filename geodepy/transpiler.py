@@ -106,7 +106,7 @@ class FunctionTranspiler:
                 return "double"
             if node.func.attr == "random_int":
                 return "long long"
-            if node.func.attr in {"is_mod_loaded", "imgui_begin", "imgui_button", "imgui_checkbox",
+            if node.func.attr in {"is_mod_loaded", "is_mod_installed", "imgui_begin", "imgui_button", "imgui_checkbox",
                                   "imgui_slider_float", "imgui_slider_int", "imgui_collapsing_header"}:
                 return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -385,6 +385,10 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.is_mod_loaded expects one literal Geode mod ID.", node)
                 return "Loader::get()->isModLoaded(" + _cpp_string(node.args[0].value) + ")"
+            if name == "is_mod_installed":
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.is_mod_installed expects one literal Geode mod ID.", node)
+                return "Loader::get()->isModInstalled(" + _cpp_string(node.args[0].value) + ")"
             if name in {"imgui_begin", "imgui_button", "imgui_collapsing_header"}:
                 if len(node.args) != 1 or node.keywords:
                     self.fail(f"geodepy.{name} expects one label/title string.", node)
