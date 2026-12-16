@@ -16,3 +16,8 @@ The built-in dependency catalog includes:
 - **geode.custom-keybinds** — cross-platform custom keybind settings and input integration.
 
 Use the real Geode mod ID in dependency declarations. The catalog is convenience metadata, not a guarantee that a dependency's latest release supports every target game version. Check its Geode Index listing and public source before relying on an API.
+
+---
+
+| [Prev Page](02-api-discovery.md) | 6.3 - Compatibility | [Next Page](../07-build-and-tooling/index.md) |
+|:---|:---:|---:|
