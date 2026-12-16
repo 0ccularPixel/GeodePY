@@ -183,3 +183,37 @@ def on_load():
 '''
     cpp = compile_source(source)["cpp"]
     assert '!static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive("enabled-toggle"))->isToggled()' in cpp
+
+
+
+def test_geode_sdk_native_node_factories_and_methods():
+    source = """
+import geodepy
+@geodepy.on_click
+def create_controls():
+    panel = geodepy.nine_slice("square.png", 420, 300, 18)
+    search = geodepy.text_input(320, "Search mods")
+    scroll = geodepy.scroll_layer(420, 200)
+    spinner = geodepy.loading_spinner(28)
+    panel.add_child(search)
+    panel.add_child(scroll)
+    panel.add_child(spinner)
+    search.set_filter("abcdefghijklmnopqrstuvwxyz0123456789-_.")
+    search.set_max_char_count(80)
+    search.set_string("hello")
+    search.focus()
+    scroll.add_scroll_child(spinner)
+    scroll.scroll_to_top()
+    panel.set_repeat_center(False)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    from geodepy.compiler import compile_source
+    cpp = compile_source(source, "sdk_nodes.py")["cpp"]
+    assert "geode::NineSlice::createWithSpriteFrameName" in cpp
+    assert "geode::TextInput::create" in cpp
+    assert "geode::ScrollLayer::create" in cpp
+    assert "geode::LoadingSpinner::create" in cpp
+    assert "getClippingNode()->addChild" in cpp
+    assert "setMaxCharCount" in cpp
