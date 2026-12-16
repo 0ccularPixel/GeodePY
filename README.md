@@ -87,6 +87,36 @@ def on_load():
 
 GeodePy lowers this into a native `MenuLayer` hook, a `CCMenuItemSpriteExtra` button, a bitmap-font label and a C++ callback. UI positions are Cocos2d coordinates relative to the menu/layer. Callbacks support local scalar variables, arithmetic, comparisons, boolean expressions, if/else, while, range-based for loops, break/continue/return, logging levels, alerts, UI state operations, Geode settings, saved values and native C++ escape blocks. Unsupported statements produce source-located diagnostics.
 
+## Lazy pages and keybinds
+
+Create separate native page layers and only construct their controls when opened. Pages can be opened from buttons, other pages, or global keybinds:
+
+~~~python
+geodepy.settings = [
+    {"id": "open-tools", "type": "keybind", "name": "Open tools",
+     "default": "Ctrl+Shift+P", "category": "universal"}
+]
+
+@geodepy.page("tools")
+def tools_page():
+    geodepy.label("Tools", position=(0, 60))
+    geodepy.button("Back", on_click=close_tools, position=(0, -60))
+
+@geodepy.on_click
+def open_tools():
+    geodepy.open_page("tools")
+
+@geodepy.on_click
+def close_tools():
+    geodepy.close_page("tools")
+
+@geodepy.on_keybind("open-tools")
+def tools_shortcut():
+    geodepy.open_page("tools")
+~~~
+
+GeodePy compiles each page into a dedicated Cocos2d `CCLayer`. Its layer and controls are created on first open; an existing open page is reused, and closing removes it. Keybinds use Geode's built-in keybind settings, so players can rebind shortcuts in the mod settings without installing Custom Keybinds. The project wizard includes a **pages** template with this setup.
+
 ## Built-in node IDs
 
 The built-in node ID catalog is available through Python:
