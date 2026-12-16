@@ -1355,3 +1355,53 @@ def on_load():
 """
     with pytest.raises(GeodePyError, match="Unknown GameEvent type"):
         compile_source(source, "bad_game_event.py")
+
+
+def test_markdown_popup_uses_geode_mdpopup_and_confirm_callback():
+    source = """
+import geodepy
+geodepy.name = "Markdown popup"
+geodepy.id = "test.markdown-popup"
+@geodepy.on_confirm
+def clicked(accepted):
+    geodepy.log(accepted)
+@geodepy.on_click
+def show():
+    geodepy.markdown_popup("Info", "**Hello**", clicked, "Continue", "Close")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "markdown_popup.py")["cpp"]
+    assert "#include <Geode/ui/MDPopup.hpp>" in cpp
+    assert 'geode::MDPopup::create("Info", "**Hello**", "Close", "Continue"' in cpp
+    assert "gpy_confirm_clicked(confirmed)" in cpp
+
+
+def test_additional_cocos_actions_and_sprite_controls():
+    source = """
+import geodepy
+geodepy.name = "More actions"
+geodepy.id = "test.more-actions"
+@geodepy.on_click
+def animate():
+    sprite = geodepy.sprite_file("icon.png")
+    sprite.fade_in(0.2)
+    sprite.fade_out(0.4)
+    sprite.move_by_eased(0.5, 20, 30, 2)
+    sprite.rotate_by_eased(0.3, 90, 2)
+    sprite.tint_to_eased(0.5, 255, 128, 64, 2)
+    sprite.set_flip(True, False)
+    sprite.set_cascade_color(True)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "more_actions.py")["cpp"]
+    assert "CCFadeIn::create(static_cast<float>(0.2))" in cpp
+    assert "CCFadeOut::create(static_cast<float>(0.4))" in cpp
+    assert "CCMoveBy::create" in cpp
+    assert "CCRotateBy::create" in cpp
+    assert "CCTintTo::create" in cpp
+    assert "setFlipX(true)" in cpp
+    assert "setCascadeColorEnabled(true)" in cpp
