@@ -47,6 +47,7 @@ nav:
       - "7.1 CLI": 07-build-and-tooling/01-cli.md
       - "7.2 Build Control Center": 07-build-and-tooling/02-build-control-center.md
       - "7.3 Diagnostics": 07-build-and-tooling/03-diagnostics.md
+      - "7.4 Multi-file Projects": 07-build-and-tooling/04-multi-file-projects.md
   - "08. SDK and Compiler":
       - Overview: 08-sdk-and-compiler/index.md
       - "8.1 SDK Scanning": 08-sdk-and-compiler/01-sdk-scanning.md
