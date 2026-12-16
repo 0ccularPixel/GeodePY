@@ -77,3 +77,15 @@ row.add_child(title)
 ~~~
 
 `label_node(text, font="bigFont.fnt")` creates a bitmap-font label, `sprite_node(frame)` creates a sprite from a loaded frame, and `container()` creates a plain Cocos2d node. These are useful for building rows dynamically rather than declaring a fixed list at compile time.
+
+
+ScrollLayer list helpers:
+
+~~~python
+results = geodepy.scroll_layer(420, 240)
+results.set_default_list_layout(4)
+results.set_scroll_content_size(420, 900)
+results.add_scroll_child(row)
+~~~
+
+`add_scroll_child` adds a row to the ScrollLayer's actual content layer, rather than directly to the clipping viewport. `set_default_list_layout(gap)` uses Geode's built-in `createDefaultListLayout` helper, and `set_scroll_content_size(width, height)` sets the scrollable content extent.
