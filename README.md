@@ -22,4 +22,4 @@ Make sure your Geode SDK is configured, then check your setup:
 geodepy doctor
 ```
 
-For more information, visit the [documentation](docs/index.md).
+Read the [GeodePy documentation](docs/index.md) to get started.
