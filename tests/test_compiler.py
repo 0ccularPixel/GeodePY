@@ -1011,4 +1011,4 @@ def test_compile_project_loads_optional_src_python_modules(tmp_path):
 
     cpp = output.read_text(encoding="utf-8")
     assert "static void greet(std::string name);" in cpp
-    assert 'log::info("{}", "Hello " + name);' in cpp
+    assert 'log::info("{}", (std::string("Hello ") + name));' in cpp
