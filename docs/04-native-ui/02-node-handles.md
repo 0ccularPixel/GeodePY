@@ -107,3 +107,24 @@ def create_search():
 ~~~
 
 `set_callback(handler)` connects a TextInput to a top-level `@geodepy.on_text_change` function. The handler receives the new text as a string and runs on the main thread. `scene_node(id)` finds an ID in the current running scene, allowing static event callbacks to update nodes created elsewhere. Node handles also support `set_id(id)` and `remove_all_children()`.
+
+## JSON parsing and data access
+
+GeodePy exposes a small typed layer over Geode's `matjson::Value`. It is useful for decoding HTTP responses, mod metadata and configuration files without writing C++:
+
+~~~python
+response = geodepy.json_parse(body)
+if geodepy.json_has(response, "success"):
+    success = geodepy.json_get_bool(response, "success", False)
+    message = geodepy.json_get_string(response, "message", "No message")
+    count = geodepy.json_get_int(response, "count", 0)
+
+items = geodepy.json_parse('["alpha", "beta", "gamma"]')
+item_count = geodepy.json_size(items)
+first_item = geodepy.json_string_at(items, 0, "missing")
+formatted = geodepy.json_dump(response, 2)
+~~~
+
+Available helpers: `json_parse(source)`, `json_get_string(value, key, default)`, `json_get_int(...)`, `json_get_number(...)`, `json_get_bool(...)`, `json_has(value, key)`, `json_size(value)`, `json_string_at(value, index, default)` and `json_dump(value, indentation=2)`.
+
+The getters are intentionally typed and return the supplied default when a key is absent or has the wrong type. Keys must be literal strings so the compiler can validate and safely lower the call. `json_size` works for arrays and objects; `json_string_at` reads string array entries only. This is an initial read-oriented API: nested object handles, object iteration, JSON mutation and typed serialization are still planned. Parsing errors currently produce an empty object; use `geodepy.cpp()` with `matjson::Value::parse` if your mod needs detailed parse diagnostics.
