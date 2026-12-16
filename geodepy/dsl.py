@@ -531,3 +531,15 @@ def load_sprite_sheet(plist: str) -> None:
 def sprite_file(path: str):
     """Create a sprite from an image file path instead of a sprite-frame name."""
     raise RuntimeError("GeodePy resource calls are compiled into native C++.")
+
+
+def on_game_event(event_type: str):
+    """Register a callback for a Geode GameEvent type such as ModsLoaded or Exiting."""
+    def decorate(function: F) -> F:
+        setattr(function, "__geodepy_game_event__", event_type)
+        return function
+    return decorate
+
+def on_scene_change(function: F) -> F:
+    """Register a callback before the running scene is switched."""
+    return _mark("SceneChange", function)
