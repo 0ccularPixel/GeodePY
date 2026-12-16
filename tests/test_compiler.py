@@ -670,6 +670,10 @@ def test_change_page_uses_node_id_and_hides_sibling_pages():
     ("LevelSelectLayer", "LevelSelectLayer::scene(0)"),
     ("LevelSearchLayer", "LevelSearchLayer::scene(0)"),
     ("ChallengesPage", "ChallengesPage::create()"),
+    ("MoreOptionsLayer", "MoreOptionsLayer::create()"),
+    ("OptionsLayer", "OptionsLayer::create()"),
+    ("AccountLayer", "AccountLayer::create()"),
+    ("AchievementsLayer", "AchievementsLayer::create()"),
 ])
 def test_change_page_opens_known_game_menu_classes(target, expected):
     source = VALID_SOURCE.replace(
@@ -678,7 +682,8 @@ def test_change_page_opens_known_game_menu_classes(target, expected):
     )
     cpp = compile_source(source, "known_menu.py")["cpp"]
     assert expected in cpp
-    if target not in {"ModsLayer", "RewardsPage", "ChallengesPage"}:
+    if target not in {"ModsLayer", "RewardsPage", "ChallengesPage", "MoreOptionsLayer",
+                      "OptionsLayer", "AccountLayer", "AchievementsLayer"}:
         assert "CCDirector::sharedDirector()->replaceScene(" in cpp
     if target == "ModsLayer":
         assert "#include <Geode/ui/GeodeUI.hpp>" in cpp
