@@ -30,3 +30,30 @@ alpha = status.opacity()
 content_width/content_height return the node's size in Cocos2d points. anchor_x/anchor_y return normalized anchor coordinates. opacity is for RGBA nodes. If the node ID is missing, numeric getters return safe fallback values and boolean getters return False.
 
 Node IDs should be checked against the target game version and actual scene hierarchy. A valid ID in the catalog may still be absent from a particular runtime scene or modified by another mod.
+
+## Creating native Geode UI nodes at runtime
+
+~~~python
+@geodepy.on_click
+def build_panel():
+    panel = geodepy.nine_slice("GJ_square01.png", 420, 300, 18)
+    search = geodepy.text_input(320, "Search mods")
+    results = geodepy.scroll_layer(420, 200)
+    loading = geodepy.loading_spinner(28)
+
+    panel.set_position(0, 0)
+    panel.add_child(search)
+    panel.add_child(results)
+    panel.add_child(loading)
+
+    search.set_filter("abcdefghijklmnopqrstuvwxyz0123456789-_.")
+    search.set_max_char_count(80)
+    search.focus()
+
+    results.add_scroll_child(loading)
+    results.scroll_to_top()
+~~~
+
+Factories: `nine_slice(frame, width, height, inset=16)`, `text_input(width, placeholder="")`, `scroll_layer(width, height)` and `loading_spinner(size=32)`. Handles support Cocos2d transforms and `add_child(child)`. TextInput handles support `set_string`, `get_string`, `set_filter`, `set_max_char_count`, `focus` and `unfocus`. ScrollLayer handles support `add_scroll_child`, `scroll_to_top`, `scroll_to_from_top` and `enable_scroll_wheel`. NineSlice handles support `set_repeat_center`.
+
+This is an initial UI construction surface, not a complete wrapper for every TextInput event, ScrollLayer layout or NineSlice property. Use the SDK header directly for unwrapped members.
