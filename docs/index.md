@@ -26,3 +26,8 @@ GeodePy is a Python authoring layer and compiler toolchain for native Geometry D
 - Third-party public APIs are discovered from advertised headers; private implementation is not treated as stable API.
 
 The source documentation remains in GitHub Markdown and MkDocs configuration. The chapter-folder layout is intentionally portable to a future hosted documentation site.
+
+---
+
+|  | Documentation Home | [Next Page](01-getting-started/index.md) |
+|:---|:---:|---:|
