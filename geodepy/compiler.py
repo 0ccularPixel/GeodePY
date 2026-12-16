@@ -1460,4 +1460,21 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
             # target configuration after their existing add_library() call.
             cmake_text = cmake_text.rstrip() + "\n\n" + source_block
         _write_if_changed(cmake_path, cmake_text)
+    about_path = project / "about.md"
+    notice = """# Quotes
+
+Adds A button that shows you random motivational quotes each time.
+
+# NOTICE
+
+This mod was Authored and Built using GeodePY, An experimental python plugin that lets you code geode mods natively in python. Any mods you see made with this software may be extremely buggy or not work, as this compilation software is experimental. Every mod made with this software is marked in the description with this message as a warning.
+For more information, Visit: https://github.com/OccularPixel-zac/GeodePY
+Thank You."""
+    if about_path.is_file():
+        about_text = about_path.read_text(encoding="utf-8")
+        about_text = re.sub(r"(?im)^Authored with GeodePy\\.?\\s*\\n?", "", about_text)
+        if "# NOTICE" not in about_text:
+            about_text = about_text.rstrip() + "\\n\\n" + notice + "\\n"
+            _write_if_changed(about_path, about_text)
+
     return cpp_path
