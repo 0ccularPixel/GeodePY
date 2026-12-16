@@ -194,3 +194,30 @@ def pause_menu():
 ~~~
 
 All UI declarations in one `@geodepy.on_menu` function must use the same page-layer target because they share one generated C++ hook. Separate handlers can target separate layers. `MenuLayer` is injected from `init()`; `PauseLayer` is injected from `customSetup()` so its `right-button-menu` is already available. Other layer classes currently use an `init()` hook and must expose a compatible signature and Geode modify header in the SDK.
+
+
+### Pause menu circular button shortcut
+
+Use `geodepy.pause_menu_button()` to add a circular button to the standard Geometry Dash pause-menu hierarchy without manually specifying the layer or parent each time:
+
+~~~python
+@geodepy.on_menu
+def pause_menu():
+    geodepy.pause_menu_button(text="Quote", on_click=show_quote)
+
+@geodepy.on_click
+def show_quote():
+    geodepy.alert("Quote", "Hello!")
+~~~
+
+The shortcut defaults to `PauseLayer` → recursively located `mainlayer` → recursively located `right-button-menu`. It validates that the final parent is a `CCMenu`, inserts the circular menu item, sets its position, and refreshes the menu layout. Missing node IDs or an incompatible parent are logged as errors; GeodePy does not silently attach the button to the wrong layer. If a game version or custom layout uses different node IDs, override `parent_id` and/or `page_layer_id`:
+
+~~~python
+geodepy.pause_menu_button(
+    text="Quote", on_click=show_quote,
+    page_layer_id="mainlayer",
+    parent_id="right-button-menu",
+)
+~~~
+
+For other custom UI parents, use the general `parent="custom"` and `parent_id` options documented above.
