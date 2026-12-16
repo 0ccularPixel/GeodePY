@@ -106,6 +106,13 @@ BUILTIN_APIS: dict[str, dict[str, Any]] = {
         "description": "GMD file API distributed as a Geode Index dependency.",
         "source": "https://docs.geode-sdk.org/mods/dependencies/",
     },
+    "geodepy.web_get": {
+        "kind": "function", "cpp": "geode::utils::web::WebRequest / geode::async::spawn",
+        "description": "Perform a non-blocking GET request and dispatch the response body and HTTP status to a native callback on the main thread.",
+        "signature": "web_get(url, callback)",
+        "supported_by_prototype": True,
+        "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/utils/web.hpp",
+    },
     "geodepy.open_url": {
         "kind": "function", "cpp": "geode::utils::web::openLinkInBrowser",
         "description": "Open a safe HTTP, HTTPS or mailto URL in the system browser.",
