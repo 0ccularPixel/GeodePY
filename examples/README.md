@@ -1,13 +1,28 @@
-# Examples
+# GeodePy examples
 
-Each example is a small Python-authored native Geode mod source file.
+Every example is Python-authored source that GeodePy compiles into a native Geode mod. The examples are reference projects, not standalone .geode packages: compile them inside a Geode project containing `mod.json` and `CMakeLists.txt`.
 
 | Example | Demonstrates |
 |---|---|
-| hello | Minimal mod-load callback and logging |
-| menu_buttons | Main-menu label, text button, toggle, alert and UI state |
-| gameplay_hook | Explicit typed PlayLayer hooks |
-| gameplay_basics | on_update, delta time, saved values and native helper calls |
-| node_handles | Python-style Cocos2d node lookup and method calls |
+| `hello` | Mod metadata, load callback and logging |
+| `menu_buttons` | Main-menu controls, toggles, callbacks and UI state |
+| `gameplay_basics` | Per-frame update, delta time and persistent values |
+| `gameplay_hook` | Typed native PlayLayer hooks |
+| `node_handles` | Python-style Cocos2d node handles and actions |
+| `qol_toolkit` | User settings, saved data, toggles and alerts |
+| `mod_integrations` | Optional dependencies and runtime loaded-mod checks |
+| `imgui_overlay` | Dear ImGui windows, widgets and persistent settings |
 
-Compile an example inside a Geode project that has a valid mod.json and CMakeLists.txt. The example source alone is not a complete packaged mod.
+## ImGui example requirements
+
+The `imgui_overlay` example uses the `@geodepy.on_imgui` lifecycle and the `gd-imgui-cocos` CMake integration. GeodePy adds the package to the project's CMake configuration when it compiles an ImGui callback. The first native configure/build downloads the dependency, so it requires network access.
+
+The ImGui draw callback runs every frame. Keep it lightweight; use Geode settings or saved values for persistent state rather than relying on ordinary local variables to persist between frames.
+
+## Build an example
+
+1. Create a project with `geodepy new` and choose the matching template, or create a standard Geode project.
+2. Copy the example's `main.py` into that project.
+3. Run `geodepy build .`.
+
+For the ImGui example, use the `imgui` project template or copy the ImGui-specific CMake integration from the generated project.
