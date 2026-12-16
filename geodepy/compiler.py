@@ -994,7 +994,31 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
     if not isinstance(manifest, dict):
         raise GeodePyError("mod.json root must be an object.", filename=str(manifest_path), code="GPY2003")
     for key, value in result["metadata"].items():
-        if value is not None:
+        if value is None:
+            continue
+        if key == "settings" and isinstance(value, list):
+            # Python authoring uses a convenient list with an explicit "id"
+            # field; Geode's mod.json schema requires an object keyed by ID.
+            settings_object = {}
+            for index, setting in enumerate(value):
+                if not isinstance(setting, dict):
+                    raise GeodePyError(
+                        f"Setting at index {index} must be an object.",
+                        filename=str(source_path), code="GPY2011")
+                setting_id = setting.get("id")
+                if not isinstance(setting_id, str) or not setting_id.strip():
+                    raise GeodePyError(
+                        f"Setting at index {index} needs a non-empty string 'id'.",
+                        filename=str(source_path), code="GPY2011")
+                if setting_id in settings_object:
+                    raise GeodePyError(
+                        f"Duplicate setting ID {setting_id!r}.",
+                        filename=str(source_path), code="GPY2011")
+                settings_object[setting_id] = {
+                    key: item for key, item in setting.items() if key != "id"
+                }
+            manifest[key] = settings_object
+        else:
             manifest[key] = value
     dep_map = manifest.setdefault("dependencies", {})
     if not isinstance(dep_map, dict):
