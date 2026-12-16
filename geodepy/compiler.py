@@ -420,7 +420,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "on_web_progress", "on_confirm", "on_file_picked", "on_keyboard", "on_text_focus", "page")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "on_web_progress", "on_confirm", "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
         ) and not _has_hook_decorator(node):
             # Plain functions are native helper functions. Their parameter types
             # are explicit annotations so the generated C++ signature is stable.
@@ -442,10 +442,28 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     file_picked_handlers = [n for n in functions if _decorated(n, "on_file_picked")]
     keyboard_handlers = [n for n in functions if _decorated(n, "on_keyboard")]
     text_focus_handlers = [n for n in functions if _decorated(n, "on_text_focus")]
+    scene_change_handlers = [n for n in functions if _decorated(n, "on_scene_change")]
+    game_event_handlers = []
+    for function in functions:
+        decorator = next((item for item in function.decorator_list
+                          if isinstance(item, ast.Call) and _is_geodepy_call(item, "on_game_event")), None)
+        if decorator is not None:
+            if len(decorator.args) != 1 or decorator.keywords:
+                raise GeodePyError("@geodepy.on_game_event expects one literal event type.", filename=filename, line=function.lineno, code="GPY1740")
+            event_type = _literal(decorator.args[0], filename, decorator.lineno)
+            if event_type not in {"Loaded", "Exiting", "ModsLoaded", "TexturesUnloaded", "TexturesLoaded"}:
+                raise GeodePyError("Unknown GameEvent type. Use Loaded, Exiting, ModsLoaded, TexturesUnloaded or TexturesLoaded.", filename=filename, line=function.lineno, code="GPY1740")
+            game_event_handlers.append((function, event_type))
     text_change_handlers = [n for n in functions if _decorated(n, "on_text_change")]
     for handler in text_change_handlers:
         if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_text_change handler must accept exactly one parameter (value).", filename=filename, line=handler.lineno, code="GPY1710")
+    for handler in scene_change_handlers:
+        if handler.args.args or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg:
+            raise GeodePyError("@geodepy.on_scene_change handler must not accept parameters.", filename=filename, line=handler.lineno, code="GPY1741")
+    for function, event_type in game_event_handlers:
+        if function.args.args or function.args.posonlyargs or function.args.vararg or function.args.kwonlyargs or function.args.kwarg:
+            raise GeodePyError("@geodepy.on_game_event handler must not accept parameters.", filename=filename, line=function.lineno, code="GPY1742")
     for handler in keyboard_handlers:
         if len(handler.args.args) != 3 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_keyboard handler must accept exactly (key, action, modifiers).", filename=filename, line=handler.lineno, code="GPY1730")
@@ -718,6 +736,10 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         generated.extend(["#include <Geode/utils/file.hpp>", "#include <Geode/utils/async.hpp>"])
     if keyboard_handlers:
         generated.append("#include <Geode/utils/Keyboard.hpp>")
+    if game_event_handlers:
+        generated.append("#include <Geode/loader/GameEvent.hpp>")
+    if scene_change_handlers:
+        generated.append("#include <Geode/ui/SceneEvent.hpp>")
     if game_menu_calls:
         generated.append("#include <Geode/binding/MenuLayer.hpp>")
     navigation_headers = {
@@ -749,6 +771,8 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         generated.append("static geode::async::TaskHolder<geode::utils::file::PickResult> gpyFilePickerTask;")
     if keyboard_handlers:
         generated.append("static geode::ListenerHandle gpyKeyboardListener;")
+    if scene_change_handlers:
+        generated.append("static geode::ListenerHandle gpySceneChangeListener;")
     if page_handlers:
         generated.extend(["static void gpy_open_page(const std::string& id);",
                           "static void gpy_close_page(const std::string& id);", ""])
@@ -863,15 +887,37 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                                           known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
         append_mapped("}")
-    if keyboard_handlers:
-        append_mapped("$on_mod(Loaded) {")
-        append_mapped("    gpyKeyboardListener = geode::KeyboardInputEvent().listen([](geode::KeyboardInputData& data) {")
-        for handler in keyboard_handlers:
-            callback_name = "gpy_keyboard_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
-            append_mapped("        " + callback_name + "(static_cast<int>(data.key), static_cast<int>(data.action), static_cast<int>(data.modifiers));")
-        append_mapped("        return geode::ListenerResult::Propagate;")
-        append_mapped("    });")
+    for handler in scene_change_handlers:
+        callback_name = "gpy_scene_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "() {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          known_functions=frozenset(helper_signatures)):
+            append_mapped(line, handler.lineno)
         append_mapped("}")
+    if keyboard_handlers or scene_change_handlers:
+        append_mapped("$on_mod(Loaded) {")
+        if keyboard_handlers:
+            append_mapped("    gpyKeyboardListener = geode::KeyboardInputEvent().listen([](geode::KeyboardInputData& data) {")
+            for handler in keyboard_handlers:
+                callback_name = "gpy_keyboard_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+                append_mapped("        " + callback_name + "(static_cast<int>(data.key), static_cast<int>(data.action), static_cast<int>(data.modifiers));")
+            append_mapped("        return geode::ListenerResult::Propagate;")
+            append_mapped("    });")
+        if scene_change_handlers:
+            append_mapped("    gpySceneChangeListener = geode::SceneEvent().listen([](cocos2d::CCScene* scene) {")
+            append_mapped("        (void)scene;")
+            for handler in scene_change_handlers:
+                callback_name = "gpy_scene_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+                append_mapped("        " + callback_name + "();")
+            append_mapped("        return geode::ListenerResult::Propagate;")
+            append_mapped("    });")
+        append_mapped("}")
+    for function, event_type in game_event_handlers:
+        append_mapped("$on_game(" + event_type + ") {", function.lineno)
+        for line in compile_function_body(function, filename, base_indent=1,
+                                          known_functions=frozenset(helper_signatures)):
+            append_mapped(line, function.lineno)
+        append_mapped("}", function.lineno)
     for ui_elements in ui_groups:
         append_mapped("")
         page_class = ui_elements[0]["page_layer_class"]
