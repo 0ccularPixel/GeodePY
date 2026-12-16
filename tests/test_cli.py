@@ -77,3 +77,16 @@ def test_scan_sdk_clang_mode_indexes_public_headers(tmp_path, monkeypatch):
 
 def test_scan_sdk_clang_rejects_negative_header_limit(tmp_path):
     assert cli.main(["scan-sdk", str(tmp_path), "--clang", "--max-headers", "-1"]) == 1
+
+def test_built_geode_package_is_copied_to_project_root(tmp_path):
+    from geodepy.cli import _copy_built_geode
+
+    artifact_dir = tmp_path / "build" / "SomeMod"
+    artifact_dir.mkdir(parents=True)
+    artifact = artifact_dir / "test.mod.geode"
+    artifact.write_bytes(b"package")
+
+    copied = _copy_built_geode(tmp_path)
+
+    assert copied == tmp_path / "test.mod.geode"
+    assert copied.read_bytes() == b"package"
