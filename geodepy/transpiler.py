@@ -133,7 +133,7 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node"}:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node"}:
             return "CCNode*"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -383,6 +383,10 @@ class FunctionTranspiler:
             return value + ".empty()"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
             name = node.func.attr
+            if name == "scene_node":
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.scene_node expects one literal node ID.", node)
+                return "CCDirector::sharedDirector()->getRunningScene()->getChildByIDRecursive(" + _cpp_string(node.args[0].value) + ")"
             if name == "container":
                 if node.args or node.keywords:
                     self.fail("geodepy.container expects no arguments.", node)
@@ -587,11 +591,11 @@ class FunctionTranspiler:
                         "move_by": 3, "fade_to": 2, "scale_to": 2,
                         "scale_by": 2, "rotate_to": 2, "rotate_by": 2,
                         "tint_to": 4, "blink": 2, "jump_to": 5, "jump_by": 5}.get(method, 1)
-            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top"}:
+            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children"}:
                 expected = 0
             if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit"}:
                 expected = 1
-            if method in {"add_child", "add_scroll_child", "set_default_list_layout"}:
+            if method in {"add_child", "add_scroll_child", "set_default_list_layout", "set_callback", "set_id"}:
                 expected = 1
             if method == "set_scroll_content_size":
                 expected = 2
