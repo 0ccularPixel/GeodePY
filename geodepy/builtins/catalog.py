@@ -223,3 +223,16 @@ BUILTIN_APIS.update({
         "source": "https://github.com/geode-sdk/geode/blob/v6.1.0/loader/include/Geode/cocos/base_nodes/CCNode.h",
     },
 })
+
+
+BUILTIN_APIS.update({
+    "geodepy.json_parse": {"kind": "function", "cpp": "matjson::parse", "signature": "json_parse(source: str) -> matjson::Value", "description": "Parse JSON text with Geode's matjson library; invalid input returns an empty object.", "supported_by_prototype": True, "source": "https://github.com/geode-sdk/json/blob/main/include/matjson.hpp"},
+    "geodepy.json_get_string": {"kind": "function", "cpp": "matjson::Value::get / as<std::string>", "signature": "json_get_string(value, key, default='') -> str", "supported_by_prototype": True},
+    "geodepy.json_get_int": {"kind": "function", "cpp": "matjson::Value::get / as<long long>", "signature": "json_get_int(value, key, default=0) -> int", "supported_by_prototype": True},
+    "geodepy.json_get_number": {"kind": "function", "cpp": "matjson::Value::get / as<double>", "signature": "json_get_number(value, key, default=0.0) -> float", "supported_by_prototype": True},
+    "geodepy.json_get_bool": {"kind": "function", "cpp": "matjson::Value::get / as<bool>", "signature": "json_get_bool(value, key, default=False) -> bool", "supported_by_prototype": True},
+    "geodepy.json_has": {"kind": "function", "cpp": "matjson::Value::contains", "signature": "json_has(value, key) -> bool", "supported_by_prototype": True},
+    "geodepy.json_size": {"kind": "function", "cpp": "matjson::Value::size", "signature": "json_size(value) -> int", "supported_by_prototype": True},
+    "geodepy.json_string_at": {"kind": "function", "cpp": "matjson::Value::get(index) / as<std::string>", "signature": "json_string_at(value, index, default='') -> str", "supported_by_prototype": True},
+    "geodepy.json_dump": {"kind": "function", "cpp": "matjson::Value::dump", "signature": "json_dump(value, indentation=2) -> str", "supported_by_prototype": True},
+})
