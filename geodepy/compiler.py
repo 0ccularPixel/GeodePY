@@ -552,6 +552,9 @@ def compile_source(source: str, filename: str = "main.py") -> dict[str, Any]:
         generated.append("#include <imgui-cocos.hpp>")
     if keybind_handlers:
         generated.extend(["#include <Geode/loader/GameEvent.hpp>", "#include <Geode/loader/SettingV3.hpp>"])
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "notify")
+           for function in functions for node in ast.walk(function)):
+        generated.append("#include <Geode/ui/Notification.hpp>")
     if game_menu_calls:
         generated.append("#include <Geode/binding/MenuLayer.hpp>")
     navigation_headers = {
