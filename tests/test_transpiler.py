@@ -164,10 +164,22 @@ geodepy.cpp(f'if ({enabled}) {{ log::info("Count: {{}}", {count}); }}')
 
 
 def test_is_toggled_reports_new_state_inside_click_callback():
-    cpp = _compile('''
-if geodepy.is_toggled("enabled-toggle"):
-    geodepy.log("Feature enabled")
-else:
-    geodepy.log("Feature disabled")
-''')
+    source = '''
+import geodepy
+geodepy.name = "Toggle test"
+geodepy.id = "test.toggle"
+@geodepy.on_menu
+def menu():
+    geodepy.toggle("Enabled", id="enabled-toggle", on_click=pressed)
+@geodepy.on_click
+def pressed():
+    if geodepy.is_toggled("enabled-toggle"):
+        geodepy.log("Feature enabled")
+    else:
+        geodepy.log("Feature disabled")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
     assert '!static_cast<CCMenuItemToggler*>(this->getChildByIDRecursive("enabled-toggle"))->isToggled()' in cpp
