@@ -309,7 +309,18 @@ class FunctionTranspiler:
                 self.fail("List slicing is not supported yet.", node)
             if self.infer_type(node.slice) not in {"long long", "double"}:
                 self.fail("List indexes must be numeric.", node.slice)
-            return self.expression(node.value) + ".at(static_cast<std::size_t>(" + self.expression(node.slice) + "))"
+            vector = self.expression(node.value)
+            index = self.expression(node.slice)
+            return (
+                "([&]() -> std::string { "
+                "auto const gpySafeIndex = static_cast<std::size_t>(" + index + "); "
+                "if (gpySafeIndex >= " + vector + ".size()) { "
+                'log::warn("GeodePy: list index out of range ({} >= {})", gpySafeIndex, ' + vector + '.size()); '
+                "return std::string{}; "
+                "} "
+                "return " + vector + "[gpySafeIndex]; "
+                "}())"
+            )
         if isinstance(node, ast.Attribute):
             value = self._node_id_value(node)
             if value is not None:
