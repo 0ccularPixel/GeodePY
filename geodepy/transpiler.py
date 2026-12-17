@@ -161,8 +161,10 @@ class FunctionTranspiler:
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in self.node_handles):
-            if node.func.attr in {"child_by_id", "child_by_tag", "child_at"}:
+            if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index"}:
                 return "CCNode*"
+            if node.func.attr == "has_ancestor":
+                return "bool"
             if node.func.attr == "get_id":
                 return "std::string"
             if node.func.attr in {"is_toggled", "is_visible", "is_running",
@@ -202,7 +204,7 @@ class FunctionTranspiler:
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in self.node_handles
-                and node.func.attr in {"child_by_id", "child_by_tag", "child_at"})
+                and node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index"})
 
     def _collect(self, statements: list[ast.stmt]):
         for statement in statements:
@@ -358,15 +360,23 @@ class FunctionTranspiler:
                 "get_id": f"({variable} ? {variable}->getID() : std::string())",
                 "get_string": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getString() : std::string(); }}())",
             }
-            if node.func.attr in {"child_by_id", "child_by_tag", "child_at"}:
+            if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index"}:
                 if len(node.args) != 1 or node.keywords:
                     self.fail(f"node.{node.func.attr}() expects one positional argument.", node)
                 argument = self.expression(node.args[0])
                 if node.func.attr == "child_by_id":
+                    return f"({variable} ? {variable}->getChildByID({argument}) : nullptr)"
+                if node.func.attr == "child_by_id_recursive":
                     return f"({variable} ? {variable}->getChildByIDRecursive({argument}) : nullptr)"
                 if node.func.attr == "child_by_tag":
                     return f"({variable} ? {variable}->getChildByTag(static_cast<int>({argument})) : nullptr)"
+                if node.func.attr == "child_by_index":
+                    return f"({variable} ? {variable}->getChildByIndex(static_cast<int>({argument})) : nullptr)"
                 return f"({variable} && {variable}->getChildren() && static_cast<unsigned long>({argument}) < {variable}->getChildrenCount() ? static_cast<CCNode*>({variable}->getChildren()->objectAtIndex(static_cast<unsigned int>({argument}))) : nullptr)"
+            if node.func.attr == "has_ancestor":
+                if len(node.args) != 1 or node.keywords:
+                    self.fail("node.has_ancestor() expects one node argument.", node)
+                return f"({variable} && {variable}->hasAncestor({self.expression(node.args[0])}))"
             if node.args or node.keywords:
                 self.fail("Node handle getter methods take no arguments.", node)
             if node.func.attr not in getters:
@@ -744,7 +754,7 @@ class FunctionTranspiler:
                         "tint_to_eased": 5, "set_flip": 2}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup"}:
                 expected = 0
-            if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit", "remove_child", "remove_child_by_tag", "set_scale_x", "set_scale_y", "set_rotation_x", "set_rotation_y", "set_skew_x", "set_skew_y", "set_tag", "set_cascade_opacity", "set_cascade_color"}:
+            if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit", "remove_child", "remove_child_by_tag", "remove_child_by_id", "set_scale_x", "set_scale_y", "set_rotation_x", "set_rotation_y", "set_skew_x", "set_skew_y", "set_tag", "set_cascade_opacity", "set_cascade_color"}:
                 expected = 1
             if method == "add_child":
                 if len(args) not in {1, 2, 3}:
@@ -837,6 +847,8 @@ class FunctionTranspiler:
                 code = f"if ({args[0]}) {variable}->removeChild({args[0]}, true);"
             elif method == "remove_child_by_tag":
                 code = f"{variable}->removeChildByTag(static_cast<int>({args[0]}), true);"
+            elif method == "remove_child_by_id":
+                code = f"{variable}->removeChildByID({args[0]});"
             elif method == "reorder_child":
                 code = f"if ({args[0]}) {variable}->reorderChild({args[0]}, static_cast<int>({args[1]}));"
             elif method == "sort_children":
