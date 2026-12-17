@@ -49,7 +49,6 @@ Native controls use Cocos2d/Geode nodes, not ImGui styling. Use node IDs to upda
 
 ~~~python
 geodepy.label("SHATTER", id="shatter-title", position=(0, 160), scale=1.2)
-geodepy.nine_slice("GJ_button_04.png", 520, 620, 16)
 geodepy.set_color("shatter-title", 220, 190, 255)
 geodepy.set_opacity("shatter-title", 255)
 geodepy.set_scale("shatter-title", 1.2)
