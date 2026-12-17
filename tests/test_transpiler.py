@@ -453,3 +453,47 @@ def on_load():
     assert result["metadata"]["icon"] == "resources/icon.png"
     assert 'CCSprite::create("icon.png"_spr)' in result["cpp"]
     assert 'CCSprite::create("button.png"_spr)' in result["cpp"]
+
+
+def test_compile_project_registers_image_resources_and_copies_mod_icon(tmp_path):
+    import json
+    from geodepy.compiler import compile_project
+
+    (tmp_path / "resources").mkdir()
+    icon_bytes = b"\\x89PNG\\r\\n\\x1a\\nimage-data"
+    (tmp_path / "resources" / "icon.png").write_bytes(icon_bytes)
+    (tmp_path / "resources" / "button.png").write_bytes(icon_bytes)
+    (tmp_path / "mod.json").write_text(json.dumps({
+        "geode": "6.1.0", "gd": {"win": "2.2091"}, "id": "test.resources",
+        "name": "Resources", "version": "v1.0.0", "developer": "Test",
+        "dependencies": {},
+    }), encoding="utf-8")
+    (tmp_path / "CMakeLists.txt").write_text(
+        "cmake_minimum_required(VERSION 3.21)\\nproject(Test)\\nadd_library(Test SHARED)\\nsetup_geode_mod(\u0024{PROJECT_NAME})\\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "about.md").write_text("# Resources\\n", encoding="utf-8")
+    (tmp_path / "main.py").write_text('''
+import geodepy
+geodepy.name = "Resources"
+geodepy.id = "test.resources"
+geodepy.icon = "resources/icon.png"
+@geodepy.on_menu
+def menu():
+    geodepy.sprite("resources/icon.png")
+    geodepy.image_button("button.png", on_click=pressed)
+@geodepy.on_click
+def pressed():
+    image = geodepy.sprite_file("resources/icon.png")
+@geodepy.on_load
+def on_load():
+    pass
+''', encoding="utf-8")
+
+    compile_project(tmp_path)
+
+    manifest = json.loads((tmp_path / "mod.json").read_text(encoding="utf-8"))
+    assert manifest["resources"]["sprites"] == [
+        "resources/icon.png", "resources/button.png"
+    ]
+    assert (tmp_path / "logo.png").read_bytes() == icon_bytes
