@@ -826,7 +826,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             "static std::string gpy_get_active_index() { return gpyActiveIndex; }",
             "static void gpy_init_index_proxy() {",
             "    auto saved = Mod::get()->getSavedValue<std::string>(\"gpy-active-index\");",
-            "    if (gpyIndexSources.contains(saved)) gpyActiveIndex = saved;",
+            "    if (gpyIndexSources.find(saved) != gpyIndexSources.end()) gpyActiveIndex = saved;",
             "    else if (!gpyFirstIndex.empty()) {",
             "        gpyActiveIndex = gpyFirstIndex;",
             "        Mod::get()->setSavedValue<std::string>(\"gpy-active-index\", gpyActiveIndex);",
