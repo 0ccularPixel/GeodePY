@@ -1439,5 +1439,5 @@ def on_load():
     geodepy.log(f"{smallest}:{largest}")
 '''
     cpp = compile_source(source)["cpp"]
-    assert "std::min(std::min(std::min(8, 3), 12), -4)" in cpp
-    assert "std::max(std::max(std::max(8, 3), 12), -4)" in cpp
+    assert "std::min(std::min(std::min(8, 3), 12), (-4))" in cpp
+    assert "std::max(std::max(std::max(8, 3), 12), (-4))" in cpp
