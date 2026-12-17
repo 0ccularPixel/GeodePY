@@ -732,3 +732,8 @@ def imgui_text_disabled(text: str) -> None:
 
 def imgui_dummy(width: float, height: float) -> None:
     raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def imgui_push_style_var_vec2(name: str, x: float, y: float) -> None:
+    """Push a named two-dimensional ImGui style variable such as window_padding or item_spacing."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
