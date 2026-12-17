@@ -425,7 +425,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "on_web_progress", "on_confirm", "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "on_select", "on_web_progress", "on_confirm", "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
         ) and not _has_hook_decorator(node):
             # Plain functions are native helper functions. Their parameter types
             # are explicit annotations so the generated C++ signature is stable.
@@ -462,6 +462,12 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                 raise GeodePyError("Unknown GameEvent type. Use Loaded, Exiting, ModsLoaded, TexturesUnloaded or TexturesLoaded.", filename=filename, line=function.lineno, code="GPY1740")
             game_event_handlers.append((function, event_type))
     text_change_handlers = [n for n in functions if _decorated(n, "on_text_change")]
+    select_handlers = [n for n in functions if _decorated(n, "on_select")]
+    for handler in select_handlers:
+        if (len(handler.args.args) != 2 or handler.args.posonlyargs or handler.args.vararg
+                or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults):
+            raise GeodePyError("@geodepy.on_select handler must accept exactly (value, index).",
+                               filename=filename, line=handler.lineno, code="GPY1712")
     for handler in text_change_handlers:
         if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_text_change handler must accept exactly one parameter (value).", filename=filename, line=handler.lineno, code="GPY1710")
@@ -548,8 +554,14 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                         or node.args[0].id not in {handler.name for handler in text_focus_handlers}):
                     raise GeodePyError("TextInput set_focus_callback must reference a function decorated with @geodepy.on_text_focus.", filename=filename, line=node.lineno, code="GPY1732")
     text_change_names = {handler.name for handler in text_change_handlers}
+    select_names = {handler.name for handler in select_handlers}
     for function in functions:
         for node in ast.walk(function):
+            if isinstance(node, ast.Call) and _is_geodepy_call(node, "selector"):
+                if (len(node.args) != 3 or not isinstance(node.args[2], ast.Name)
+                        or node.args[2].id not in select_names):
+                    raise GeodePyError("geodepy.selector callback must reference a function decorated with @geodepy.on_select.",
+                                       filename=filename, line=node.lineno, code="GPY1713")
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in {"set_callback", "set_enter_callback"}:
                 if not isinstance(node.func.value, ast.Name) or len(node.args) != 1 or not isinstance(node.args[0], ast.Name) or node.args[0].id not in text_change_names:
                     raise GeodePyError("TextInput set_callback must reference a function decorated with @geodepy.on_text_change.", filename=filename, line=node.lineno, code="GPY1711")
@@ -693,6 +705,9 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "notify")
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/ui/Notification.hpp>")
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "selector")
+           for function in functions for node in ast.walk(function)):
+        generated.append("#include <Geode/ui/SelectList.hpp>")
     if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
            and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy"
            and node.func.attr in {"json_parse", "json_object", "json_array", "json_get_string", "json_get_int", "json_get_number",
@@ -846,6 +861,9 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     for handler in text_change_handlers:
         callback_name = "gpy_text_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string const& value);", handler.lineno)
+    for handler in select_handlers:
+        callback_name = "gpy_select_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(std::string const& value, size_t index);", handler.lineno)
     for handler in web_response_handlers:
         callback_name = "gpy_web_response_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string body, int status);", handler.lineno)
@@ -854,6 +872,15 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         append_mapped("static void " + callback_name + "(std::string const& value) {", handler.lineno)
         for line in compile_function_body(handler, filename, base_indent=1,
                                           parameters=((handler.args.args[0].arg, "std::string"),),
+                                          known_functions=frozenset(helper_signatures)):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
+    for handler in select_handlers:
+        callback_name = "gpy_select_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(std::string const& value, size_t index) {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "std::string"),
+                                                      (handler.args.args[1].arg, "size_t")),
                                           known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
         append_mapped("}")
