@@ -896,7 +896,7 @@ def profile():
     geodepy.set_player_death_effect(5)
     jetpack = geodepy.get_player_jetpack()
     geodepy.set_player_jetpack(2)
-    geodepy.log(f"{cube} {wave} {primary} {glow} {trail} {ship_trail} {fire} {death} {jetpack}")
+    geodepy.log(f"{cube} {wave} {primary} {glow} {trail} {fire} {death} {jetpack}")
 @geodepy.on_load
 def on_load():
     pass
