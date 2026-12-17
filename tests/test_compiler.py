@@ -1264,7 +1264,7 @@ def load():
     assert "setBackgroundMusicVolume(static_cast<float>(0.5))" in cpp
     assert "setEffectsVolume(static_cast<float>(0.75))" in cpp
     assert 'addSpriteFramesWithFile("sprites.plist")' in cpp
-    assert 'CCSprite::create("icon.png")' in cpp
+    assert 'CCSprite::create("icon.png"_spr)' in cpp
 
 
 def test_geode_game_event_decorator_generates_native_game_event_listener():
