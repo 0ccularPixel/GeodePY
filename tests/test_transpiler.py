@@ -666,3 +666,11 @@ def on_load():
     assert "gpy_select_change_selected(value, index)" in cpp
     assert "static void gpy_select_change_selected(std::string const& value, size_t index)" in cpp
     assert "Selected {} at {}" in cpp
+
+
+
+def test_shatter_index_shell_example_compiles():
+    from pathlib import Path
+
+    example = Path(__file__).resolve().parents[1] / "examples" / "shatter_index_shell" / "main.py"
+    compile_source(example.read_text(encoding="utf-8"), str(example))
