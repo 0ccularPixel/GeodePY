@@ -180,13 +180,17 @@ class FunctionTranspiler:
             if node.func.attr == "get_id":
                 return "std::string"
             if node.func.attr in {"is_toggled", "is_visible", "is_running",
-                                  "is_cascade_opacity_enabled", "is_cascade_color_enabled"}:
+                                  "is_cascade_opacity_enabled", "is_cascade_color_enabled",
+                                  "is_sprite", "is_label", "is_text_input", "is_scroll_layer",
+                                  "is_menu_item", "is_nine_slice", "is_enabled"}:
                 return "bool"
             if node.func.attr in {"position_x", "position_y", "scale", "scale_x", "scale_y",
                                   "rotation", "rotation_x", "rotation_y", "skew_x", "skew_y",
                                   "content_width", "content_height", "anchor_x", "anchor_y"}:
                 return "double"
-            if node.func.attr in {"z_order", "opacity", "tag", "children_count"}:
+            if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count"}:
+                return "long long"
+            if node.func.attr in {"color_red", "color_green", "color_blue"}:
                 return "long long"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
             return self.infer_type(node.args[1])
@@ -382,6 +386,17 @@ class FunctionTranspiler:
                 "is_cascade_color_enabled": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA && gpyRGBA->isCascadeColorEnabled(); }}())",
                 "get_id": f"({variable} ? std::string({variable}->getID()) : std::string())",
                 "get_string": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getString() : std::string(); }}())",
+                "get_child_count": f"({variable} ? {variable}->getChildrenCount() : 0)",
+                "is_sprite": f"(typeinfo_cast<CCSprite*>({variable}) != nullptr)",
+                "is_label": f"(typeinfo_cast<CCLabelBMFont*>({variable}) != nullptr)",
+                "is_text_input": f"(typeinfo_cast<geode::TextInput*>({variable}) != nullptr)",
+                "is_scroll_layer": f"(typeinfo_cast<geode::ScrollLayer*>({variable}) != nullptr)",
+                "is_menu_item": f"(typeinfo_cast<CCMenuItem*>({variable}) != nullptr)",
+                "is_nine_slice": f"(typeinfo_cast<geode::NineSlice*>({variable}) != nullptr)",
+                "is_enabled": f"([&]() {{ auto gpyItem = typeinfo_cast<CCMenuItem*>({variable}); if (gpyItem) return gpyItem->isEnabled(); auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->isEnabled() : false; }}())",
+                "color_red": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA ? gpyRGBA->getColor().r : 255; }}())",
+                "color_green": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA ? gpyRGBA->getColor().g : 255; }}())",
+                "color_blue": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA ? gpyRGBA->getColor().b : 255; }}())",
             }
             if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector"}:
                 if len(node.args) != 1 or node.keywords:
@@ -1044,7 +1059,10 @@ class FunctionTranspiler:
                         "set_row_layout": 2, "set_column_layout": 2, "set_skew": 2,
                         "move_to_eased": 4, "move_by_eased": 4, "scale_to_eased": 3,
                         "fade_to_eased": 3, "rotate_to_eased": 3, "rotate_by_eased": 3,
-                        "tint_to_eased": 5, "set_flip": 2}.get(method, 1)
+                        "tint_to_eased": 5, "set_flip": 2, "set_flip_x": 1,
+                        "set_flip_y": 1, "set_sprite_frame": 1, "set_label_text": 1,
+                        "set_toggled": 1, "set_font_scale": 1,
+                        "scale_by_eased": 3, "fade_in_eased": 2, "fade_out_eased": 2}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup"}:
                 expected = 0
             if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit", "remove_child", "remove_child_by_tag", "remove_child_by_id", "set_user_flag", "set_scale_x", "set_scale_y", "set_rotation_x", "set_rotation_y", "set_skew_x", "set_skew_y", "set_tag", "set_cascade_opacity", "set_cascade_color", "set_position_x", "set_position_y", "set_vertex_z", "apply_scale", "ignore_anchor_point_for_position"}:
@@ -1231,6 +1249,27 @@ class FunctionTranspiler:
                 code = f"{variable}->runAction(CCFadeOut::create(static_cast<float>({args[0]})));"
             elif method == "set_flip":
                 code = f"if (auto gpySprite = typeinfo_cast<CCSprite*>({variable})) {{ gpySprite->setFlipX({args[0]}); gpySprite->setFlipY({args[1]}); }}"
+            elif method == "set_flip_x":
+                code = f"if (auto gpySprite = typeinfo_cast<CCSprite*>({variable})) gpySprite->setFlipX({args[0]});"
+            elif method == "set_flip_y":
+                code = f"if (auto gpySprite = typeinfo_cast<CCSprite*>({variable})) gpySprite->setFlipY({args[0]});"
+            elif method == "set_sprite_frame":
+                frame = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
+                code = f"if (auto gpySprite = typeinfo_cast<CCSprite*>({variable})) {{ auto gpyFrame = CCSpriteFrameCache::sharedSpriteFrameCache()->spriteFrameByName({frame}); if (gpyFrame) gpySprite->setDisplayFrame(gpyFrame); }}"
+            elif method == "set_label_text":
+                value = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
+                code = f"if (auto gpyLabel = typeinfo_cast<CCLabelBMFont*>({variable})) gpyLabel->setString({value});"
+            elif method == "set_toggled":
+                code = f"if (auto gpyToggle = typeinfo_cast<CCMenuItemToggler*>({variable})) gpyToggle->toggle({args[0]});"
+            elif method == "set_font_scale":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setFontScale(static_cast<float>({args[0]}));"
+            elif method == "scale_by_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCScaleBy::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
+            elif method == "fade_in_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCFadeIn::create(static_cast<float>({args[0]})), static_cast<float>({args[1]})));"
+            elif method == "fade_out_eased":
+                code = f"{variable}->runAction(CCEaseInOut::create(CCFadeOut::create(static_cast<float>({args[0]})), static_cast<float>({args[1]})));"
+            
             elif method == "set_cascade_color":
                 code = f"if (auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable})) gpyRGBA->setCascadeColorEnabled({args[0]});"
             elif method == "set_cascade_opacity":
