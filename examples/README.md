@@ -12,6 +12,7 @@ Every example is Python-authored source that GeodePy compiles into a native Geod
 | `qol_toolkit` | User settings, saved data, toggles and alerts |
 | `mod_integrations` | Optional dependencies and runtime loaded-mod checks |
 | `imgui_overlay` | Dear ImGui windows, widgets and persistent settings |
+| `shatter_index_shell` | White rounded, list-first Shatter-style UI with search, index selector and scrollable results |
 | `pages_and_keybinds` | Lazy Cocos2d page layers and user-rebindable Geode keybinds |
 
 ## ImGui example requirements
@@ -27,3 +28,6 @@ The ImGui draw callback runs every frame. Keep it lightweight; use Geode setting
 3. Run `geodepy build .`.
 
 For the ImGui example, use the `imgui` project template or copy the ImGui-specific CMake integration from the generated project.
+
+
+The `shatter_index_shell` example is a UI scaffold: its rows and reload/link actions are placeholders. Connect it to your chosen index API and replace the demonstration rows with parsed results. It uses the expanded ImGui input, combo, child-region, vector-style and palette APIs.
