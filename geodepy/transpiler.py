@@ -74,7 +74,7 @@ class FunctionTranspiler:
                 return "std::vector<std::string>"
             if all(self.infer_type(item) == "CCNode*" for item in node.elts):
                 return "std::vector<CCNode*>"
-            self.fail("Expression lists currently support homogeneous strings or native CCNode handles only.", node)
+            self.fail("Expression List and tuple literals currently support homogeneous strings or native CCNode handles only.", node)
         if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and self.locals.get(node.value.id + "__type") == "std::vector<std::string>":
             return "std::string"
         if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and self.locals.get(node.value.id + "__type") == "std::vector<CCNode*>":
