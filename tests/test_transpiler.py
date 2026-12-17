@@ -303,8 +303,11 @@ geodepy.id = "test.node-api-expansion"
 def inspect_nodes():
     root = geodepy.node("root")
     child = root.child_by_id("child")
+    recursive = root.child_by_id_recursive("deep-child")
     tagged = root.child_by_tag(42)
     indexed = root.child_at(0)
+    geode_indexed = root.child_by_index(1)
+    ancestor = child.has_ancestor(root)
     count = root.children_count()
     identifier = root.get_id()
     tag = root.tag()
@@ -319,6 +322,7 @@ def inspect_nodes():
     root.reorder_child(tagged, 5)
     root.remove_child(indexed)
     root.remove_child_by_tag(42)
+    root.remove_child_by_id("old-child")
     root.sort_children()
     root.set_scale_x(1.2)
     root.set_scale_y(0.8)
@@ -338,7 +342,10 @@ def on_load():
     pass
 """
     cpp = compile_source(source, "node_api_expansion.py")["cpp"]
-    assert 'getChildByIDRecursive("child")' in cpp
+    assert 'getChildByID("child")' in cpp
+    assert 'getChildByIDRecursive("deep-child")' in cpp
+    assert 'getChildByIndex(static_cast<int>(1))' in cpp
+    assert "hasAncestor(gpy_root)" in cpp
     assert "getChildByTag(static_cast<int>(42))" in cpp
     assert "getChildrenCount()" in cpp
     assert "getScaleX()" in cpp
@@ -348,6 +355,7 @@ def on_load():
     assert "reorderChild(gpy_tagged, static_cast<int>(5))" in cpp
     assert "removeChild(gpy_indexed, true)" in cpp
     assert "removeChildByTag(static_cast<int>(42), true)" in cpp
+    assert 'removeChildByID("old-child")' in cpp
     assert "setCascadeOpacityEnabled(true)" in cpp
     assert "setCascadeColorEnabled(true)" in cpp
     assert "sortAllChildren()" in cpp
