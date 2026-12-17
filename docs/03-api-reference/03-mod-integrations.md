@@ -27,6 +27,34 @@ if geodepy.is_mod_loaded("geode.custom-keybinds"):
 
 is_mod_installed lowers to Loader::isModInstalled; is_mod_loaded lowers to Loader::isModLoaded. A mod can be installed but disabled or unable to load. Check the loaded state before accessing its runtime API.
 
+## Direct Geode Loader and Mod APIs
+
+Common Loader and Mod metadata operations are exposed directly on `geodepy`, without importing a helper namespace or adding a dependency:
+
+~~~python
+name = geodepy.get_mod_name("geode.loader")
+version = geodepy.get_mod_version("geode.loader")
+description = geodepy.get_mod_description("geode.loader")
+developers = geodepy.get_mod_developers("geode.loader")
+game_version = geodepy.get_game_version()
+geode_version = geodepy.get_geode_version()
+installed_count = geodepy.get_all_mods_count()
+safe_mode = geodepy.get_launch_flag("safe-mode")
+~~~
+
+The metadata getters accept literal mod IDs. Missing mods return an empty string or empty developer list. `get_launch_flag` accepts a literal flag name. These are native calls to Geode's `Loader` and `Mod` APIs; they do not load another mod or grant access to private APIs.
+
+## NodeIDs at the GeodePy root
+
+The NodeIDs catalog is also available directly as layer attributes:
+
+~~~python
+play_button_id = geodepy.PauseLayer.play_button
+main_menu_bottom = geodepy.MenuLayer.bottom_menu
+~~~
+
+This is shorthand for the existing `geodepy.node_ids` catalog. It is a compile-time string catalog, not a runtime guarantee that the node exists in the current scene. Check the scene node before using it, and keep the target GD version in mind.
+
 ---
 
 | [Prev Page](02-state-and-settings.md) | 3.3 - Mod Integrations | [Next Page](../api-reference.md) |
