@@ -786,9 +786,14 @@ def imgui_pop_id() -> None:
     raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
 
 
-def register_index(index_id: str, api_origin: str) -> None:
-    """Register a Geode Index API origin, e.g. https://api.geode-sdk.org."""
-    raise RuntimeError("GeodePy index registration is compiled into native Geode code.")
+
+def on_web_request(function: F) -> F:
+    """Register a URL transformation callback for outgoing Geode web requests.
+
+    The callback receives the current URL and must return the URL to use.
+    Use get_saved/set_saved for persistent routing preferences.
+    """
+    return _mark("WebRequestIntercept", function)
 
 def set_active_index(index_id: str) -> bool:
     """Switch Geode API requests to a registered index and persist the selection."""
