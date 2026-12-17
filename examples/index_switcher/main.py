@@ -7,37 +7,32 @@ geodepy.version = "v1.0.0"
 geodepy.developer = "GeodePy Examples"
 
 
-INDEXES = [
-    ("official", "https://api.geode-sdk.org"),
-    ("open-geode", "https://open-geode.ir"),
-]
-
-
 @geodepy.on_load
 def on_load():
-    # Register every source before the proxy starts intercepting requests.
-    for index_id, api_origin in INDEXES:
-        geodepy.register_index(index_id, api_origin)
+    # Register each API origin before enabling the request interceptor.
+    geodepy.register_index("official", "https://api.geode-sdk.org")
+    geodepy.register_index("open-geode", "https://open-geode.ir")
 
-    active = geodepy.get_active_index()
-    if not active:
+    # The active index is restored from GeodePy's saved mod data.
+    if not geodepy.get_active_index():
         geodepy.set_active_index("official")
-    geodepy.log(f"Active Geode index: {geodepy.get_active_index()}")
 
 
 @geodepy.on_imgui
 def draw_index_switcher():
-    geodepy.imgui_text("GEODE INDEX")
     active = geodepy.get_active_index()
+    geodepy.imgui_text("GEODE INDEX")
 
-    for index_id, api_origin in INDEXES:
-        is_active = active == index_id
-        label = ("In Use  " if is_active else "Use     ") + index_id
-        if geodepy.imgui_selectable(label, is_active):
-            if not is_active:
-                if geodepy.set_active_index(index_id):
-                    geodepy.notify(f"Switched to {index_id}", "success")
-                else:
-                    geodepy.notify("Could not switch index", "warning")
+    if active == "official":
+        geodepy.imgui_text_disabled("IN USE  •  Official Geode Index")
+    elif geodepy.imgui_selectable("Use  •  Official Geode Index", False):
+        if geodepy.set_active_index("official"):
+            geodepy.notify("Switched to Official Geode Index", "success")
 
-    geodepy.imgui_text_disabled("Index changes apply to intercepted Geode API requests.")
+    if active == "open-geode":
+        geodepy.imgui_text_disabled("IN USE  •  Open Geode Index")
+    elif geodepy.imgui_selectable("Use  •  Open Geode Index", False):
+        if geodepy.set_active_index("open-geode"):
+            geodepy.notify("Switched to Open Geode Index", "success")
+
+    geodepy.imgui_text_disabled("Applies to Geode API requests intercepted after switching.")
