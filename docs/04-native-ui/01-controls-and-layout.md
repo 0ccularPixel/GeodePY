@@ -77,6 +77,37 @@ search.set_max_char_count(80)
 - `panel(texture, width, height, inset)` creates a resizable `geode::NineSlice`. The texture argument is a sprite-frame name available to the game or a dependency.
 - `search_field(width, placeholder)` creates a native `geode::TextInput`. Use `set_callback` or `set_enter_callback` with an `@geodepy.on_text_change` function to receive query changes.
 - `list_view(width, height)` creates a `geode::ScrollLayer`. Add row nodes with `add_scroll_child`, set its content size, and use `set_default_list_layout(gap)` for a vertical list.
+- `native_list_view(items, item_height=40, width=358, height=220)` creates Geode's `geode::ListView` from an existing local list of native CCNode handles. It uses Geode's list-cell implementation rather than a plain ScrollLayer. Configure alternating row colors with `set_list_primary_color(r, g, b)` and `set_list_secondary_color(r, g, b)`, plus `set_list_cell_opacity(alpha)` and `set_list_border_color(r, g, b, a)`.
+
+For a runtime-created Geode `Button` (rather than a Geometry Dash `CCMenuItemSpriteExtra`), use `button_node` and an `@geodepy.on_button` handler:
+
+~~~python
+@geodepy.on_button
+def open_shatter():
+    geodepy.log("Shatter activated")
+
+@geodepy.on_click
+def build_controls():
+    parent = geodepy.container()
+    button = geodepy.button_node("Open Shatter", open_shatter)
+    button.set_button_animation("scale")
+    button.set_scale_multiplier(0.92)
+    button.set_touch_multiplier(1.2)
+    button.set_button_touch_priority(-500)
+    button.set_swallow_touches(False)
+    button.set_drag_cancel_distance(12)
+    parent.add_child(button)
+
+    first = geodepy.container()
+    second = geodepy.container()
+    rows = [first, second]
+    results = geodepy.native_list_view(rows, 48, 640, 360)
+    results.set_list_primary_color(30, 30, 40)
+    results.set_list_secondary_color(40, 40, 52)
+    parent.add_child(results)
+~~~
+
+`button_node(text, callback, font="bigFont.fnt")` creates `geode::Button::createWithLabel`; its callback must be a named top-level `@geodepy.on_button` handler and receives no arguments. Button handles support `set_button_animation("none"|"scale"|"move")`, `set_scale_multiplier`, `set_touch_multiplier`, `set_button_touch_priority`, `set_move_offset(x, y)`, `set_button_selected_duration`, `set_button_unselected_duration`, `set_swallow_touches`, `set_drag_cancel_distance` and `set_button_enabled`. The legacy declarative `geodepy.button(..., on_click=...)` remains unchanged and still creates a Geometry Dash menu item.
 
 These are native Geode controls, not ImGui widgets. You still control child positions, row contents, spacing and selection behavior. Use node handles to apply transforms, tint, opacity and Cocos2d actions. A NineSlice only looks rounded when its source sprite has suitable rounded corners; GeodePy does not invent or recolor the source texture automatically.
 
