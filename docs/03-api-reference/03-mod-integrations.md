@@ -46,11 +46,12 @@ The metadata getters accept literal mod IDs. Missing mods return an empty string
 
 ## NodeIDs at the GeodePy root
 
-The NodeIDs catalog is also available directly as layer attributes:
+The NodeIDs catalog is also available directly as layer attributes or through a literal lookup helper:
 
 ~~~python
 play_button_id = geodepy.PauseLayer.play_button
 main_menu_bottom = geodepy.MenuLayer.bottom_menu
+play_button_id = geodepy.get_node_id("PauseLayer", "play_button")
 ~~~
 
 This is shorthand for the existing `geodepy.node_ids` catalog. It is a compile-time string catalog, not a runtime guarantee that the node exists in the current scene. Check the scene node before using it, and keep the target GD version in mind.
