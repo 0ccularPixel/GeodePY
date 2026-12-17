@@ -197,3 +197,14 @@ Node handles also provide type-safe checks and convenience operations:
 - Eased actions: `scale_by_eased(duration, factor, rate)`, `fade_in_eased(duration, rate)`, and `fade_out_eased(duration, rate)`.
 
 Type-specific methods safely check the native node type before calling the Geode/Cocos2d API. A method on the wrong node type becomes a no-op or returns a safe default rather than blindly casting the node.
+
+
+### TextInput and ScrollLayer configuration
+
+The node handle also exposes the remaining common Geode widget configuration methods:
+
+- TextInput: `set_placeholder(text)`, `set_label(text)`, `set_numeric_mode(enabled)`, `set_multiline(enabled)`, `set_wrap(enabled)`, `set_password_mode(enabled)`, `set_display_emojis(enabled)`, `set_placeholder_scale(scale)`, and the matching inspection methods `is_numeric()`, `is_multiline()`, `is_wrap()`, `is_password_mode()`, `font_scale()`, `placeholder_scale()`, and `max_char_count()`.
+- Geode Button: `set_scale_multiplier(multiplier)`.
+- ScrollLayer: `enable_touch_clipping(enabled)`, `enable_scroll_clipping(enabled)`, `set_stealing_touches(enabled)`, and `set_cancel_touch_limit(limit)`.
+
+Each operation checks the concrete native type at runtime. Calling a TextInput method on a sprite, for example, does nothing safely.
