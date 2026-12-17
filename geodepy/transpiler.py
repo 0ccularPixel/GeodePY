@@ -1138,7 +1138,7 @@ class FunctionTranspiler:
                 if self.infer_type(call.args[0]) == "std::string":
                     key = "std::string(" + key + ")"
                 code = f"if ({args[1]}) {variable}->setUserObject({key}, static_cast<CCObject*>({args[1]}));"
-            if method == "set_position":
+            elif method == "set_position":
                 code = f"{variable}->setPosition(CCPointMake({args[0]}, {args[1]}));"
             elif method == "set_position_x":
                 code = f"{variable}->setPositionX(static_cast<float>({args[0]}));"
