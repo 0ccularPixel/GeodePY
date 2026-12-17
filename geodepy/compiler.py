@@ -709,6 +709,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     generated.extend(["#include <algorithm>", "#include <cmath>", "#include <cstdlib>", "#include <cstdio>", "#include <string>", "#include <vector>"])
     if web_request_handlers:
         generated.append("#include <Geode/utils/web.hpp>")
+        generated.append("static geode::ListenerHandle gpyWebRequestListener;")
     if imgui_handlers:
         generated.append("#include <imgui-cocos.hpp>")
     if keybind_handlers:
