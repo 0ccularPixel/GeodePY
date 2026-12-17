@@ -510,6 +510,87 @@ def is_player_platformer(player: int = 1) -> bool:
     raise RuntimeError("GeodePy player state calls are compiled into native Geode code.")
 
 
+
+def get_player_icon(icon_type: str) -> int:
+    """Get the selected Geometry Dash icon ID for cube, ship, ball, ufo, wave, robot, spider or swing."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_player_icon(icon_type: str, icon_id: int) -> None:
+    """Set the selected Geometry Dash icon ID for a supported icon type."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def get_player_color(slot: int = 1) -> int:
+    """Get the primary (1) or secondary (2) player color ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_player_color(slot: int, color_id: int) -> None:
+    """Set the primary (1) or secondary (2) player color ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def get_player_glow() -> bool:
+    """Return whether the player glow is enabled."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_player_glow(enabled: bool) -> None:
+    """Enable or disable player glow."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def get_player_trail() -> int:
+    """Get the selected player trail ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_player_trail(trail_id: int) -> None:
+    """Set the selected player trail ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def get_player_ship_trail() -> int:
+    """Get the selected ship trail ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_player_ship_trail(trail_id: int) -> None:
+    """Set the selected ship trail ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def get_player_ship_fire() -> int:
+    """Get the selected ship fire ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_player_ship_fire(fire_id: int) -> None:
+    """Set the selected ship fire ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def get_player_death_effect() -> int:
+    """Get the selected death effect ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_player_death_effect(effect_id: int) -> None:
+    """Set the selected death effect ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def get_player_jetpack() -> int:
+    """Get the selected jetpack ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_player_jetpack(jetpack_id: int) -> None:
+    """Set the selected jetpack ID."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
 def on_keybind(setting_id: str):
     """Register a native callback for a Geode keybind setting ID."""
     def decorate(function: F) -> F:
