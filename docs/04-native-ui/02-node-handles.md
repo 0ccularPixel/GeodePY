@@ -254,3 +254,15 @@ When a node handle refers to a CCLayer-derived object, these layer-specific help
 - Read dispatch priority: `touch_priority()`.
 
 All calls dynamically check for CCLayer before invoking the native method.
+
+ 
+### NineSlice theme controls
+
+For nodes created with geodepy.nine_slice(), use:
+
+- `set_inset_top(value)`, `set_inset_right(value)`, `set_inset_bottom(value)`, and `set_inset_left(value)`.
+- `inset_top()`, `inset_right()`, `inset_bottom()`, and `inset_left()`.
+- `set_nine_slice_scale_multiplier(value)` and `nine_slice_scale_multiplier()`.
+- `set_repeat_center(enabled)` and `repeat_center()`.
+
+These map to Geode's NineSlice methods and are runtime-type-checked.
