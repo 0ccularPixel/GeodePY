@@ -703,7 +703,8 @@ def draw():
         geodepy.imgui_text("Disabled")
         geodepy.imgui_end_disabled()
         geodepy.imgui_push_id("row-1")
-        geodepy.imgui_button("Open")
+        if geodepy.imgui_button("Open"):
+            geodepy.log("opened")
         geodepy.imgui_pop_id()
     geodepy.imgui_end()
 @geodepy.on_load
