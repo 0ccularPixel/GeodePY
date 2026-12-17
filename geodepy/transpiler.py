@@ -1916,24 +1916,6 @@ class FunctionTranspiler:
             else:
                 self.fail("geodepy.cpp expects a literal C++ string or f-string.", node)
             return [indent + line for line in code.splitlines()]
-        if name == "register_index":
-            if len(call.args) != 2 or call.keywords:
-                self.fail("geodepy.register_index expects an index ID and API origin.", node)
-            if not all(isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in call.args):
-                self.fail("Index ID and API origin must be literal strings.", node)
-            index_id, origin = (arg.value for arg in call.args)
-            if not index_id.strip() or not origin.startswith(("https://", "http://")):
-                self.fail("Index ID must be non-empty and API origin must start with http:// or https://.", node)
-            if "/" in origin.split("://", 1)[1].rstrip("/"):
-                self.fail("Index API origin must contain only the scheme and host, without a path.", node)
-            return [indent + "gpy_register_index(" + _cpp_string(index_id) + ", " + _cpp_string(origin.rstrip("/")) + ");"]
-        if name == "set_active_index":
-            if len(call.args) != 1 or call.keywords:
-                self.fail("geodepy.set_active_index expects one index ID.", node)
-            value = self.expression(call.args[0])
-            if self.infer_type(call.args[0]) == "std::string" and not (isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str)):
-                value += ".c_str()"
-            return [indent + "gpy_set_active_index(" + value + ");"]
         if name in {"set_setting", "set_saved"}:
             if len(call.args) != 2 or call.keywords or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
                 self.fail(f"geodepy.{name} expects a literal key and a value.", node)
