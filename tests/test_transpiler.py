@@ -313,6 +313,9 @@ def inspect_nodes():
     indexed = root.child_at(0)
     geode_indexed = root.child_by_index(1)
     ancestor = child.has_ancestor(root)
+    parent = child.parent()
+    ignores_anchor = root.is_ignore_anchor_point_for_position()
+    vertex_z = root.vertex_z()
     count = root.children_count()
     identifier = root.get_id()
     tag = root.tag()
@@ -329,6 +332,12 @@ def inspect_nodes():
     root.remove_child_by_tag(42)
     root.remove_child_by_id("old-child")
     root.sort_children()
+    root.set_position_x(12)
+    root.set_position_y(24)
+    root.set_vertex_z(2)
+    root.offset_position(3, 4)
+    root.apply_scale(1.1)
+    root.ignore_anchor_point_for_position(True)
     root.set_scale_x(1.2)
     root.set_scale_y(0.8)
     root.set_rotation_x(10)
@@ -351,6 +360,15 @@ def on_load():
     assert 'getChildByIDRecursive("deep-child")' in cpp
     assert 'getChildByIndex(static_cast<int>(1))' in cpp
     assert "hasAncestor(gpy_root)" in cpp
+    assert "getParent()" in cpp
+    assert "isIgnoreAnchorPointForPosition()" in cpp
+    assert "getVertexZ()" in cpp
+    assert "setPositionX(static_cast<float>(12))" in cpp
+    assert "setPositionY(static_cast<float>(24))" in cpp
+    assert "setVertexZ(static_cast<float>(2))" in cpp
+    assert "offsetPosition(static_cast<float>(3), static_cast<float>(4))" in cpp
+    assert "applyScale(static_cast<float>(1.1))" in cpp
+    assert "ignoreAnchorPointForPosition(true)" in cpp
     assert 'querySelector("content > item")' in cpp
     assert 'setUserFlag("geodepy-test", true)' in cpp
     assert 'getUserFlag("geodepy-test")' in cpp
