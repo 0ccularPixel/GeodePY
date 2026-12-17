@@ -72,9 +72,13 @@ class FunctionTranspiler:
                 self.fail("Empty list and tuple literals are not supported yet.", node)
             if all(self.infer_type(item) == "std::string" for item in node.elts):
                 return "std::vector<std::string>"
-            self.fail("Expression List and tuple literals currently support homogeneous strings only.", node)
+            if all(self.infer_type(item) == "CCNode*" for item in node.elts):
+                return "std::vector<CCNode*>"
+            self.fail("Expression lists currently support homogeneous strings or native CCNode handles only.", node)
         if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and self.locals.get(node.value.id + "__type") == "std::vector<std::string>":
             return "std::string"
+        if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and self.locals.get(node.value.id + "__type") == "std::vector<CCNode*>":
+            return "CCNode*"
         if isinstance(node, ast.Constant):
             if isinstance(node.value, bool):
                 return "bool"
@@ -165,7 +169,7 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view", "selector", "slider_node"}:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view", "native_list_view", "selector", "slider_node", "button_node"}:
             return "CCNode*"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -216,7 +220,7 @@ class FunctionTranspiler:
     def _is_node_handle_expression(self, node: ast.expr) -> bool:
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view", "selector", "slider_node"}):
+                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view", "native_list_view", "selector", "slider_node", "button_node"}):
             return True
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -316,9 +320,10 @@ class FunctionTranspiler:
 
     def expression(self, node: ast.expr) -> str:
         if isinstance(node, (ast.List, ast.Tuple)):
-            if self.infer_type(node) != "std::vector<std::string>":
-                self.fail("Only homogeneous string lists and tuples are supported currently.", node)
-            return "std::vector<std::string>{" + ", ".join(self.expression(item) for item in node.elts) + "}"
+            list_type = self.infer_type(node)
+            if list_type not in {"std::vector<std::string>", "std::vector<CCNode*>"}:
+                self.fail("Only homogeneous string lists or native CCNode lists are supported currently.", node)
+            return list_type + "{" + ", ".join(self.expression(item) for item in node.elts) + "}"
         if isinstance(node, ast.Subscript):
             if not isinstance(node.value, ast.Name) or self.locals.get(node.value.id + "__type") != "std::vector<std::string>":
                 self.fail("Indexing is currently supported for local string lists only.", node)
@@ -674,6 +679,15 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
                 return "CCSprite::createWithSpriteFrameName(" + _cpp_string(node.args[0].value) + ")"
+            if name == "native_list_view":
+                if len(node.args) not in {1, 4} or node.keywords:
+                    self.fail("geodepy.native_list_view expects a local list of CCNode handles and optional item height, width and height.", node)
+                items = node.args[0]
+                if not isinstance(items, ast.Name) or self.locals.get(items.id + "__type") != "std::vector<CCNode*>":
+                    self.fail("geodepy.native_list_view items must be a local list containing native CCNode handles.", items)
+                item_height, width, height = (self.expression(arg) for arg in node.args[1:]) if len(node.args) == 4 else ("40.0f", "358.0f", "220.0f")
+                vector = self.expression(items)
+                return "([&]() -> geode::ListView* { auto gpyItems = CCArray::create(); for (auto gpyItem : " + vector + ") { if (gpyItem) gpyItems->addObject(gpyItem); } return geode::ListView::create(gpyItems, static_cast<float>(" + item_height + "), static_cast<float>(" + width + "), static_cast<float>(" + height + ")); }())"
             if name == "button_node":
                 if len(node.args) not in {2, 3} or node.keywords:
                     self.fail("geodepy.button_node expects text, an @geodepy.on_button callback and an optional font name.", node)
@@ -1157,7 +1171,7 @@ class FunctionTranspiler:
                         "set_overflow_mode": 1, "set_stencil": 1,
                         "set_multiline": 1, "set_wrap": 1, "set_password_mode": 1,
                         "set_display_emojis": 1, "set_placeholder_scale": 1,
-                        "set_scale_multiplier": 1, "set_button_touch_priority": 1, "set_touch_multiplier": 1, "set_button_selected_duration": 1, "set_button_unselected_duration": 1, "set_swallow_touches": 1, "set_drag_cancel_distance": 1, "set_move_offset": 2, "set_button_animation": 1, "set_button_enabled": 1, "set_keyboard_enabled": 1, "set_mouse_enabled": 1, "set_keypad_enabled": 1, "set_accelerometer_enabled": 1, "set_touch_priority": 1, "set_accelerometer_interval": 1, "set_cursor_pos": 1, "set_selection": 2, "set_inset_top": 1, "set_inset_right": 1, "set_inset_bottom": 1, "set_inset_left": 1, "set_nine_slice_scale_multiplier": 1, "set_slider_min": 1, "set_slider_max": 1, "set_slider_value": 1, "set_slider_percent": 1, "set_slider_snap_step": 1, "set_text_input_precision": 1, "set_label_precision": 1, "set_slider_touch_priority": 1, "link_text_input": 2, "link_label": 2, "set_slider_enabled": 1, "set_slider_read_only": 1, "set_slider_bypass": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
+                        "set_scale_multiplier": 1, "set_button_touch_priority": 1, "set_touch_multiplier": 1, "set_button_selected_duration": 1, "set_button_unselected_duration": 1, "set_swallow_touches": 1, "set_drag_cancel_distance": 1, "set_move_offset": 2, "set_button_animation": 1, "set_button_enabled": 1, "set_list_primary_color": 3, "set_list_secondary_color": 3, "set_list_cell_opacity": 1, "set_list_border_color": 4, "set_keyboard_enabled": 1, "set_mouse_enabled": 1, "set_keypad_enabled": 1, "set_accelerometer_enabled": 1, "set_touch_priority": 1, "set_accelerometer_interval": 1, "set_cursor_pos": 1, "set_selection": 2, "set_inset_top": 1, "set_inset_right": 1, "set_inset_bottom": 1, "set_inset_left": 1, "set_nine_slice_scale_multiplier": 1, "set_slider_min": 1, "set_slider_max": 1, "set_slider_value": 1, "set_slider_percent": 1, "set_slider_snap_step": 1, "set_text_input_precision": 1, "set_label_precision": 1, "set_slider_touch_priority": 1, "link_text_input": 2, "link_label": 2, "set_slider_enabled": 1, "set_slider_read_only": 1, "set_slider_bypass": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
                         "enable_scroll_clipping": 1, "set_stealing_touches": 1,
                         "set_cancel_touch_limit": 1}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "unlink_text_input", "unlink_label", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup", "hide_background"}:
@@ -1455,6 +1469,13 @@ class FunctionTranspiler:
                 code = f"if (auto gpyButton = typeinfo_cast<geode::Button*>({variable})) gpyButton->{setters[method]}({args[0]});"
             elif method == "set_move_offset":
                 code = f"if (auto gpyButton = typeinfo_cast<geode::Button*>({variable})) gpyButton->setMoveOffset(CCPointMake(static_cast<float>({args[0]}), static_cast<float>({args[1]})));"
+            elif method in {"set_list_primary_color", "set_list_secondary_color"}:
+                setter = "setPrimaryCellColor" if method == "set_list_primary_color" else "setSecondaryCellColor"
+                code = f"if (auto gpyList = typeinfo_cast<geode::ListView*>({variable})) gpyList->{setter}(ccColor3B{{static_cast<GLubyte>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]})}});"
+            elif method == "set_list_cell_opacity":
+                code = f"if (auto gpyList = typeinfo_cast<geode::ListView*>({variable})) gpyList->setCellOpacity(static_cast<GLubyte>({args[0]}));"
+            elif method == "set_list_border_color":
+                code = f"if (auto gpyList = typeinfo_cast<geode::ListView*>({variable})) gpyList->setCellBorderColor(ccColor4B{{static_cast<GLubyte>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]}), static_cast<GLubyte>({args[3]})}});"
             elif method == "set_button_animation":
                 animation_node = call.args[0]
                 animations = {"none": "geode::Button::AnimationType::None", "scale": "geode::Button::AnimationType::Scale", "move": "geode::Button::AnimationType::Move"}
