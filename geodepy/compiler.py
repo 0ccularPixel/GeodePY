@@ -708,6 +708,9 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         "loading_spinner": "Geode/ui/LoadingSpinner.hpp",
         "sprite_file": "Geode/cocos/sprite_nodes/CCSprite.h",
         "open_url": "Geode/utils/web.hpp",
+        "mouse_x": "Geode/utils/cocos.hpp",
+        "mouse_y": "Geode/utils/cocos.hpp",
+        "set_mouse_position": "Geode/utils/cocos.hpp",
     }
     used_sdk_headers = {
         sdk_headers[node.func.attr]
