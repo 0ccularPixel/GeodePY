@@ -1094,3 +1094,41 @@ def on_load():
     for expected in ("setCursorPos", "setSelection", "getCursorPos",
                      "getSelectedText", "isFocused"):
         assert expected in cpp
+
+ 
+def test_slider_linked_input_label_and_touch_api_compile():
+    source = '''
+import geodepy
+geodepy.name = "Slider Links"
+geodepy.id = "test.slider-links"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
+    slider = geodepy.slider_node(0, 10, 5, changed)
+    field = geodepy.text_input(100, "Value")
+    label = geodepy.label_node("5")
+    slider.link_text_input(field, 0)
+    slider.link_label(label, 0)
+    slider.set_text_input_precision(2)
+    slider.set_label_precision(1)
+    slider.set_slider_touch_priority(-200)
+    input_precision = slider.text_input_precision()
+    label_precision = slider.label_precision()
+    priority = slider.slider_touch_priority()
+    slider.unlink_text_input()
+    slider.unlink_label()
+    geodepy.log(f"{input_precision} {label_precision} {priority}")
+@geodepy.on_slider_change
+def changed(value):
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    for expected in ("linkTextInput", "linkLabel", "setTextInputPrecision",
+                     "setLabelPrecision", "setTouchPriority", "getTextInputPrecision",
+                     "getLabelPrecision", "unlinkTextInput", "unlinkLabel"):
+        assert expected in cpp
