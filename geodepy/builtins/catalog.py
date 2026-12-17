@@ -282,3 +282,38 @@ BUILTIN_APIS.update({
     "geodepy.node.move_to_eased": {"kind": "method", "cpp": "CCEaseInOut::create / CCMoveTo::create", "signature": "node.move_to_eased(duration, x, y, rate)", "description": "Move a node using an eased Cocos2d action.", "supported_by_prototype": True},
     "geodepy.node.fade_to_eased": {"kind": "method", "cpp": "CCEaseInOut::create / CCFadeTo::create", "signature": "node.fade_to_eased(duration, opacity, rate)", "description": "Fade a node using an eased Cocos2d action.", "supported_by_prototype": True},
 })
+
+
+# Expanded native widget/node-handle bindings verified against Geode 6.1.0 headers.
+BUILTIN_APIS.update({
+    "geodepy.node.is_sprite": {"kind": "method", "cpp": "typeinfo_cast<CCSprite*>", "signature": "node.is_sprite() -> bool", "description": "Check whether a node is a CCSprite.", "supported_by_prototype": True},
+    "geodepy.node.is_label": {"kind": "method", "cpp": "typeinfo_cast<CCLabelBMFont*>", "signature": "node.is_label() -> bool", "description": "Check whether a node is a bitmap-font label.", "supported_by_prototype": True},
+    "geodepy.node.is_text_input": {"kind": "method", "cpp": "typeinfo_cast<geode::TextInput*>", "signature": "node.is_text_input() -> bool", "description": "Check whether a node is a Geode TextInput.", "supported_by_prototype": True},
+    "geodepy.node.is_scroll_layer": {"kind": "method", "cpp": "typeinfo_cast<geode::ScrollLayer*>", "signature": "node.is_scroll_layer() -> bool", "description": "Check whether a node is a Geode ScrollLayer.", "supported_by_prototype": True},
+    "geodepy.node.is_menu_item": {"kind": "method", "cpp": "typeinfo_cast<CCMenuItem*>", "signature": "node.is_menu_item() -> bool", "description": "Check whether a node is a Cocos2d menu item.", "supported_by_prototype": True},
+    "geodepy.node.is_nine_slice": {"kind": "method", "cpp": "typeinfo_cast<geode::NineSlice*>", "signature": "node.is_nine_slice() -> bool", "description": "Check whether a node is a Geode NineSlice.", "supported_by_prototype": True},
+    "geodepy.node.set_sprite_frame": {"kind": "method", "cpp": "CCSprite::setDisplayFrame", "signature": "node.set_sprite_frame(frame: str)", "description": "Replace a CCSprite's current frame by sprite-frame name.", "supported_by_prototype": True},
+    "geodepy.node.set_label_text": {"kind": "method", "cpp": "CCLabelBMFont::setString", "signature": "node.set_label_text(text: str)", "description": "Replace the text of a bitmap-font label.", "supported_by_prototype": True},
+    "geodepy.node.set_toggled": {"kind": "method", "cpp": "CCMenuItemToggler::toggle", "signature": "node.set_toggled(value: bool)", "description": "Set a native toggle's selected state.", "supported_by_prototype": True},
+    "geodepy.node.set_placeholder": {"kind": "method", "cpp": "geode::TextInput::setPlaceholder", "signature": "node.set_placeholder(text: str)", "description": "Set a TextInput placeholder.", "supported_by_prototype": True},
+    "geodepy.node.set_label": {"kind": "method", "cpp": "geode::TextInput::setLabel", "signature": "node.set_label(text: str)", "description": "Set the label above a TextInput.", "supported_by_prototype": True},
+    "geodepy.node.set_numeric_mode": {"kind": "method", "cpp": "geode::TextInput::setNumericMode", "signature": "node.set_numeric_mode(enabled: bool)", "description": "Configure numeric keyboard mode for a TextInput.", "supported_by_prototype": True},
+    "geodepy.node.set_multiline": {"kind": "method", "cpp": "geode::TextInput::setMultiline", "signature": "node.set_multiline(enabled: bool)", "description": "Enable multiline TextInput input.", "supported_by_prototype": True},
+    "geodepy.node.set_wrap": {"kind": "method", "cpp": "geode::TextInput::setWrap", "signature": "node.set_wrap(enabled: bool)", "description": "Configure multiline TextInput line wrapping.", "supported_by_prototype": True},
+    "geodepy.node.set_password_mode": {"kind": "method", "cpp": "geode::TextInput::setPasswordMode", "signature": "node.set_password_mode(enabled: bool)", "description": "Mask TextInput contents as password characters.", "supported_by_prototype": True},
+    "geodepy.node.set_display_emojis": {"kind": "method", "cpp": "geode::TextInput::setDisplayEmojis", "signature": "node.set_display_emojis(enabled: bool)", "description": "Configure emoji rendering in a TextInput.", "supported_by_prototype": True},
+    "geodepy.node.set_common_filter": {"kind": "method", "cpp": "geode::TextInput::setCommonFilter", "signature": "node.set_common_filter(name: str)", "description": "Apply a named Geode CommonFilter preset.", "supported_by_prototype": True},
+    "geodepy.node.set_alignment": {"kind": "method", "cpp": "geode::TextInput::setAlignment", "signature": "node.set_alignment(name: str)", "description": "Set TextInput text alignment.", "supported_by_prototype": True},
+    "geodepy.node.set_text_color": {"kind": "method", "cpp": "geode::TextInput::setTextColor", "signature": "node.set_text_color(r, g, b, a)", "description": "Set TextInput text RGBA color.", "supported_by_prototype": True},
+    "geodepy.node.set_placeholder_color": {"kind": "method", "cpp": "geode::TextInput::setPlaceholderColor", "signature": "node.set_placeholder_color(r, g, b, a)", "description": "Set TextInput placeholder RGBA color.", "supported_by_prototype": True},
+    "geodepy.node.set_caret_color": {"kind": "method", "cpp": "geode::TextInput::setCaretColor", "signature": "node.set_caret_color(r, g, b, a)", "description": "Set TextInput caret RGBA color.", "supported_by_prototype": True},
+    "geodepy.node.set_selection_color": {"kind": "method", "cpp": "geode::TextInput::setSelectionColor", "signature": "node.set_selection_color(r, g, b, a)", "description": "Set TextInput selection RGBA color.", "supported_by_prototype": True},
+    "geodepy.node.set_padding": {"kind": "method", "cpp": "geode::TextInput::setPadding", "signature": "node.set_padding(x, y)", "description": "Set TextInput inner padding.", "supported_by_prototype": True},
+    "geodepy.node.set_caret_width": {"kind": "method", "cpp": "geode::TextInput::setCaretWidth", "signature": "node.set_caret_width(width)", "description": "Set TextInput caret width.", "supported_by_prototype": True},
+    "geodepy.node.hide_background": {"kind": "method", "cpp": "geode::TextInput::hideBG", "signature": "node.hide_background()", "description": "Hide the TextInput background sprite.", "supported_by_prototype": True},
+    "geodepy.node.enable_touch_clipping": {"kind": "method", "cpp": "geode::ScrollLayer::enableTouchClipping", "signature": "node.enable_touch_clipping(enabled)", "description": "Configure ScrollLayer touch clipping.", "supported_by_prototype": True},
+    "geodepy.node.enable_scroll_clipping": {"kind": "method", "cpp": "geode::ScrollLayer::enableScrollClipping", "signature": "node.enable_scroll_clipping(enabled)", "description": "Configure ScrollLayer content clipping.", "supported_by_prototype": True},
+    "geodepy.node.set_stealing_touches": {"kind": "method", "cpp": "geode::ScrollLayer::setStealingTouches", "signature": "node.set_stealing_touches(enabled)", "description": "Configure ScrollLayer touch stealing.", "supported_by_prototype": True},
+    "geodepy.node.set_cancel_touch_limit": {"kind": "method", "cpp": "geode::ScrollLayer::setCancelTouchLimit", "signature": "node.set_cancel_touch_limit(limit)", "description": "Set ScrollLayer's touch-cancel threshold.", "supported_by_prototype": True},
+    "geodepy.node.set_scale_multiplier": {"kind": "method", "cpp": "geode::Button::setScaleMultiplier", "signature": "node.set_scale_multiplier(multiplier)", "description": "Set Geode Button hover/press scale multiplier.", "supported_by_prototype": True},
+})
