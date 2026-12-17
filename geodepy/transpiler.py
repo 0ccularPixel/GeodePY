@@ -669,6 +669,67 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.is_mod_installed expects one literal Geode mod ID.", node)
                 return "Loader::get()->isModInstalled(" + _cpp_string(node.args[0].value) + ")"
+
+            if name == "imgui_push_style_color":
+                if len(node.args) not in {4, 5} or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.imgui_push_style_color expects a color name and RGB(A) values.", node)
+                colors = {"text":"Text","text_disabled":"TextDisabled","window_bg":"WindowBg","child_bg":"ChildBg","popup_bg":"PopupBg","border":"Border","frame_bg":"FrameBg","frame_bg_hovered":"FrameBgHovered","frame_bg_active":"FrameBgActive","title_bg":"TitleBg","title_bg_active":"TitleBgActive","button":"Button","button_hovered":"ButtonHovered","button_active":"ButtonActive","header":"Header","header_hovered":"HeaderHovered","header_active":"HeaderActive","check_mark":"CheckMark","slider_grab":"SliderGrab","slider_grab_active":"SliderGrabActive","separator":"Separator","scrollbar_bg":"ScrollbarBg","scrollbar_grab":"ScrollbarGrab"}
+                color = colors.get(node.args[0].value)
+                if not color:
+                    self.fail("Unknown ImGui color. Use names such as 'window_bg', 'text', 'button' or 'header_hovered'.", node)
+                values = [self.expression(arg) for arg in node.args[1:]]
+                if len(values) == 3: values.append("1.0")
+                return "ImGui::PushStyleColor(ImGuiCol_" + color + ", ImVec4(" + ", ".join("static_cast<float>(" + value + ")" for value in values) + "))"
+            if name == "imgui_pop_style_color":
+                if len(node.args) > 1 or node.keywords:
+                    self.fail("geodepy.imgui_pop_style_color accepts an optional count.", node)
+                count = self.expression(node.args[0]) if node.args else "1"
+                return "ImGui::PopStyleColor(static_cast<int>(" + count + "))"
+            if name == "imgui_push_style_var":
+                if len(node.args) != 2 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.imgui_push_style_var expects a style name and value.", node)
+                variables = {"alpha":"Alpha","disabled_alpha":"DisabledAlpha","window_rounding":"WindowRounding","child_rounding":"ChildRounding","frame_rounding":"FrameRounding","popup_rounding":"PopupRounding","scrollbar_rounding":"ScrollbarRounding","grab_rounding":"GrabRounding","window_border_size":"WindowBorderSize","child_border_size":"ChildBorderSize","popup_border_size":"PopupBorderSize","frame_border_size":"FrameBorderSize","indent_spacing":"IndentSpacing","scrollbar_size":"ScrollbarSize","grab_min_size":"GrabMinSize"}
+                variable = variables.get(node.args[0].value)
+                if not variable:
+                    self.fail("Unknown scalar ImGui style variable. See the GeodePy ImGui theming docs.", node)
+                return "ImGui::PushStyleVar(ImGuiStyleVar_" + variable + ", static_cast<float>(" + self.expression(node.args[1]) + "))"
+            if name == "imgui_pop_style_var":
+                if len(node.args) > 1 or node.keywords:
+                    self.fail("geodepy.imgui_pop_style_var accepts an optional count.", node)
+                count = self.expression(node.args[0]) if node.args else "1"
+                return "ImGui::PopStyleVar(static_cast<int>(" + count + "))"
+            if name in {"imgui_set_next_window_pos", "imgui_set_cursor_pos"}:
+                if len(node.args) != 2 or node.keywords:
+                    self.fail(f"geodepy.{name} expects x and y.", node)
+                method = "SetNextWindowPos" if name == "imgui_set_next_window_pos" else "SetCursorPos"
+                return "ImGui::" + method + "(ImVec2(static_cast<float>(" + self.expression(node.args[0]) + "), static_cast<float>(" + self.expression(node.args[1]) + ")))"
+            if name == "imgui_set_next_window_bg_alpha":
+                if len(node.args) != 1 or node.keywords:
+                    self.fail("geodepy.imgui_set_next_window_bg_alpha expects one alpha value.", node)
+                return "ImGui::SetNextWindowBgAlpha(static_cast<float>(" + self.expression(node.args[0]) + "))"
+            if name == "imgui_text_colored":
+                if len(node.args) not in {4, 5} or node.keywords:
+                    self.fail("geodepy.imgui_text_colored expects text and RGB(A) values.", node)
+                label_node = node.args[0]
+                label = self.expression(label_node)
+                if self.infer_type(label_node) == "std::string" and not (isinstance(label_node, ast.Constant) and isinstance(label_node.value, str)):
+                    label += ".c_str()"
+                values = [self.expression(arg) for arg in node.args[1:]]
+                if len(values) == 3: values.append("1.0")
+                return "ImGui::TextColored(ImVec4(" + ", ".join("static_cast<float>(" + value + ")" for value in values) + "), \"%s\", " + label + ")"
+            if name in {"imgui_spacing", "imgui_bullet_text"}:
+                if (name == "imgui_spacing" and (node.args or node.keywords)) or (name == "imgui_bullet_text" and (len(node.args) != 1 or node.keywords)):
+                    self.fail(f"Invalid arguments for geodepy.{name}.", node)
+                if name == "imgui_spacing": return "ImGui::Spacing()"
+                label_node = node.args[0]
+                label = self.expression(label_node)
+                if self.infer_type(label_node) == "std::string" and not (isinstance(label_node, ast.Constant) and isinstance(label_node.value, str)): label += ".c_str()"
+                return "ImGui::BulletText(\"%s\", " + label + ")"
+            if name in {"imgui_indent", "imgui_unindent"}:
+                if len(node.args) > 1 or node.keywords:
+                    self.fail(f"geodepy.{name} accepts an optional amount.", node)
+                amount = self.expression(node.args[0]) if node.args else "0.0f"
+                return "ImGui::" + ("Indent" if name == "imgui_indent" else "Unindent") + "(static_cast<float>(" + amount + "))"
             if name in {"imgui_begin", "imgui_button", "imgui_collapsing_header"}:
                 if len(node.args) != 1 or node.keywords:
                     self.fail(f"geodepy.{name} expects one label/title string.", node)
