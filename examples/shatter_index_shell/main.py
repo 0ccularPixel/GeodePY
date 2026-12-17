@@ -13,22 +13,18 @@ geodepy.settings = [
 @geodepy.on_imgui
 def draw_shatter():
     # White rounded surface with restrained amethyst accents.
-    colors = [
-        ("window_bg", 0.98, 0.975, 0.99, 1.0),
-        ("child_bg", 1.0, 1.0, 1.0, 1.0),
-        ("popup_bg", 1.0, 1.0, 1.0, 1.0),
-        ("border", 0.86, 0.83, 0.90, 1.0),
-        ("text", 0.16, 0.13, 0.20, 1.0),
-        ("text_disabled", 0.48, 0.44, 0.52, 1.0),
-        ("button", 0.39, 0.25, 0.58, 1.0),
-        ("button_hovered", 0.49, 0.32, 0.70, 1.0),
-        ("button_active", 0.31, 0.19, 0.48, 1.0),
-        ("frame_bg", 0.94, 0.92, 0.96, 1.0),
-        ("frame_bg_hovered", 0.90, 0.87, 0.94, 1.0),
-        ("frame_bg_active", 0.86, 0.81, 0.92, 1.0),
-    ]
-    for color in colors:
-        geodepy.imgui_push_style_color(color[0], color[1], color[2], color[3], color[4])
+    geodepy.imgui_push_style_color("window_bg", 0.98, 0.975, 0.99, 1.0)
+    geodepy.imgui_push_style_color("child_bg", 1.0, 1.0, 1.0, 1.0)
+    geodepy.imgui_push_style_color("popup_bg", 1.0, 1.0, 1.0, 1.0)
+    geodepy.imgui_push_style_color("border", 0.86, 0.83, 0.90, 1.0)
+    geodepy.imgui_push_style_color("text", 0.16, 0.13, 0.20, 1.0)
+    geodepy.imgui_push_style_color("text_disabled", 0.48, 0.44, 0.52, 1.0)
+    geodepy.imgui_push_style_color("button", 0.39, 0.25, 0.58, 1.0)
+    geodepy.imgui_push_style_color("button_hovered", 0.49, 0.32, 0.70, 1.0)
+    geodepy.imgui_push_style_color("button_active", 0.31, 0.19, 0.48, 1.0)
+    geodepy.imgui_push_style_color("frame_bg", 0.94, 0.92, 0.96, 1.0)
+    geodepy.imgui_push_style_color("frame_bg_hovered", 0.90, 0.87, 0.94, 1.0)
+    geodepy.imgui_push_style_color("frame_bg_active", 0.86, 0.81, 0.92, 1.0)
 
     geodepy.imgui_push_style_var("window_rounding", 18)
     geodepy.imgui_push_style_var("child_rounding", 12)
