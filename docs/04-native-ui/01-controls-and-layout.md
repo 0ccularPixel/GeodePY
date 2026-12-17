@@ -79,3 +79,23 @@ search.set_max_char_count(80)
 - `list_view(width, height)` creates a `geode::ScrollLayer`. Add row nodes with `add_scroll_child`, set its content size, and use `set_default_list_layout(gap)` for a vertical list.
 
 These are native Geode controls, not ImGui widgets. You still control child positions, row contents, spacing and selection behavior. Use node handles to apply transforms, tint, opacity and Cocos2d actions. A NineSlice only looks rounded when its source sprite has suitable rounded corners; GeodePy does not invent or recolor the source texture automatically.
+
+
+### Native index selector
+
+Use Geode's native `SelectList` through `geodepy.selector`. Its callback receives the selected string and zero-based index:
+
+~~~python
+@geodepy.on_select
+def index_changed(value, index):
+    geodepy.set_saved("active-index", index)
+    geodepy.log(f"Selected index: {value}")
+
+@geodepy.on_click
+def build_index_picker():
+    indexes = ["OpenGeode", "Geode"]
+    picker = geodepy.selector(260, indexes, index_changed)
+    picker.set_position(0, 0)
+~~~
+
+The options argument must be an existing local list of strings. The callback must be a named function decorated with `@geodepy.on_select` and accept exactly `(value, index)`. The native selector cycles through its options and wraps at either end. It starts at the first option; store the selected index yourself if you need to restore selection between page creations.
