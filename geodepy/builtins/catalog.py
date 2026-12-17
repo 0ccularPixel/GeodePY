@@ -393,3 +393,12 @@ BUILTIN_APIS.update({
     "geodepy.node.nine_slice_scale_multiplier": {"kind": "method", "cpp": "geode::NineSlice::getScaleMultiplier", "signature": "node.nine_slice_scale_multiplier() -> float", "description": "Read NineSlice scaling multiplier.", "supported_by_prototype": True},
     "geodepy.node.repeat_center": {"kind": "method", "cpp": "geode::NineSlice::getRepeatCenter", "signature": "node.repeat_center() -> bool", "description": "Read whether NineSlice center texture repeats.", "supported_by_prototype": True},
 })
+
+ 
+BUILTIN_APIS.update({
+    "geodepy.node.set_cursor_pos": {"kind": "method", "cpp": "geode::TextInput::setCursorPos", "signature": "node.set_cursor_pos(position: int)", "description": "Set the TextInput caret position.", "supported_by_prototype": True},
+    "geodepy.node.cursor_pos": {"kind": "method", "cpp": "geode::TextInput::getCursorPos", "signature": "node.cursor_pos() -> int", "description": "Read the TextInput caret position.", "supported_by_prototype": True},
+    "geodepy.node.set_selection": {"kind": "method", "cpp": "geode::TextInput::setSelection", "signature": "node.set_selection(start: int, end: int)", "description": "Select a TextInput character range.", "supported_by_prototype": True},
+    "geodepy.node.selected_text": {"kind": "method", "cpp": "geode::TextInput::getSelectedText", "signature": "node.selected_text() -> str", "description": "Read selected TextInput text.", "supported_by_prototype": True},
+    "geodepy.node.is_focused": {"kind": "method", "cpp": "geode::TextInput::isFocused", "signature": "node.is_focused() -> bool", "description": "Inspect TextInput keyboard focus.", "supported_by_prototype": True},
+})
