@@ -410,6 +410,8 @@ class FunctionTranspiler:
                 self.fail("Node handle getter methods take no arguments.", node)
             if node.func.attr not in getters:
                 self.fail(f"node.{node.func.attr}() is not a supported getter.", node)
+            if node.args or node.keywords:
+                self.fail("Node handle getter methods take no arguments.", node)
             return getters[node.func.attr]
         if isinstance(node, ast.Constant):
             if isinstance(node.value, str):
