@@ -18,3 +18,17 @@ The final mod runs C++, not Python. A Python helper function is not automaticall
 
 | [Prev Page](01-metadata.md) | 2.2 - Supported Language | [Next Page](03-lifecycle.md) |
 |:---|:---:|---:|
+
+
+## Built-in helpers
+
+GeodePy supports a small set of Python-style native helpers. `len(value)` accepts strings, local string lists, and local lists of native node handles:
+
+~~~python
+name = "Quotes"
+names = ["Quotes", "SHATTER", "Toolkit"]
+count = len(names)
+geodepy.log(f"{name} has {len(name)} characters; {count} entries are available.")
+~~~
+
+The compiler translates these into native C++ size queries. It does not provide Python's full runtime or accept arbitrary Python objects.
