@@ -559,7 +559,8 @@ class FunctionTranspiler:
             if name == "sprite_file":
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_file expects one literal image path.", node)
-                return "CCSprite::create(" + self.expression(node.args[0]) + ")"
+                image_path = node.args[0].value.removeprefix("resources/")
+                return "CCSprite::create(" + _cpp_string(image_path) + "_spr)"
             if name == "sprite_node":
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
