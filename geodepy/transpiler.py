@@ -2249,17 +2249,32 @@ class FunctionTranspiler:
                     self.fail("range() requires one, two or three arguments.", statement)
                 start, stop = ("0", args[0]) if len(args) == 1 else (args[0], args[1])
                 step_node = statement.iter.args[2] if len(args) == 3 else ast.Constant(1)
-                negative_step = isinstance(step_node, ast.UnaryOp) and isinstance(step_node.op, ast.USub) and isinstance(step_node.operand, ast.Constant) and isinstance(step_node.operand.value, int)
-                positive_step = isinstance(step_node, ast.Constant) and isinstance(step_node.value, int) and step_node.value > 0
-                if not (negative_step or positive_step):
-                    self.fail("range() step must currently be a non-zero integer literal.", statement)
-                step_value = abs(step_node.operand.value) if negative_step else step_node.value
-                comparator = ">" if negative_step else "<"
-                increment = (" -= " if negative_step else " += ") + str(step_value)
                 target = self.cpp_name(statement.target.id)
-                lines.append(indent + f"for ({target} = {start}; {target} {comparator} {stop}; {target}{increment}) {{")
-                lines.extend(self.statements(statement.body, level + 1))
-                lines.append(indent + "}")
+                if len(args) < 3:
+                    lines.append(indent + f"for ({target} = {start}; {target} < {stop}; ++{target}) {{")
+                    lines.extend(self.statements(statement.body, level + 1))
+                    lines.append(indent + "}")
+                elif isinstance(step_node, ast.Constant) and isinstance(step_node.value, int):
+                    if step_node.value == 0:
+                        self.fail("range() step cannot be zero.", statement)
+                    step_value = abs(step_node.value)
+                    comparator = ">" if step_node.value < 0 else "<"
+                    increment = (" -= " if step_node.value < 0 else " += ") + str(step_value)
+                    lines.append(indent + f"for ({target} = {start}; {target} {comparator} {stop}; {target}{increment}) {{")
+                    lines.extend(self.statements(statement.body, level + 1))
+                    lines.append(indent + "}")
+                else:
+                    step_name = f"gpyRangeStep{len(lines)}"
+                    lines.append(indent + "{")
+                    lines.append(indent + f"    const long long {step_name} = static_cast<long long>({args[2]});")
+                    lines.append(indent + f"    if ({step_name} != 0) {{")
+                    lines.append(indent + f"        for ({target} = {start}; ({step_name} > 0 ? {target} < {stop} : {target} > {stop}); {target} += {step_name}) {{")
+                    lines.extend(self.statements(statement.body, level + 3))
+                    lines.append(indent + "        }")
+                    lines.append(indent + "    } else {")
+                    lines.append(indent + '        log::warn("GeodePy: range() step cannot be zero.");')
+                    lines.append(indent + "    }")
+                    lines.append(indent + "}")
             elif isinstance(statement, ast.Return):
                 if statement.value is None:
                     if self.return_type != "void":
