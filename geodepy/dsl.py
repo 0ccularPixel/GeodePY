@@ -166,6 +166,18 @@ def window_height() -> float:
     """Return the current Cocos2d window height."""
     raise RuntimeError("GeodePy geometry queries are compiled into native Geode code.")
 
+def mouse_x() -> float:
+    """Return the current mouse X coordinate in Cocos2d points."""
+    raise RuntimeError("GeodePy mouse queries are compiled into native Geode code.")
+
+def mouse_y() -> float:
+    """Return the current mouse Y coordinate in Cocos2d points."""
+    raise RuntimeError("GeodePy mouse queries are compiled into native Geode code.")
+
+def set_mouse_position(x: float, y: float) -> None:
+    """Set the mouse position using Geode's platform-aware Cocos utility."""
+    raise RuntimeError("GeodePy mouse operations are compiled into native Geode code.")
+
 def random_int(minimum: int, maximum: int) -> int:
     """Return a pseudo-random integer in the inclusive range."""
     raise RuntimeError("GeodePy random helpers are compiled into native Geode code.")
