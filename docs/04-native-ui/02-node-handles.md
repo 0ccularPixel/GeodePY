@@ -84,7 +84,7 @@ parent.sort_children()
 parent.remove_all_children()
 ~~~
 
-child_at(index), child_by_id(id) and child_by_tag(tag) return another node handle, so the result can be inspected or modified using the same API. add_child(child[, z_order[, tag]]) accepts one to three arguments. remove_child and remove_child_by_tag remove with cleanup enabled. children_count, tag, get_id and is_running expose common node state.
+child_at(index), child_by_index(index), child_by_id(id), child_by_id_recursive(id), child_by_tag(tag) and query_selector(query) return another node handle, so the result can be inspected or modified using the same API. child_by_id checks direct children; child_by_id_recursive searches descendants. child_by_index uses Geode's bounds-checked index helper. add_child(child[, z_order[, tag]]) accepts one to three arguments. remove_child and remove_child_by_tag remove with cleanup enabled. children_count, tag, get_id and is_running expose common node state. has_ancestor(node) checks whether the supplied node is an ancestor. remove_child_by_id(id) removes a child by Geode string ID. insert_before(child, sibling) and insert_after(child, sibling) use Geode's child-order helpers. set_user_flag(id[, enabled]) and get_user_flag(id) expose CCNode user flags.
 
 Additional transform methods include set_scale_x, set_scale_y, set_rotation_x, set_rotation_y, set_skew_x and set_skew_y. RGBA-only operations (set_opacity, set_color, set_cascade_opacity, set_cascade_color) and sprite flipping use runtime type checks; unsupported node types are left unchanged.
 
