@@ -42,9 +42,10 @@ def show_message():
     geodepy.alert("Lazy page", "The page's native CCLayer was created on demand.")
 
 
-@geodepy.on_keybind("open-tools")
-def keybind_open_tools():
-    geodepy.open_page("tools")
+@geodepy.on_keybind("open-tools", trigger="press", allow_repeat=False)
+def keybind_open_tools(down, repeat, timestamp):
+    if down:
+        geodepy.open_page("tools")
 
 
 @geodepy.on_load
