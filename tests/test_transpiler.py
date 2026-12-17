@@ -762,3 +762,14 @@ def on_load():
     assert 'setSavedValue<std::string>("gpy-active-index"' in cpp
     assert 'url.replace(position, officialOrigin.size(), source->second)' in cpp
     assert 'gpy_init_index_proxy();' in cpp
+
+
+
+def test_index_switcher_example_compiles():
+    from pathlib import Path
+    example = Path(__file__).parents[1] / "examples" / "index_switcher" / "main.py"
+    cpp = compile_source(example.read_text(encoding="utf-8"))["cpp"]
+    assert 'gpy_register_index("official", "https://api.geode-sdk.org");' in cpp
+    assert 'gpy_register_index("open-geode", "https://open-geode.ir");' in cpp
+    assert "gpy_get_active_index()" in cpp
+    assert "gpy_set_active_index(\"open-geode\")" in cpp
