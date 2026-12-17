@@ -699,7 +699,7 @@ class FunctionTranspiler:
                 width = self.expression(node.args[1]) if len(node.args) >= 3 else "0.0f"
                 height = self.expression(node.args[2]) if len(node.args) >= 3 else "0.0f"
                 border = self.expression(node.args[3]) if len(node.args) == 4 else "false"
-                return "ImGui::BeginChild(" + _cpp_string(node.args[0].value) + ", ImVec2(static_cast<float>(" + width + "), static_cast<float>(" + height + ")), (" + border + " ? ImGuiChildFlags_Borders : 0))
+                return "ImGui::BeginChild(" + _cpp_string(node.args[0].value) + ", ImVec2(static_cast<float>(" + width + "), static_cast<float>(" + height + ")), (" + border + " ? ImGuiChildFlags_Borders : 0))"
             if name == "imgui_input_text":
                 if len(node.args) != 2 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("imgui_input_text expects a literal label and an existing local string variable.", node)
