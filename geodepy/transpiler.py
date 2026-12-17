@@ -1204,11 +1204,14 @@ class FunctionTranspiler:
                 if self.infer_type(node.args[0]) == "std::string":
                     return args[0]
                 return "std::to_string(" + args[0] + ")"
-            if name == "len" and len(args) == 1 and self.infer_type(node.args[0]) == "std::string":
-                value = args[0]
-                if isinstance(node.args[0], ast.Constant):
-                    value = "std::string(" + value + ")"
-                return "static_cast<long long>(" + value + ".size())"
+            if name == "len" and len(args) == 1:
+                value_type = self.infer_type(node.args[0])
+                if value_type in {"std::string", "std::vector<std::string>", "std::vector<CCNode*>"}:
+                    value = args[0]
+                    if value_type == "std::string":
+                        value = "std::string(" + value + ")"
+                    return "static_cast<long long>(" + value + ".size())"
+                self.fail("len() currently supports strings and GeodePy string/node lists.", node)
             if name in self.known_functions:
                 return name + "(" + ", ".join(args) + ")"
             self.fail(f"Unsupported native built-in function: {name}().", node)
