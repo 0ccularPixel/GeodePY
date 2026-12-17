@@ -724,6 +724,44 @@ def on_load():
 
 
 
+def test_native_geode_button_factory_and_flat_node_ids():
+    source = '''
+import geodepy
+geodepy.name = "Native Button"
+geodepy.id = "test.native-button"
+@geodepy.on_button
+def pressed():
+    geodepy.log("button pressed")
+@geodepy.on_click
+def build():
+    button = geodepy.button_node("Open Shatter", pressed)
+    button.set_button_animation("scale")
+    button.set_scale_multiplier(0.92)
+    button.set_touch_multiplier(1.25)
+    button.set_move_offset(0, -2)
+    button.set_swallow_touches(False)
+    button.set_drag_cancel_distance(12)
+    button.set_button_touch_priority(-500)
+    button.set_button_selected_duration(0.08)
+    button.set_button_unselected_duration(0.12)
+    button.set_button_enabled(True)
+    geodepy.log(button.get_id())
+@geodepy.on_menu
+def menu():
+    geodepy.button("Build", on_click=build)
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "native_button.py")["cpp"]
+    assert "#include <Geode/ui/Button.hpp>" in cpp
+    assert "geode::Button::createWithLabel" in cpp
+    assert "gpy_button_pressed()" in cpp
+    assert "setTouchMultiplier" in cpp
+    assert "setMoveOffset(CCPointMake" in cpp
+    assert "setDragCancelDistance" in cpp
+
+
 def test_imgui_extended_controls_example_compiles():
     from pathlib import Path
     example = Path(__file__).parents[1] / "examples" / "imgui_extended_controls" / "main.py"
