@@ -798,10 +798,3 @@ def get_active_index() -> str:
     """Return the ID of the currently active Geode Index source."""
     raise RuntimeError("GeodePy index access is compiled into native Geode code.")
 
-
-# Additional type-safe Cocos2d / Geode node operations.
-# These methods are available on handles returned by node(), scene_node(),
-# container(), sprite_node(), label_node(), and the other native factories.
-def node_set_sprite_frame_placeholder():
-    """Internal documentation anchor; use node.set_sprite_frame(frame)."""
-    raise RuntimeError("Node handle calls are compiled into native C++.")
