@@ -134,7 +134,9 @@ class FunctionTranspiler:
             if node.func.attr == "random_choice":
                 return "std::string"
             if node.func.attr in {"is_mod_loaded", "is_mod_installed", "imgui_begin", "imgui_button", "imgui_checkbox",
-                                  "imgui_slider_float", "imgui_slider_int", "imgui_collapsing_header"}:
+                                  "imgui_slider_float", "imgui_slider_int", "imgui_collapsing_header",
+                                  "imgui_begin_child", "imgui_input_text", "imgui_combo", "imgui_begin_tab_bar",
+                                  "imgui_begin_tab_item", "imgui_begin_table"}:
                 return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
@@ -160,7 +162,7 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file"}:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view"}:
             return "CCNode*"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -580,6 +582,27 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
                 return "CCSprite::createWithSpriteFrameName(" + _cpp_string(node.args[0].value) + ")"
+            if name == "panel":
+                if len(node.args) not in {3, 4} or node.keywords:
+                    self.fail("geodepy.panel expects texture, width, height and optional inset.", node)
+                texture = node.args[0]
+                if not isinstance(texture, ast.Constant) or not isinstance(texture.value, str):
+                    self.fail("geodepy.panel texture must be a literal sprite-frame name.", texture)
+                inset = self.expression(node.args[3]) if len(node.args) == 4 else "16.0f"
+                return ("([&]() -> CCNode* { auto gpyPanel = geode::NineSlice::createWithSpriteFrameName(" +
+                        _cpp_string(texture.value) + ", geode::NineSlice::Insets{" + inset + ", " + inset + ", " + inset + ", " + inset +
+                        "}); if (gpyPanel) gpyPanel->setContentSize(CCSizeMake(" + self.expression(node.args[1]) + ", " +
+                        self.expression(node.args[2]) + ")); return gpyPanel; }())")
+            if name == "search_field":
+                if len(node.args) not in {1, 2} or node.keywords:
+                    self.fail("geodepy.search_field expects width and optional placeholder.", node)
+                width = self.expression(node.args[0])
+                placeholder = self.expression(node.args[1]) if len(node.args) == 2 else _cpp_string("Search")
+                return "geode::TextInput::create(static_cast<float>(" + width + "), " + placeholder + ")"
+            if name == "list_view":
+                if len(node.args) != 2 or node.keywords:
+                    self.fail("geodepy.list_view expects width and height.", node)
+                return "geode::ScrollLayer::create(CCSizeMake(" + self.expression(node.args[0]) + ", " + self.expression(node.args[1]) + "))"
             if name == "nine_slice":
                 if len(node.args) not in {3, 4} or node.keywords:
                     self.fail("geodepy.nine_slice expects frame, width, height and optional inset.", node)
@@ -670,6 +693,45 @@ class FunctionTranspiler:
                     self.fail("geodepy.is_mod_installed expects one literal Geode mod ID.", node)
                 return "Loader::get()->isModInstalled(" + _cpp_string(node.args[0].value) + ")"
 
+            if name == "imgui_begin_child":
+                if len(node.args) not in {1, 3, 4} or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("imgui_begin_child expects a literal ID, optional width/height and optional border.", node)
+                width = self.expression(node.args[1]) if len(node.args) >= 3 else "0.0f"
+                height = self.expression(node.args[2]) if len(node.args) >= 3 else "0.0f"
+                border = self.expression(node.args[3]) if len(node.args) == 4 else "false"
+                return "ImGui::BeginChild(" + _cpp_string(node.args[0].value) + ", ImVec2(static_cast<float>(" + width + "), static_cast<float>(" + height + ")), " + border + ")"
+            if name == "imgui_input_text":
+                if len(node.args) != 2 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("imgui_input_text expects a literal label and an existing local string variable.", node)
+                value_node = node.args[1]
+                if not isinstance(value_node, ast.Name) or self.infer_type(value_node) != "std::string":
+                    self.fail("imgui_input_text value must be an existing local string variable.", node)
+                variable = self.expression(value_node)
+                return ("([&]() -> bool { char gpyBuffer[1024]{}; std::snprintf(gpyBuffer, sizeof(gpyBuffer), \"%s\", " +
+                        variable + ".c_str()); bool gpyChanged = ImGui::InputText(" + _cpp_string(node.args[0].value) +
+                        ", gpyBuffer, sizeof(gpyBuffer)); if (gpyChanged) " + variable + " = gpyBuffer; return gpyChanged; }())")
+            if name == "imgui_combo":
+                if len(node.args) != 3 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("imgui_combo expects a literal label, selected-index variable and local string list.", node)
+                selected, items = node.args[1], node.args[2]
+                if not isinstance(selected, ast.Name) or self.infer_type(selected) != "long long":
+                    self.fail("imgui_combo selected index must be an existing integer local variable.", selected)
+                if not isinstance(items, ast.Name) or self.infer_type(items) != "std::vector<std::string>":
+                    self.fail("imgui_combo items must be an existing local string list.", items)
+                selected_cpp, items_cpp = self.expression(selected), self.expression(items)
+                return ("([&]() -> bool { int gpySelected = static_cast<int>(" + selected_cpp +
+                        "); bool gpyChanged = ImGui::Combo(" + _cpp_string(node.args[0].value) +
+                        ", &gpySelected, [](void* data, int index, const char** output) -> bool { auto& values = *static_cast<std::vector<std::string>*>(data); if (index < 0 || index >= static_cast<int>(values.size())) return false; *output = values[static_cast<size_t>(index)].c_str(); return true; }, &" +
+                        items_cpp + ", static_cast<int>(" + items_cpp + ".size())); if (gpyChanged) " +
+                        selected_cpp + " = gpySelected; return gpyChanged; }())")
+            if name in {"imgui_begin_tab_bar", "imgui_begin_tab_item", "imgui_begin_table"}:
+                if name == "imgui_begin_table":
+                    if len(node.args) != 2 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                        self.fail("imgui_begin_table expects a literal ID and column count.", node)
+                    return "ImGui::BeginTable(" + _cpp_string(node.args[0].value) + ", static_cast<int>(" + self.expression(node.args[1]) + "), ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)"
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail(f"{name} expects one literal ID or label.", node)
+                return ("ImGui::BeginTabBar(" if name == "imgui_begin_tab_bar" else "ImGui::BeginTabItem(") + _cpp_string(node.args[0].value) + ")"
             if name == "imgui_push_style_color":
                 if len(node.args) not in {4, 5} or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.imgui_push_style_color expects a color name and RGB(A) values.", node)
@@ -1413,12 +1475,37 @@ class FunctionTranspiler:
             helper = "gpy_open_page" if name == "open_page" else "gpy_close_page"
             return [indent + helper + "(" + _cpp_string(call.args[0].value) + ");"]
         if name in {"imgui_end", "imgui_text", "imgui_text_wrapped", "imgui_separator",
-                    "imgui_same_line", "imgui_set_next_window_size", "imgui_progress_bar"}:
-            if name == "imgui_end" or name in {"imgui_separator", "imgui_same_line"}:
+                    "imgui_same_line", "imgui_set_next_window_size", "imgui_progress_bar",
+                    "imgui_end_child", "imgui_end_tab_item", "imgui_end_tab_bar",
+                    "imgui_set_tooltip", "imgui_set_next_item_width", "imgui_table_next_row",
+                    "imgui_table_next_column", "imgui_end_table", "imgui_text_disabled", "imgui_dummy"}:
+            if name in {"imgui_end", "imgui_separator", "imgui_same_line", "imgui_end_child",
+                         "imgui_end_tab_item", "imgui_end_tab_bar", "imgui_table_next_row",
+                         "imgui_table_next_column", "imgui_end_table"}:
                 if call.args or call.keywords:
                     self.fail(f"geodepy.{name} expects no arguments.", node)
-                cpp_call = {"imgui_end": "ImGui::End", "imgui_separator": "ImGui::Separator",
-                            "imgui_same_line": "ImGui::SameLine"}[name] + "()"
+                methods = {"imgui_end": "End", "imgui_separator": "Separator",
+                           "imgui_same_line": "SameLine", "imgui_end_child": "EndChild",
+                           "imgui_end_tab_item": "EndTabItem", "imgui_end_tab_bar": "EndTabBar",
+                           "imgui_table_next_row": "TableNextRow", "imgui_table_next_column": "TableNextColumn",
+                           "imgui_end_table": "EndTable"}
+                cpp_call = "ImGui::" + methods[name] + "()"
+            elif name in {"imgui_set_tooltip", "imgui_text_disabled"}:
+                if len(call.args) != 1 or call.keywords:
+                    self.fail(f"geodepy.{name} expects one text argument.", node)
+                value_node = call.args[0]
+                value = self.expression(value_node)
+                if self.infer_type(value_node) == "std::string" and not (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)):
+                    value += ".c_str()"
+                cpp_call = ("ImGui::SetTooltip(\"%s\", " if name == "imgui_set_tooltip" else "ImGui::TextDisabled(\"%s\", ") + value + ")"
+            elif name == "imgui_set_next_item_width":
+                if len(call.args) != 1 or call.keywords:
+                    self.fail("geodepy.imgui_set_next_item_width expects one width.", node)
+                cpp_call = "ImGui::SetNextItemWidth(static_cast<float>(" + self.expression(call.args[0]) + "))"
+            elif name == "imgui_dummy":
+                if len(call.args) != 2 or call.keywords:
+                    self.fail("geodepy.imgui_dummy expects width and height.", node)
+                cpp_call = "ImGui::Dummy(ImVec2(static_cast<float>(" + self.expression(call.args[0]) + "), static_cast<float>(" + self.expression(call.args[1]) + ")))"
             elif name in {"imgui_text", "imgui_text_wrapped"}:
                 if len(call.args) != 1 or call.keywords:
                     self.fail(f"geodepy.{name} expects one text argument.", node)
