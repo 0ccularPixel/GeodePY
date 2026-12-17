@@ -711,6 +711,10 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         "mouse_x": "Geode/utils/cocos.hpp",
         "mouse_y": "Geode/utils/cocos.hpp",
         "set_mouse_position": "Geode/utils/cocos.hpp",
+        "clipboard_read": "Geode/utils/general.hpp",
+        "clipboard_write": "Geode/utils/general.hpp",
+        "exit_game": "Geode/utils/general.hpp",
+        "restart_game": "Geode/utils/general.hpp",
     }
     used_sdk_headers = {
         sdk_headers[node.func.attr]
