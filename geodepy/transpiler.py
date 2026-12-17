@@ -137,13 +137,13 @@ class FunctionTranspiler:
                 return "bool"
             if node.func.attr in {"window_width", "window_height", "mouse_x", "mouse_y", "random_float", "center_x", "center_y", "clamp", "lerp", "distance", "get_current_percent", "get_player_x", "get_player_y", "get_player_speed"}:
                 return "double"
-            if node.func.attr in {"random_int", "get_current_percent_int", "get_int_game_variable"}:
+            if node.func.attr in {"random_int", "get_current_percent_int", "get_int_game_variable", "get_player_icon", "get_player_color", "get_player_trail", "get_player_ship_trail", "get_player_ship_fire", "get_player_death_effect", "get_player_jetpack"}:
                 return "long long"
             if node.func.attr in {"random_chance"}:
                 return "bool"
             if node.func.attr == "random_choice":
                 return "std::string"
-            if node.func.attr in {"is_mod_loaded", "is_mod_installed", "get_launch_flag", "get_game_variable", "is_gameplay_active", "is_practice_mode", "is_player_dead", "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer", "imgui_begin", "imgui_button", "imgui_checkbox",
+            if node.func.attr in {"is_mod_loaded", "is_mod_installed", "get_launch_flag", "get_game_variable", "is_gameplay_active", "is_practice_mode", "is_player_dead", "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer", "get_player_glow", "imgui_begin", "imgui_button", "imgui_checkbox",
                                   "imgui_slider_float", "imgui_slider_int", "imgui_collapsing_header",
                                   "imgui_begin_child", "imgui_input_text", "imgui_combo", "imgui_begin_tab_bar",
                                   "imgui_begin_tab_item", "imgui_begin_table", "imgui_input_text_hint", "imgui_selectable", "imgui_radio_button", "imgui_color_edit3"}:
@@ -858,6 +858,53 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.get_launch_flag expects one literal launch flag name.", node)
                 return "Loader::get()->getLaunchFlag(" + _cpp_string(node.args[0].value) + ")"
+            if name in {"get_player_icon", "set_player_icon"}:
+                icon_methods = {"cube": "Frame", "ship": "Ship", "ball": "Ball", "ufo": "Bird", "wave": "Dart", "robot": "Robot", "spider": "Spider", "swing": "Swing"}
+                if not node.args or not isinstance(node.args[0], ast.Constant) or node.args[0].value not in icon_methods:
+                    self.fail(f"geodepy.{name} expects a literal icon type: {', '.join(icon_methods)}.", node)
+                method = icon_methods[node.args[0].value]
+                if name == "get_player_icon":
+                    if len(node.args) != 1 or node.keywords:
+                        self.fail("geodepy.get_player_icon expects one icon type.", node)
+                    return "GameManager::sharedState()->getPlayer" + method + "()"
+                if len(node.args) != 2 or node.keywords:
+                    self.fail("geodepy.set_player_icon expects an icon type and icon ID.", node)
+                return "GameManager::sharedState()->setPlayer" + method + "(static_cast<int>(" + self.expression(node.args[1]) + "))"
+            if name in {"get_player_color", "set_player_color"}:
+                if name == "get_player_color":
+                    if len(node.args) > 1 or node.keywords:
+                        self.fail("geodepy.get_player_color accepts an optional slot (1 or 2).", node)
+                    slot = node.args[0] if node.args else ast.Constant(1)
+                else:
+                    if len(node.args) != 2 or node.keywords:
+                        self.fail("geodepy.set_player_color expects a slot (1 or 2) and color ID.", node)
+                    slot = node.args[0]
+                if not isinstance(slot, ast.Constant) or slot.value not in (1, 2):
+                    self.fail("Player color slot must be the literal 1 or 2.", slot)
+                method = "Color" if slot.value == 1 else "Color2"
+                if name == "get_player_color":
+                    return "GameManager::sharedState()->getPlayer" + method + "()"
+                return "GameManager::sharedState()->setPlayer" + method + "(static_cast<int>(" + self.expression(node.args[1]) + "))"
+            profile_methods = {
+                "get_player_glow": ("getPlayerGlow", 0, "bool"),
+                "set_player_glow": ("setPlayerGlow", 1, "void"),
+                "get_player_trail": ("getPlayerStreak", 0, "int"),
+                "set_player_trail": ("setPlayerStreak", 1, "void"),
+                "get_player_ship_trail": ("getPlayerShipStreak", 0, "int"),
+                "set_player_ship_trail": ("setPlayerShipStreak", 1, "void"),
+                "get_player_ship_fire": ("getPlayerShipFire", 0, "int"),
+                "set_player_ship_fire": ("setPlayerShipFire", 1, "void"),
+                "get_player_death_effect": ("getPlayerDeathEffect", 0, "int"),
+                "set_player_death_effect": ("setPlayerDeathEffect", 1, "void"),
+                "get_player_jetpack": ("getPlayerJetpack", 0, "int"),
+                "set_player_jetpack": ("setPlayerJetpack", 1, "void"),
+            }
+            if name in profile_methods:
+                method, count, return_type = profile_methods[name]
+                if len(node.args) != count or node.keywords:
+                    self.fail(f"geodepy.{name} expects {count} positional arguments.", node)
+                args = "" if count == 0 else "static_cast<" + ("bool" if name == "set_player_glow" else "int") + ">(" + self.expression(node.args[0]) + ")"
+                return "GameManager::sharedState()->" + method + "(" + args + ")"
             if name in {"get_game_variable", "set_game_variable", "get_int_game_variable", "set_int_game_variable"}:
                 expected = {"get_game_variable": (1, 2), "set_game_variable": (2, 2), "get_int_game_variable": (1, 2), "set_int_game_variable": (2, 2)}[name]
                 if not expected[0] <= len(node.args) <= expected[1] or node.keywords:
@@ -1606,7 +1653,7 @@ class FunctionTranspiler:
             "get_game_variable", "set_game_variable", "get_int_game_variable", "set_int_game_variable",
             "get_current_percent", "get_current_percent_int", "is_gameplay_active", "is_practice_mode",
             "get_player_x", "get_player_y", "get_player_speed", "is_player_dead",
-            "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer",
+            "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer", "get_player_icon", "set_player_icon", "get_player_color", "set_player_color", "get_player_glow", "set_player_glow", "get_player_trail", "set_player_trail", "get_player_ship_trail", "set_player_ship_trail", "get_player_ship_fire", "set_player_ship_fire", "get_player_death_effect", "set_player_death_effect", "get_player_jetpack", "set_player_jetpack",
         }:
             return [indent + self.expression(call) + ";"]
         if name == "set_mouse_position":
