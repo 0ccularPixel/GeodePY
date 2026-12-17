@@ -651,7 +651,7 @@ class FunctionTranspiler:
                 if len(node.args) not in {4, 5} or node.keywords:
                     self.fail("geodepy.slider_node expects minimum, maximum, value, @geodepy.on_slider_change callback and optional alt flag.", node)
                 callback_node = node.args[3]
-                if not isinstance(callback_node, ast.Name) or callback_node.id not in self.slider_handler_names:
+                if not isinstance(callback_node, ast.Name):
                     self.fail("geodepy.slider_node callback must be a named @geodepy.on_slider_change handler.", callback_node)
                 callback = re.sub(r"[^A-Za-z0-9_]", "_", callback_node.id)
                 minimum, maximum, value = (self.expression(arg) for arg in node.args[:3])
