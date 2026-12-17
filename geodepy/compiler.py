@@ -741,6 +741,9 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "button_node")
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/ui/Button.hpp>")
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "native_list_view")
+           for function in functions for node in ast.walk(function)):
+        generated.append("#include <Geode/ui/ListView.hpp")
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "selector")
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/ui/SelectList.hpp>")
