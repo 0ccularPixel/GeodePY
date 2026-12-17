@@ -1367,7 +1367,7 @@ def on_load():
     geodepy.log(f"{title_length}:{name_count}:{node_count}")
 '''
     cpp = compile_source(source)["cpp"]
-    assert "std::string(\"GeodePy\").size()" in cpp
+    assert "gpy_title.size()" in cpp
     assert "gpy_names.size()" in cpp
     assert "gpy_nodes.size()" in cpp
 
@@ -1381,6 +1381,7 @@ geodepy.id = "test.bad-length"
 def on_load():
     value = len(123)
 '''
+    from geodepy.diagnostics import GeodePyError
     try:
         compile_source(source)
     except GeodePyError as error:
