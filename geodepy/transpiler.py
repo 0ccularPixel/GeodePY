@@ -165,7 +165,7 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view", "selector"}:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view", "selector", "slider_node"}:
             return "CCNode*"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -181,13 +181,13 @@ class FunctionTranspiler:
             if node.func.attr in {"is_toggled", "is_visible", "is_running",
                                   "is_cascade_opacity_enabled", "is_cascade_color_enabled",
                                   "is_sprite", "is_label", "is_text_input", "is_scroll_layer",
-                                  "is_menu_item", "is_nine_slice", "is_enabled", "is_flip_x", "is_flip_y", "is_selected", "is_password_mode",
+                                  "is_menu_item", "is_nine_slice", "is_enabled", "slider_is_enabled", "slider_is_read_only", "slider_has_bypass", "is_flip_x", "is_flip_y", "is_selected", "is_password_mode",
                                   "is_numeric", "is_multiline", "is_wrap"}:
                 return "bool"
             if node.func.attr in {"position_x", "position_y", "scale", "scale_x", "scale_y",
                                   "rotation", "rotation_x", "rotation_y", "skew_x", "skew_y",
                                   "content_width", "content_height", "anchor_x", "anchor_y",
-                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit", "scaled_content_width", "scaled_content_height", "anchor_point_in_points_x", "anchor_point_in_points_y"}:
+                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit", "slider_min", "slider_max", "slider_value", "slider_percent", "slider_snap_step", "scaled_content_width", "scaled_content_height", "anchor_point_in_points_x", "anchor_point_in_points_y"}:
                 return "double"
             if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count", "max_char_count", "alignment", "overflow_mode", "order_of_arrival"}:
                 return "long long"
@@ -375,6 +375,14 @@ class FunctionTranspiler:
                 "is_ignore_anchor_point_for_position": f"({variable} && {variable}->isIgnoreAnchorPointForPosition())",
                 "vertex_z": f"({variable} ? {variable}->getVertexZ() : 0.f)",
                 "order_of_arrival": f"({variable} ? static_cast<long long>({variable}->getOrderOfArrival()) : 0LL)",
+                "slider_min": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? gpySlider->getMin() : 0.f; }}())",
+                "slider_max": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? gpySlider->getMax() : 0.f; }}())",
+                "slider_value": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? gpySlider->getValue() : 0.f; }}())",
+                "slider_percent": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? gpySlider->getPercent() : 0.f; }}())",
+                "slider_snap_step": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? gpySlider->getSnapStep() : 0.f; }}())",
+                "slider_is_enabled": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider && gpySlider->isEnabled(); }}())",
+                "slider_is_read_only": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider && gpySlider->isReadOnly(); }}())",
+                "slider_has_bypass": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider && gpySlider->hasSliderBypass(); }}())",
                 "scaled_content_width": f"({variable} ? {variable}->getScaledContentSize().width : 0.f)",
                 "scaled_content_height": f"({variable} ? {variable}->getScaledContentSize().height : 0.f)",
                 "anchor_point_in_points_x": f"({variable} ? {variable}->getAnchorPointInPoints().x : 0.f)",
@@ -639,6 +647,16 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
                 return "CCSprite::createWithSpriteFrameName(" + _cpp_string(node.args[0].value) + ")"
+            if name == "slider_node":
+                if len(node.args) not in {4, 5} or node.keywords:
+                    self.fail("geodepy.slider_node expects minimum, maximum, value, @geodepy.on_slider_change callback and optional alt flag.", node)
+                callback_node = node.args[3]
+                if not isinstance(callback_node, ast.Name) or callback_node.id not in self.slider_handler_names:
+                    self.fail("geodepy.slider_node callback must be a named @geodepy.on_slider_change handler.", callback_node)
+                callback = re.sub(r"[^A-Za-z0-9_]", "_", callback_node.id)
+                minimum, maximum, value = (self.expression(arg) for arg in node.args[:3])
+                alt = self.expression(node.args[4]) if len(node.args) == 5 else "false"
+                return "([&]() { auto gpySlider = geode::SliderNode::create([](geode::SliderNode*, float value) { gpy_slider_change_" + callback + "(value); }, " + alt + "); if (gpySlider) { gpySlider->setMin(static_cast<float>(" + minimum + ")); gpySlider->setMax(static_cast<float>(" + maximum + ")); gpySlider->setValue(static_cast<float>(" + value + ")); } return gpySlider; }())"
             if name == "selector":
                 if len(node.args) != 3 or node.keywords:
                     self.fail("geodepy.selector expects width, a local string list and an @geodepy.on_select callback.", node)
@@ -1098,7 +1116,7 @@ class FunctionTranspiler:
                         "set_overflow_mode": 1, "set_stencil": 1,
                         "set_multiline": 1, "set_wrap": 1, "set_password_mode": 1,
                         "set_display_emojis": 1, "set_placeholder_scale": 1,
-                        "set_scale_multiplier": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
+                        "set_scale_multiplier": 1, "set_slider_min": 1, "set_slider_max": 1, "set_slider_value": 1, "set_slider_percent": 1, "set_slider_snap_step": 1, "set_slider_enabled": 1, "set_slider_read_only": 1, "set_slider_bypass": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
                         "enable_scroll_clipping": 1, "set_stealing_touches": 1,
                         "set_cancel_touch_limit": 1}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup", "hide_background"}:
@@ -1121,7 +1139,10 @@ class FunctionTranspiler:
                 expected = 2
             if len(args) != expected:
                 self.fail(f"node.{method}() expects {expected} argument(s).", node)
-            if method == "set_order_of_arrival":
+            if method in {"set_slider_min", "set_slider_max", "set_slider_value", "set_slider_percent", "set_slider_snap_step", "set_slider_enabled", "set_slider_read_only", "set_slider_bypass"}:
+                setters = {"set_slider_min": "setMin", "set_slider_max": "setMax", "set_slider_value": "setValue", "set_slider_percent": "setPercent", "set_slider_snap_step": "setSnapStep", "set_slider_enabled": "setEnabled", "set_slider_read_only": "setReadOnly", "set_slider_bypass": "setSliderBypass"}
+                code = f"if (auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable})) gpySlider->{setters[method]}({args[0]});"
+            elif method == "set_order_of_arrival":
                 code = f"{variable}->setOrderOfArrival(static_cast<unsigned int>({args[0]}));"
             elif method == "set_label_alignment":
                 alignment_node = call.args[0]
