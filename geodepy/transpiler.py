@@ -1072,6 +1072,10 @@ class FunctionTranspiler:
                         "set_flip_y": 1, "set_sprite_frame": 1, "set_label_text": 1,
                         "set_toggled": 1, "set_font_scale": 1,
                         "scale_by_eased": 3, "fade_in_eased": 2, "fade_out_eased": 2,
+                        "set_text_color": 4, "set_placeholder_color": 4,
+                        "set_caret_color": 4, "set_selection_color": 4,
+                        "set_padding": 2, "set_caret_width": 1,
+                        "set_alignment": 1, "set_common_filter": 1,
                         "set_placeholder": 1, "set_label": 1, "set_numeric_mode": 1,
                         "set_multiline": 1, "set_wrap": 1, "set_password_mode": 1,
                         "set_display_emojis": 1, "set_placeholder_scale": 1,
@@ -1278,6 +1282,27 @@ class FunctionTranspiler:
                 code = f"if (auto gpyToggle = typeinfo_cast<CCMenuItemToggler*>({variable})) gpyToggle->toggle({args[0]});"
             elif method == "set_font_scale":
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setFontScale(static_cast<float>({args[0]}));"
+            elif method in {"set_text_color", "set_placeholder_color", "set_caret_color", "set_selection_color"}:
+                setter = {"set_text_color": "setTextColor", "set_placeholder_color": "setPlaceholderColor", "set_caret_color": "setCaretColor", "set_selection_color": "setSelectionColor"}[method]
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->{setter}(ccColor4B{{static_cast<GLubyte>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]}), static_cast<GLubyte>({args[3]})}});"
+            elif method == "set_padding":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setPadding(CCPointMake(static_cast<float>({args[0]}), static_cast<float>({args[1]})));"
+            elif method == "set_caret_width":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setCaretWidth(static_cast<float>({args[0]}));"
+            elif method == "set_alignment":
+                alignment_node = call.args[0]
+                alignments = {"left": "Left", "center": "Center", "right": "Right", "justify": "Justify"}
+                if not isinstance(alignment_node, ast.Constant) or alignment_node.value not in alignments:
+                    self.fail("node.set_alignment() expects 'left', 'center', 'right', or 'justify'.", node)
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setAlignment(geode::Label::Alignment::{alignments[alignment_node.value]});"
+            elif method == "set_common_filter":
+                filter_node = call.args[0]
+                filters = {"none": "None", "uint": "Uint", "int": "Int", "ufloat": "UFloat", "float": "Float", "hex": "Hex", "alphabetic": "Alphabetic", "alphanumeric": "Alphanumeric", "id": "ID", "name": "Name", "text": "Text", "any": "Any"}
+                if not isinstance(filter_node, ast.Constant) or filter_node.value not in filters:
+                    self.fail("node.set_common_filter() expects a supported filter name such as 'text', 'int', or 'alphanumeric'.", node)
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setCommonFilter(geode::CommonFilter::{filters[filter_node.value]});"
+            elif method == "hide_background":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->hideBG();"
             elif method == "set_placeholder":
                 value = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setPlaceholder({value});"
