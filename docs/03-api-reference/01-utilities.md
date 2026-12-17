@@ -2,7 +2,7 @@
 
 Logging helpers map to Geode logging levels: log, debug, warn and error. alert creates a native FLAlertLayer popup.
 
-Utility helpers include window_width, window_height, random_int, random_float, play_sound and notify. Random helpers use the C standard pseudo-random generator and are not cryptographically secure. play_sound accepts a literal Geometry Dash sound/effect resource name.
+Utility helpers include window_width, window_height, center_x, center_y, random_int, random_float, random_chance, random_choice, clamp, lerp, distance, play_sound and notify. Random helpers use the C standard pseudo-random generator and are not cryptographically secure. play_sound accepts a literal Geometry Dash sound/effect resource name.
 
 ## Toast notifications
 
@@ -49,3 +49,27 @@ For other HTTP verbs or a text request body, use `web_request(method, url, body,
 
 | [Prev Page](index.md) | 3.1 - Utilities | [Next Page](02-state-and-settings.md) |
 |:---|:---:|---:|
+
+## Handy geometry, math and random helpers
+
+These helpers cover common operations without requiring C++ or manual formulas:
+
+~~~python
+center = (geodepy.center_x(), geodepy.center_y())
+x = geodepy.clamp(mouse_x, 0, geodepy.window_width())
+progress = geodepy.lerp(0, 100, 0.5)
+gap = geodepy.distance(0, 0, 3, 4)
+
+if geodepy.random_chance(25):  # 25% chance
+    geodepy.notify("Lucky!", "success")
+
+quotes = ["Keep going", "One more attempt", "You got this"]
+quote = geodepy.random_choice(quotes)
+~~~
+
+- `center_x()` and `center_y()` return the center of the current game window.
+- `clamp(value, minimum, maximum)` keeps a value inside a range.
+- `lerp(start, end, amount)` interpolates between two numbers.
+- `distance(x1, y1, x2, y2)` measures the distance between two points.
+- `random_chance(percent)` accepts a percentage from 0 to 100.
+- `random_choice(values)` selects from a local list of strings. An empty list safely returns an empty string.
