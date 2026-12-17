@@ -182,13 +182,15 @@ class FunctionTranspiler:
             if node.func.attr in {"is_toggled", "is_visible", "is_running",
                                   "is_cascade_opacity_enabled", "is_cascade_color_enabled",
                                   "is_sprite", "is_label", "is_text_input", "is_scroll_layer",
-                                  "is_menu_item", "is_nine_slice", "is_enabled"}:
+                                  "is_menu_item", "is_nine_slice", "is_enabled", "is_password_mode",
+                                  "is_numeric", "is_multiline", "is_wrap"}:
                 return "bool"
             if node.func.attr in {"position_x", "position_y", "scale", "scale_x", "scale_y",
                                   "rotation", "rotation_x", "rotation_y", "skew_x", "skew_y",
-                                  "content_width", "content_height", "anchor_x", "anchor_y"}:
+                                  "content_width", "content_height", "anchor_x", "anchor_y",
+                                  "font_scale", "placeholder_scale"}:
                 return "double"
-            if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count"}:
+            if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count", "max_char_count"}:
                 return "long long"
             if node.func.attr in {"color_red", "color_green", "color_blue"}:
                 return "long long"
@@ -397,6 +399,13 @@ class FunctionTranspiler:
                 "color_red": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA ? gpyRGBA->getColor().r : 255; }}())",
                 "color_green": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA ? gpyRGBA->getColor().g : 255; }}())",
                 "color_blue": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA ? gpyRGBA->getColor().b : 255; }}())",
+                "is_password_mode": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput && gpyInput->isPasswordMode(); }}())",
+                "is_numeric": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput && gpyInput->isNumeric(); }}())",
+                "is_multiline": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput && gpyInput->isMultiline(); }}())",
+                "is_wrap": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput && gpyInput->isWrap(); }}())",
+                "font_scale": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getFontScale() : 1.f; }}())",
+                "placeholder_scale": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getPlaceholderScale() : 1.f; }}())",
+                "max_char_count": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? static_cast<long long>(gpyInput->getMaxCharCount()) : 0LL; }}())",
             }
             if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector"}:
                 if len(node.args) != 1 or node.keywords:
@@ -1062,7 +1071,13 @@ class FunctionTranspiler:
                         "tint_to_eased": 5, "set_flip": 2, "set_flip_x": 1,
                         "set_flip_y": 1, "set_sprite_frame": 1, "set_label_text": 1,
                         "set_toggled": 1, "set_font_scale": 1,
-                        "scale_by_eased": 3, "fade_in_eased": 2, "fade_out_eased": 2}.get(method, 1)
+                        "scale_by_eased": 3, "fade_in_eased": 2, "fade_out_eased": 2,
+                        "set_placeholder": 1, "set_label": 1, "set_numeric_mode": 1,
+                        "set_multiline": 1, "set_wrap": 1, "set_password_mode": 1,
+                        "set_display_emojis": 1, "set_placeholder_scale": 1,
+                        "set_scale_multiplier": 1, "enable_touch_clipping": 1,
+                        "enable_scroll_clipping": 1, "set_stealing_touches": 1,
+                        "set_cancel_touch_limit": 1}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup"}:
                 expected = 0
             if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit", "remove_child", "remove_child_by_tag", "remove_child_by_id", "set_user_flag", "set_scale_x", "set_scale_y", "set_rotation_x", "set_rotation_y", "set_skew_x", "set_skew_y", "set_tag", "set_cascade_opacity", "set_cascade_color", "set_position_x", "set_position_y", "set_vertex_z", "apply_scale", "ignore_anchor_point_for_position"}:
@@ -1263,6 +1278,34 @@ class FunctionTranspiler:
                 code = f"if (auto gpyToggle = typeinfo_cast<CCMenuItemToggler*>({variable})) gpyToggle->toggle({args[0]});"
             elif method == "set_font_scale":
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setFontScale(static_cast<float>({args[0]}));"
+            elif method == "set_placeholder":
+                value = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setPlaceholder({value});"
+            elif method == "set_label":
+                value = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setLabel({value});"
+            elif method == "set_numeric_mode":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setNumericMode({args[0]});"
+            elif method == "set_multiline":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setMultiline({args[0]});"
+            elif method == "set_wrap":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setWrap({args[0]});"
+            elif method == "set_password_mode":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setPasswordMode({args[0]});"
+            elif method == "set_display_emojis":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setDisplayEmojis({args[0]});"
+            elif method == "set_placeholder_scale":
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setPlaceholderScale(static_cast<float>({args[0]}));"
+            elif method == "set_scale_multiplier":
+                code = f"if (auto gpyButton = typeinfo_cast<geode::Button*>({variable})) gpyButton->setScaleMultiplier(static_cast<float>({args[0]}));"
+            elif method == "enable_touch_clipping":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) gpyScroll->enableTouchClipping({args[0]});"
+            elif method == "enable_scroll_clipping":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) gpyScroll->enableScrollClipping({args[0]});"
+            elif method == "set_stealing_touches":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) gpyScroll->setStealingTouches({args[0]});"
+            elif method == "set_cancel_touch_limit":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) gpyScroll->setCancelTouchLimit(static_cast<float>({args[0]}));"
             elif method == "scale_by_eased":
                 code = f"{variable}->runAction(CCEaseInOut::create(CCScaleBy::create(static_cast<float>({args[0]}), static_cast<float>({args[1]})), static_cast<float>({args[2]})));"
             elif method == "fade_in_eased":
