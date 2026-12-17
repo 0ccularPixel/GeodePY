@@ -199,7 +199,7 @@ class FunctionTranspiler:
             if node.func.attr in {"position_x", "position_y", "scale", "scale_x", "scale_y",
                                   "rotation", "rotation_x", "rotation_y", "skew_x", "skew_y",
                                   "content_width", "content_height", "anchor_x", "anchor_y",
-                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit", "inset_top", "inset_right", "inset_bottom", "inset_left", "nine_slice_scale_multiplier", "slider_min", "slider_max", "slider_value", "slider_percent", "slider_snap_step", "text_input_precision", "label_precision", "slider_touch_priority", "scaled_content_width", "scaled_content_height", "anchor_point_in_points_x", "anchor_point_in_points_y"}:
+                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit", "inset_top", "inset_right", "inset_bottom", "inset_left", "nine_slice_scale_multiplier", "slider_min", "slider_max", "slider_value", "slider_percent", "slider_snap_step", "text_input_precision", "label_precision", "slider_touch_priority", "button_selected_duration", "button_unselected_duration", "scaled_content_width", "scaled_content_height", "anchor_point_in_points_x", "anchor_point_in_points_y"}:
                 return "double"
             if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count", "max_char_count", "alignment", "overflow_mode", "order_of_arrival", "touch_priority", "cursor_pos"}:
                 return "long long"
@@ -390,6 +390,8 @@ class FunctionTranspiler:
                 "button_touch_multiplier": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getTouchMultiplier() : 1.f; }}())",
                 "button_scale_multiplier": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getScaleMultiplier() : 1.f; }}())",
                 "button_touch_priority": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getTouchPriority() : 0; }}())",
+                "button_selected_duration": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getSelectedDuration() : 0.f; }}())",
+                "button_unselected_duration": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getUnselectedDuration() : 0.f; }}())",
                 "is_visible": f"({variable} && {variable}->isVisible())",
                 "is_running": f"({variable} && {variable}->isRunning())",
                 "is_ignore_anchor_point_for_position": f"({variable} && {variable}->isIgnoreAnchorPointForPosition())",
