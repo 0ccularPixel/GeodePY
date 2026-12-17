@@ -429,6 +429,87 @@ def get_launch_flag(name: str) -> bool:
     raise RuntimeError("GeodePy loader calls are compiled into native Geode code.")
 
 
+
+def get_game_variable(key: str, default: bool = False) -> bool:
+    """Read a Geometry Dash boolean game variable with a fallback value."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_game_variable(key: str, value: bool) -> None:
+    """Write a Geometry Dash boolean game variable."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def get_int_game_variable(key: str, default: int = 0) -> int:
+    """Read a Geometry Dash integer game variable with a fallback value."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def set_int_game_variable(key: str, value: int) -> None:
+    """Write a Geometry Dash integer game variable."""
+    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
+
+
+def get_current_percent() -> float:
+    """Get the current PlayLayer completion percentage, or 0 outside gameplay."""
+    raise RuntimeError("GeodePy gameplay state calls are compiled into native Geode code.")
+
+
+def get_current_percent_int() -> int:
+    """Get the integer PlayLayer completion percentage, or 0 outside gameplay."""
+    raise RuntimeError("GeodePy gameplay state calls are compiled into native Geode code.")
+
+
+def is_gameplay_active() -> bool:
+    """Return whether a PlayLayer is active and accepting gameplay."""
+    raise RuntimeError("GeodePy gameplay state calls are compiled into native Geode code.")
+
+
+def is_practice_mode() -> bool:
+    """Return whether the current PlayLayer is in practice mode."""
+    raise RuntimeError("GeodePy gameplay state calls are compiled into native Geode code.")
+
+
+def get_player_x(player: int = 1) -> float:
+    """Get player 1 or player 2's current X position; returns 0 if unavailable."""
+    raise RuntimeError("GeodePy player state calls are compiled into native Geode code.")
+
+
+def get_player_y(player: int = 1) -> float:
+    """Get player 1 or player 2's current Y position; returns 0 if unavailable."""
+    raise RuntimeError("GeodePy player state calls are compiled into native Geode code.")
+
+
+def get_player_speed(player: int = 1) -> float:
+    """Get player 1 or player 2's current movement speed; returns 0 if unavailable."""
+    raise RuntimeError("GeodePy player state calls are compiled into native Geode code.")
+
+
+def is_player_dead(player: int = 1) -> bool:
+    """Return whether player 1 or player 2 is dead."""
+    raise RuntimeError("GeodePy player state calls are compiled into native Geode code.")
+
+
+def is_player_on_ground(player: int = 1) -> bool:
+    """Return whether player 1 or player 2 is grounded."""
+    raise RuntimeError("GeodePy player state calls are compiled into native Geode code.")
+
+
+def is_player_dashing(player: int = 1) -> bool:
+    """Return whether player 1 or player 2 is currently dashing."""
+    raise RuntimeError("GeodePy player state calls are compiled into native Geode code.")
+
+
+def is_player_flying(player: int = 1) -> bool:
+    """Return whether player 1 or player 2 is currently flying."""
+    raise RuntimeError("GeodePy player state calls are compiled into native Geode code.")
+
+
+def is_player_platformer(player: int = 1) -> bool:
+    """Return whether player 1 or player 2 is in platformer mode."""
+    raise RuntimeError("GeodePy player state calls are compiled into native Geode code.")
+
+
 def on_keybind(setting_id: str):
     """Register a native callback for a Geode keybind setting ID."""
     def decorate(function: F) -> F:
