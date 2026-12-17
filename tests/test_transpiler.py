@@ -954,6 +954,7 @@ def on_load():
         assert expected in cpp
 
  
+ 
 def test_geode_slider_node_factory_callbacks_and_controls_compile():
     source = '''
 import geodepy
@@ -961,7 +962,12 @@ geodepy.name = "Slider API"
 geodepy.id = "test.slider-api"
 @geodepy.on_menu
 def menu():
+    geodepy.button("Create slider", on_click=create_slider)
+@geodepy.on_click
+def create_slider():
     slider = geodepy.slider_node(0.0, 100.0, 25.0, changed, True)
+    parent = geodepy.container()
+    parent.add_child(slider)
     slider.set_slider_snap_step(5.0)
     slider.set_slider_value(40.0)
     slider.set_slider_enabled(True)
