@@ -1489,8 +1489,17 @@ class FunctionTranspiler:
                     "imgui_same_line", "imgui_set_next_window_size", "imgui_progress_bar",
                     "imgui_end_child", "imgui_end_tab_item", "imgui_end_tab_bar",
                     "imgui_set_tooltip", "imgui_set_next_item_width", "imgui_table_next_row",
-                    "imgui_table_next_column", "imgui_end_table", "imgui_text_disabled", "imgui_dummy"}:
-            if name in {"imgui_end", "imgui_separator", "imgui_same_line", "imgui_end_child",
+                    "imgui_table_next_column", "imgui_end_table", "imgui_text_disabled", "imgui_dummy",
+                    "imgui_push_style_color", "imgui_pop_style_color", "imgui_push_style_var",
+                    "imgui_push_style_var_vec2", "imgui_pop_style_var", "imgui_set_next_window_pos",
+                    "imgui_set_next_window_bg_alpha", "imgui_text_colored", "imgui_spacing",
+                    "imgui_indent", "imgui_unindent", "imgui_bullet_text", "imgui_set_cursor_pos"}:
+            if name in {"imgui_push_style_color", "imgui_pop_style_color", "imgui_push_style_var",
+                        "imgui_push_style_var_vec2", "imgui_pop_style_var", "imgui_set_next_window_pos",
+                        "imgui_set_next_window_bg_alpha", "imgui_text_colored", "imgui_spacing",
+                        "imgui_indent", "imgui_unindent", "imgui_bullet_text", "imgui_set_cursor_pos"}:
+                cpp_call = self.expression(call)
+            elif name in {"imgui_end", "imgui_separator", "imgui_same_line", "imgui_end_child",
                          "imgui_end_tab_item", "imgui_end_tab_bar", "imgui_table_next_row",
                          "imgui_table_next_column", "imgui_end_table"}:
                 if call.args or call.keywords:
