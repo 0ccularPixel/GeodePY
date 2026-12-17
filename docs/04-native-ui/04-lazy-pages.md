@@ -35,6 +35,27 @@ Page layouts currently support `parent="center"` and `parent="main-menu"`. They 
 
 Pages are native Cocos2d layers, not full scene transitions. They are attached to the current running scene at a high z-order; use your own close/back controls to dismiss them.
 
+## Keybind event handling
+
+A keybind handler can keep the original zero-argument form, or receive event context:
+
+~~~python
+@geodepy.on_keybind("open-tools", trigger="both", allow_repeat=True)
+def tools_keybind(down, repeat, timestamp):
+    if down:
+        geodepy.open_page("tools")
+    else:
+        geodepy.close_page("tools")
+~~~
+
+- `trigger="press"` runs on key-down (the default).
+- `trigger="release"` runs on key-up.
+- `trigger="both"` runs for either transition.
+- `allow_repeat=True` also delivers operating-system key-repeat events. It defaults to `False`.
+- The optional parameters are exactly `(down, repeat, timestamp)`: `down` and `repeat` are booleans, and `timestamp` is the event timestamp in seconds.
+
+The callback must still reference a declared setting with `type="keybind"`. Existing no-argument handlers retain their original press-only behavior.
+
 ## Opening menus and nodes with one command
 
 Use `geodepy.open_game_menu(target)` for all three built-in-menu/node-opening cases. It accepts one literal string:
