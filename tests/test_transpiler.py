@@ -556,3 +556,81 @@ def on_load():
     assert "ImGui::BulletText" in cpp
     assert "ImGui::PopStyleVar(static_cast<int>(2))" in cpp
     assert "ImGui::PopStyleColor(static_cast<int>(2))" in cpp
+
+
+
+def test_native_shatter_index_factories():
+    source = """
+import geodepy
+geodepy.name = "Native index shell"
+geodepy.id = "test.native-index-shell"
+@geodepy.on_click
+def build():
+    panel = geodepy.panel("square.png", 700, 520, 18)
+    search = geodepy.search_field(420, "Search mods")
+    results = geodepy.list_view(650, 360)
+    panel.add_child(search)
+    panel.add_child(results)
+    results.set_default_list_layout(6)
+    results.set_scroll_content_size(650, 1200)
+    search.set_filter("abcdefghijklmnopqrstuvwxyz0123456789-_.")
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open", on_click=build)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "native_index_shell.py")["cpp"]
+    assert "geode::NineSlice::createWithSpriteFrameName" in cpp
+    assert "geode::TextInput::create" in cpp
+    assert "geode::ScrollLayer::create" in cpp
+    assert "createDefaultListLayout" in cpp
+    assert "setContentSize(CCSizeMake(650, 1200))" in cpp
+
+
+def test_imgui_advanced_index_widgets():
+    source = '''
+import geodepy
+geodepy.name = "Advanced ImGui"
+geodepy.id = "test.advanced-imgui"
+@geodepy.on_imgui
+def draw():
+    query = geodepy.get_saved("query", "")
+    selected = 0
+    indexes = ["OpenGeode", "Geode"]
+    if geodepy.imgui_begin("Shatter"):
+        if geodepy.imgui_begin_child("content", 0, 300, True):
+            if geodepy.imgui_input_text("Search", query):
+                geodepy.set_saved("query", query)
+            if geodepy.imgui_combo("Index", selected, indexes):
+                geodepy.log(selected)
+            if geodepy.imgui_begin_tab_bar("sections"):
+                if geodepy.imgui_begin_tab_item("Mods"):
+                    geodepy.imgui_text("Mod list")
+                    geodepy.imgui_end_tab_item()
+                geodepy.imgui_end_tab_bar()
+            if geodepy.imgui_begin_table("results", 2):
+                geodepy.imgui_table_next_row()
+                geodepy.imgui_table_next_column()
+                geodepy.imgui_text("Name")
+                geodepy.imgui_table_next_column()
+                geodepy.imgui_text_disabled("Version")
+                geodepy.imgui_end_table()
+            geodepy.imgui_end_child()
+        geodepy.imgui_end()
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "advanced_imgui.py")["cpp"]
+    assert "ImGui::BeginChild" in cpp
+    assert "ImGui::InputText" in cpp
+    assert "std::snprintf" in cpp
+    assert "ImGui::Combo" in cpp
+    assert "ImGui::BeginTabBar" in cpp
+    assert "ImGui::BeginTabItem" in cpp
+    assert "ImGui::BeginTable" in cpp
+    assert "ImGui::TableNextRow" in cpp
+    assert "ImGui::TableNextColumn" in cpp
+    assert "ImGui::TextDisabled" in cpp
