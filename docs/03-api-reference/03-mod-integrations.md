@@ -44,6 +44,36 @@ safe_mode = geodepy.get_launch_flag("safe-mode")
 
 The metadata getters accept literal mod IDs. Missing mods return an empty string or empty developer list. `get_launch_flag` accepts a literal flag name. These are native calls to Geode's `Loader` and `Mod` APIs; they do not load another mod or grant access to private APIs.
 
+## Native game and player state APIs
+
+Several common game-state and gameplay-query operations are now direct native GeodePy APIs. They use `GameManager`, `PlayLayer`, and `PlayerObject` rather than requiring a helper mod:
+
+~~~python
+# Geometry Dash game variables
+practice_indicator = geodepy.get_game_variable("0123", False)
+geodepy.set_game_variable("0123", True)
+quality_setting = geodepy.get_int_game_variable("0124", 0)
+geodepy.set_int_game_variable("0124", 2)
+
+# Current gameplay state
+percent = geodepy.get_current_percent()
+percent_int = geodepy.get_current_percent_int()
+active = geodepy.is_gameplay_active()
+practice = geodepy.is_practice_mode()
+
+# Player state (player index is 1 or 2)
+x = geodepy.get_player_x(1)
+y = geodepy.get_player_y(2)
+speed = geodepy.get_player_speed(1)
+dead = geodepy.is_player_dead(1)
+grounded = geodepy.is_player_on_ground(1)
+dashing = geodepy.is_player_dashing(1)
+flying = geodepy.is_player_flying(1)
+platformer = geodepy.is_player_platformer(1)
+~~~
+
+Gameplay queries are null-safe: they return `0`, `0.0`, or `False` when there is no active PlayLayer/player. Player index arguments must be literal `1` or `2`. Game-variable keys can be strings; use the Geometry Dash variable key expected by the game. These are low-level native reads/writes, so only change game variables whose meaning you understand.
+
 ## NodeIDs at the GeodePy root
 
 The NodeIDs catalog is also available directly as layer attributes or through a literal lookup helper:
