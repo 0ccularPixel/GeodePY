@@ -72,7 +72,7 @@ class FunctionTranspiler:
                 self.fail("Empty list and tuple literals are not supported yet.", node)
             if all(self.infer_type(item) == "std::string" for item in node.elts):
                 return "std::vector<std::string>"
-            self.fail("List and tuple literals currently support homogeneous strings only.", node)
+            self.fail("Expression List and tuple literals currently support homogeneous strings only.", node)
         if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and self.locals.get(node.value.id + "__type") == "std::vector<std::string>":
             return "std::string"
         if isinstance(node, ast.Constant):
@@ -350,8 +350,6 @@ class FunctionTranspiler:
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in self.node_handles):
             variable = self.locals[node.func.value.id]
-            if node.args or node.keywords:
-                self.fail("Node handle getter methods take no arguments.", node)
             getters = {
                 "is_toggled": f"(typeinfo_cast<CCMenuItemToggler*>({variable}) && typeinfo_cast<CCMenuItemToggler*>({variable})->isToggled())",
                 "is_visible": f"({variable} && {variable}->isVisible())",
