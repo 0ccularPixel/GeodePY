@@ -304,6 +304,11 @@ def inspect_nodes():
     root = geodepy.node("root")
     child = root.child_by_id("child")
     recursive = root.child_by_id_recursive("deep-child")
+    selected = root.query_selector("content > item")
+    child.set_user_flag("geodepy-test")
+    flag = child.get_user_flag("geodepy-test")
+    root.insert_before(selected, child)
+    root.insert_after(selected, child)
     tagged = root.child_by_tag(42)
     indexed = root.child_at(0)
     geode_indexed = root.child_by_index(1)
@@ -374,3 +379,14 @@ node.set_flip(True, False)
     assert "typeinfo_cast<CCNodeRGBA*>" in cpp
     assert "typeinfo_cast<CCSprite*>" in cpp
     assert "static_cast<CCNodeRGBA*>" not in cpp
+
+
+def test_geode_mouse_position_helpers():
+    cpp = _compile("""
+x = geodepy.mouse_x()
+y = geodepy.mouse_y()
+geodepy.set_mouse_position(x, y)
+""")
+    assert "geode::cocos::getMousePos().x" in cpp
+    assert "geode::cocos::getMousePos().y" in cpp
+    assert "geode::cocos::setMousePos(CCPointMake(gpy_x, gpy_y))" in cpp
