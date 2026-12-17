@@ -859,3 +859,31 @@ def on_load():
                      "setPlaceholderScale", "enableTouchClipping",
                      "enableScrollClipping", "setStealingTouches", "setCancelTouchLimit"):
         assert expected in cpp
+
+
+def test_text_input_styling_and_filter_helpers_compile():
+    source = '''
+import geodepy
+geodepy.name = "TextInput Styling"
+geodepy.id = "test.textinput-styling"
+@geodepy.on_menu
+def menu():
+    field = geodepy.text_input(240, "Search")
+    field.set_text_color(240, 240, 255, 255)
+    field.set_placeholder_color(150, 150, 170, 255)
+    field.set_caret_color(120, 80, 220, 255)
+    field.set_selection_color(90, 70, 160, 180)
+    field.set_padding(8, 6)
+    field.set_caret_width(2)
+    field.set_alignment("center")
+    field.set_common_filter("text")
+    field.hide_background()
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    for expected in ("setTextColor", "setPlaceholderColor", "setCaretColor",
+                     "setSelectionColor", "setPadding", "setCaretWidth",
+                     "Alignment::Center", "CommonFilter::Text", "hideBG"):
+        assert expected in cpp
