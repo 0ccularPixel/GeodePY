@@ -862,7 +862,12 @@ class FunctionTranspiler:
                 if len(node.args) != 2 or node.keywords or not all(isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in node.args):
                     self.fail("geodepy.get_node_id expects literal layer and node-name strings.", node)
                 try:
-                    return _cpp_string(_NODE_IDS.get(node.args[0].value, node.args[1].value))
+                    layer = getattr(_NODE_IDS, node.args[0].value)
+                    try:
+                        resolved = getattr(layer, node.args[1].value)
+                    except AttributeError:
+                        resolved = layer.get(node.args[1].value)
+                    return _cpp_string(resolved)
                 except (AttributeError, KeyError) as error:
                     self.fail(str(error), node, "GPY1400")
             if name == "is_mod_loaded":
