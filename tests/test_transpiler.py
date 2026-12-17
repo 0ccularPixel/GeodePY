@@ -762,6 +762,37 @@ def on_load():
     assert "setDragCancelDistance" in cpp
 
 
+def test_native_geode_list_view_uses_real_sdk_listview():
+    source = '''
+import geodepy
+geodepy.name = "Native ListView"
+geodepy.id = "test.native-list-view"
+@geodepy.on_click
+def build():
+    title = geodepy.label_node("First result")
+    subtitle = geodepy.label_node("Second result")
+    rows = [title, subtitle]
+    results = geodepy.native_list_view(rows, 48, 640, 360)
+    results.set_list_primary_color(30, 30, 40)
+    results.set_list_secondary_color(40, 40, 52)
+    results.set_list_cell_opacity(240)
+    results.set_list_border_color(100, 90, 130, 255)
+@geodepy.on_menu
+def menu():
+    geodepy.button("Build list", on_click=build)
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "native_list_view.py")["cpp"]
+    assert "#include <Geode/ui/ListView.hpp>" in cpp
+    assert "geode::ListView::create" in cpp
+    assert "CCArray::create()" in cpp
+    assert "setPrimaryCellColor" in cpp
+    assert "setSecondaryCellColor" in cpp
+    assert "setCellBorderColor" in cpp
+
+
 def test_imgui_extended_controls_example_compiles():
     from pathlib import Path
     example = Path(__file__).parents[1] / "examples" / "imgui_extended_controls" / "main.py"
