@@ -1425,3 +1425,19 @@ def on_load():
         assert "range() step cannot be zero" in str(error)
     else:
         raise AssertionError("Expected a zero range step to be rejected")
+
+
+def test_min_max_accept_multiple_values():
+    source = '''
+import geodepy
+geodepy.name = "Variadic Math"
+geodepy.id = "test.variadic-math"
+@geodepy.on_load
+def on_load():
+    smallest = min(8, 3, 12, -4)
+    largest = max(8, 3, 12, -4)
+    geodepy.log(f"{smallest}:{largest}")
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "std::min(std::min(std::min(8, 3), 12), -4)" in cpp
+    assert "std::max(std::max(std::max(8, 3), 12), -4)" in cpp
