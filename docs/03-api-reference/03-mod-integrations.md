@@ -44,6 +44,27 @@ safe_mode = geodepy.get_launch_flag("safe-mode")
 
 The metadata getters accept literal mod IDs. Missing mods return an empty string or empty developer list. `get_launch_flag` accepts a literal flag name. These are native calls to Geode's `Loader` and `Mod` APIs; they do not load another mod or grant access to private APIs.
 
+## Native player profile APIs
+
+Common icon/profile-management operations are exposed directly through `GameManager`, with no icon-kit dependency:
+
+~~~python
+cube = geodepy.get_player_icon("cube")
+wave = geodepy.get_player_icon("wave")
+geodepy.set_player_icon("ufo", 4)
+
+primary_color = geodepy.get_player_color(1)
+geodepy.set_player_color(2, 7)
+geodepy.set_player_glow(True)
+geodepy.set_player_trail(3)
+geodepy.set_player_ship_trail(2)
+geodepy.set_player_ship_fire(1)
+geodepy.set_player_death_effect(5)
+geodepy.set_player_jetpack(2)
+~~~
+
+Supported icon types are `cube`, `ship`, `ball`, `ufo`, `wave`, `robot`, `spider`, and `swing`. Color slots must be literal `1` or `2`. These methods change the local player profile through the game's own manager; they do not unlock items or bypass unlock requirements.
+
 ## Native game and player state APIs
 
 Several common game-state and gameplay-query operations are now direct native GeodePy APIs. They use `GameManager`, `PlayLayer`, and `PlayerObject` rather than requiring a helper mod:
