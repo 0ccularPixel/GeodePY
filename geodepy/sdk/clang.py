@@ -78,7 +78,14 @@ class ClangASTScanner:
             parameters = tuple(child.get("type", {}).get("qualType", "") for child in parameter_nodes)
             parameter_names = tuple(child.get("name", "") for child in parameter_nodes)
             return_type = signature.split("(", 1)[0].strip() if signature and "(" in signature else None
-            location = node.get("loc") or {}
+            location = node.get("loc") or node.get("range", {}).get("begin") or {}
+            # Clang's JSON AST includes declarations from transitive headers.
+            # Keep only declarations physically originating in the header being scanned.
+            if location.get("includedFrom"):
+                return
+            source_file = location.get("file")
+            if source_file and Path(source_file).expanduser().resolve() != path:
+                return
             line = location.get("line")
             declarations.append(ClangDeclaration(
                 name=name,
