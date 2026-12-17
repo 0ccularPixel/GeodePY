@@ -794,12 +794,3 @@ def on_web_request(function: F) -> F:
     Use get_saved/set_saved for persistent routing preferences.
     """
     return _mark("WebRequestIntercept", function)
-
-def set_active_index(index_id: str) -> bool:
-    """Switch Geode API requests to a registered index and persist the selection."""
-    raise RuntimeError("GeodePy index switching is compiled into native Geode code.")
-
-def get_active_index() -> str:
-    """Return the ID of the currently active Geode Index source."""
-    raise RuntimeError("GeodePy index access is compiled into native Geode code.")
-
