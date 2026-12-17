@@ -698,6 +698,13 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     generated.extend(f"#include <Geode/modify/{spec['class_name']}.hpp>"
                      for _, spec in hook_handlers)
     generated.extend(["#include <algorithm>", "#include <cmath>", "#include <cstdlib>", "#include <cstdio>", "#include <string>", "#include <vector>"])
+    index_proxy_used = any(
+        isinstance(node, ast.Call) and _is_geodepy_call(node, name)
+        for function in functions for node in ast.walk(function)
+        for name in ("register_index", "set_active_index", "get_active_index")
+    )
+    if index_proxy_used:
+        generated.extend(["#include <Geode/utils/web.hpp>", "#include <unordered_map>"])
     if imgui_handlers:
         generated.append("#include <imgui-cocos.hpp>")
     if keybind_handlers:
@@ -801,6 +808,43 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         if header:
             generated.append("#include <" + header + ">")
     generated.extend(["using namespace geode::prelude;", ""])
+    if index_proxy_used:
+        generated.extend([
+            "static std::unordered_map<std::string, std::string> gpyIndexSources;",
+            "static std::string gpyActiveIndex;",
+            "static geode::ListenerHandle gpyIndexProxyListener;",
+            "static void gpy_register_index(std::string const& id, std::string const& origin) {",
+            "    if (!id.empty() && !origin.empty()) gpyIndexSources[id] = origin;",
+            "}",
+            "static bool gpy_set_active_index(std::string const& id) {",
+            "    if (!gpyIndexSources.contains(id)) { log::warn(\"Unknown GeodePy index ID: {}\", id); return false; }",
+            "    gpyActiveIndex = id;",
+            "    Mod::get()->setSavedValue<std::string>(\"gpy-active-index\", id);",
+            "    return true;",
+            "}",
+            "static std::string gpy_get_active_index() { return gpyActiveIndex; }",
+            "static void gpy_init_index_proxy() {",
+            "    auto saved = Mod::get()->getSavedValue<std::string>(\"gpy-active-index\");",
+            "    if (gpyIndexSources.contains(saved)) gpyActiveIndex = saved;",
+            "    else if (!gpyIndexSources.empty()) {",
+            "        gpyActiveIndex = gpyIndexSources.begin()->first;",
+            "        Mod::get()->setSavedValue<std::string>(\"gpy-active-index\", gpyActiveIndex);",
+            "    }",
+            "    gpyIndexProxyListener = web::WebRequestInterceptEvent().listen([](std::string_view eventID, web::WebRequest& req) {",
+            "        (void)eventID;",
+            "        auto source = gpyIndexSources.find(gpyActiveIndex);",
+            "        if (source == gpyIndexSources.end()) return ListenerResult::Propagate;",
+            "        std::string url = req.getUrl();",
+            "        req.header(\"X-Upstream-Url\", url);",
+            "        const std::string officialOrigin = \"https://api.geode-sdk.org\";",
+            "        auto position = url.find(officialOrigin);",
+            "        if (position != std::string::npos) { url.replace(position, officialOrigin.size(), source->second); req.url(url); }",
+            "        return ListenerResult::Propagate;",
+            "    }, Priority::Stub).leak();",
+            "}",
+            ""
+        ])
+
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request_ex")
            for function in functions for node in ast.walk(function)):
         generated.append("static std::unordered_map<std::string, geode::async::TaskHolder<geode::utils::web::WebResponse>> gpyWebTasks;")
@@ -1279,6 +1323,8 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     for line in compile_function_body(load_handlers[0], filename, base_indent=1,
                                       node_id_aliases=node_id_aliases, known_functions=frozenset(helper_signatures)):
         append_mapped(line, load_handlers[0].lineno)
+    if index_proxy_used:
+        append_mapped("    gpy_init_index_proxy();")
     if imgui_handlers:
         append_mapped("    ImGuiCocos::get().setup([] {}).draw([] {")
         for handler in imgui_handlers:
