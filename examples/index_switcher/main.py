@@ -12,10 +12,7 @@ def on_load():
     # Register each API origin before enabling the request interceptor.
     geodepy.register_index("official", "https://api.geode-sdk.org")
     geodepy.register_index("open-geode", "https://open-geode.ir")
-
-    # The active index is restored from GeodePy's saved mod data.
-    if not geodepy.get_active_index():
-        geodepy.set_active_index("official")
+    # The compiler restores the saved active ID after this handler returns.
 
 
 @geodepy.on_imgui
