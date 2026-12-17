@@ -550,6 +550,8 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             if (args or function.args.posonlyargs or function.args.vararg or function.args.kwonlyargs
                     or function.args.kwarg or function.args.defaults or function.args.kw_defaults):
                 if (len(args) != 3 or [item.arg for item in args] != ["down", "repeat", "timestamp"]
+                        or function.args.posonlyargs or function.args.vararg or function.args.kwonlyargs
+                        or function.args.kwarg or function.args.defaults or function.args.kw_defaults
                         or any(item.annotation is not None for item in args)):
                     raise GeodePyError(
                         "Keybind handlers cannot declare Python parameters except the supported (down, repeat, timestamp) event context; they must accept either no parameters or exactly those three parameters.",
