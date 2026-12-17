@@ -522,22 +522,31 @@ geodepy.log(f"{x}, {y}, {limited}, {middle}, {gap}, {lucky}, {picked}")
 
 
 def test_imgui_theming_and_layout_helpers():
-    cpp = _compile("""
-geodepy.imgui_push_style_color("window_bg", 0.12, 0.08, 0.2, 0.98)
-geodepy.imgui_push_style_color("button_hovered", 0.5, 0.2, 0.8)
-geodepy.imgui_push_style_var("window_rounding", 14)
-geodepy.imgui_push_style_var("frame_rounding", 8)
-geodepy.imgui_set_next_window_pos(100, 80)
-geodepy.imgui_set_next_window_bg_alpha(0.95)
-geodepy.imgui_text_colored("SHATTER", 0.8, 0.6, 1.0)
-geodepy.imgui_spacing()
-geodepy.imgui_bullet_text("BREAK BEYOND THE INDEX")
-geodepy.imgui_indent(12)
-geodepy.imgui_unindent(12)
-geodepy.imgui_set_cursor_pos(20, 30)
-geodepy.imgui_pop_style_var(2)
-geodepy.imgui_pop_style_color(2)
-""")
+    source = '''
+import geodepy
+geodepy.name = "ImGui Theme Test"
+geodepy.id = "test.imgui-theme"
+@geodepy.on_imgui
+def draw():
+    geodepy.imgui_push_style_color("window_bg", 0.12, 0.08, 0.2, 0.98)
+    geodepy.imgui_push_style_color("button_hovered", 0.5, 0.2, 0.8)
+    geodepy.imgui_push_style_var("window_rounding", 14)
+    geodepy.imgui_push_style_var("frame_rounding", 8)
+    geodepy.imgui_set_next_window_pos(100, 80)
+    geodepy.imgui_set_next_window_bg_alpha(0.95)
+    geodepy.imgui_text_colored("SHATTER", 0.8, 0.6, 1.0)
+    geodepy.imgui_spacing()
+    geodepy.imgui_bullet_text("BREAK BEYOND THE INDEX")
+    geodepy.imgui_indent(12)
+    geodepy.imgui_unindent(12)
+    geodepy.imgui_set_cursor_pos(20, 30)
+    geodepy.imgui_pop_style_var(2)
+    geodepy.imgui_pop_style_color(2)
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
     assert "ImGui::PushStyleColor(ImGuiCol_WindowBg" in cpp
     assert "ImGui::PushStyleColor(ImGuiCol_ButtonHovered" in cpp
     assert "ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding" in cpp
