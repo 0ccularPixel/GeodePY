@@ -1,4 +1,5 @@
 from geodepy.compiler import compile_source
+from geodepy.diagnostics import GeodePyError
 
 
 def _compile(body: str) -> str:
