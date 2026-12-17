@@ -1146,7 +1146,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                     append_mapped("        auto gpyPageButtonLabel" + str(index) + " = CCLabelBMFont::create(" + json.dumps(element["text"]) + ', "bigFont.fnt");')
                     append_mapped("        auto gpyPageButtonSprite" + str(index) + " = CircleButtonSprite::create(gpyPageButtonLabel" + str(index) + ", CircleBaseColor::Green, CircleBaseSize::MediumAlt);")
                 else:
-                    append_mapped("        auto gpyPageButtonSprite" + str(index) + " = ButtonSprite::create(" + _sprite_literal(element["text"]) + ");")
+                    append_mapped("        auto gpyPageButtonSprite" + str(index) + " = ButtonSprite::create(" + json.dumps(element["text"]) + ");")
                 append_mapped("        if (!gpyPageButtonSprite" + str(index) + ") return false;")
                 append_mapped("        auto gpyPageButton" + str(index) + " = CCMenuItemSpriteExtra::create(gpyPageButtonSprite" + str(index) + ", this, menu_selector(" + page_class + "::" + callback_method + "));")
                 if element["id"]:
