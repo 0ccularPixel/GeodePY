@@ -737,3 +737,12 @@ def imgui_dummy(width: float, height: float) -> None:
 def imgui_push_style_var_vec2(name: str, x: float, y: float) -> None:
     """Push a named two-dimensional ImGui style variable such as window_padding or item_spacing."""
     raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+
+def on_select(function: F) -> F:
+    """Mark a native SelectList selection callback receiving (value, index)."""
+    return _mark("Select", function)
+
+def selector(width: float, items: list[str], on_change: Callable | str):
+    """Create a native Geode SelectList from strings and call a decorated on_select handler."""
+    raise RuntimeError("GeodePy native UI factories are compiled into C++.")
