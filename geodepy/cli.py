@@ -14,7 +14,7 @@ from geodepy.dependencies.resolver import DependencyResolver
 from geodepy.diagnostics import GeodePyError
 from geodepy.index import GeodeIndexError, GeodeWebsiteClient, IndexClient
 from geodepy.project import init_project, TEMPLATES
-from geodepy.sdk import SDKScanner, ClangASTScanner
+from geodepy.sdk import SDKScanner, ClangASTScanner, scan_sdk_coverage
 from geodepy.node_ids import node_ids
 
 
@@ -293,6 +293,19 @@ def main(argv: list[str] | None = None) -> int:
     run_parser = commands.add_parser("run", help="Launch Geometry Dash using the Geode CLI.")
     run_parser.add_argument("project", type=Path)
 
+    coverage_parser = commands.add_parser("sdk-coverage", help="Compare Geode SDK methods against GeodePy compiler wrappers.")
+    coverage_parser.add_argument("sdk", nargs="?", type=Path,
+        default=Path(os.environ.get("GEODE_SDK", "C:/GeodeSDK")))
+    coverage_parser.add_argument("--max-headers", type=int, default=0,
+        help="Maximum public headers to parse; 0 scans every eligible header.")
+    coverage_parser.add_argument("--json", dest="json_output", type=Path,
+        default=Path(".geodepy/sdk-coverage.json"))
+    coverage_parser.add_argument("--markdown", dest="markdown_output", type=Path,
+        default=Path(".geodepy/sdk-coverage.md"))
+    coverage_parser.add_argument("--clang", default=None, help="Optional clang++ executable path.")
+    coverage_parser.add_argument("--arg", action="append", default=[],
+        help="Extra Clang argument; repeat as needed.")
+
     scan_parser = commands.add_parser("scan-sdk", help="Index declarations in a local Geode SDK checkout.")
     scan_parser.add_argument("sdk", nargs="?", type=Path,
         default=Path(os.environ.get("GEODE_SDK", "C:/GeodeSDK")))
@@ -410,6 +423,24 @@ def main(argv: list[str] | None = None) -> int:
         if mod.api_headers:
             print("Public API headers:")
             for header in mod.api_headers: print(f"  {header}")
+        return 0
+    if args.command == "sdk-coverage":
+        try:
+            report = scan_sdk_coverage(args.sdk, max_headers=args.max_headers,
+                                       clang=args.clang, extra_args=args.arg)
+            json_path = report.to_json(args.json_output)
+            markdown_path = report.to_markdown(args.markdown_output)
+            print(f"Geode SDK headers parsed: {report.headers_parsed}/{report.headers_considered}")
+            print(f"Public C++ methods indexed: {report.methods_total}")
+            print(f"Method names matched to GeodePy wrappers: {report.methods_matched}")
+            print(f"Method names still missing: {report.methods_missing}")
+            if report.headers_failed:
+                print(f"Clang could not parse {len(report.headers_failed)} headers; see the reports.")
+            print(f"JSON report: {json_path}")
+            print(f"Markdown report: {markdown_path}")
+        except (OSError, ValueError, RuntimeError) as error:
+            print(f"GeodePy SDK coverage failed: {error}", file=sys.stderr)
+            return 1
         return 0
     if args.command == "scan-sdk":
         try:
