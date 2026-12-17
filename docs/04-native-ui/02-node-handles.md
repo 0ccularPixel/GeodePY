@@ -1,6 +1,6 @@
 # 4.2 Node handles
 
-Inside a supported hooked callback, geodepy.node("node-id") creates a native CCNode handle. Supported methods include position, scale, visibility, rotation, opacity, tint, anchor, content size, z-order, text updates, removal and action control.
+Inside a supported hooked callback, geodepy.node("node-id") creates a native CCNode handle. The handle exposes Cocos2d transforms, state getters, child lookup and management, actions, layout, and type-checked Geode UI operations. geodepy.scene_node("node-id") returns a handle found in the currently running scene.
 
 ~~~python
 @geodepy.on_click
@@ -25,9 +25,19 @@ visible = status.is_visible()
 depth = status.z_order()
 anchor_x = status.anchor_x()
 alpha = status.opacity()
+tag = status.tag()
+identifier = status.get_id()
+child_count = status.children_count()
+running = status.is_running()
+scale_x = status.scale_x()
+scale_y = status.scale_y()
+rotation_x = status.rotation_x()
+rotation_y = status.rotation_y()
+skew_x = status.skew_x()
+cascade_opacity = status.is_cascade_opacity_enabled()
 ~~~
 
-content_width/content_height return the node's size in Cocos2d points. anchor_x/anchor_y return normalized anchor coordinates. opacity is for RGBA nodes. If the node ID is missing, numeric getters return safe fallback values and boolean getters return False.
+content_width/content_height return the node's size in Cocos2d points. anchor_x/anchor_y return normalized anchor coordinates. opacity() and cascade-state getters safely check whether the target supports CCNodeRGBA. If the node ID is missing, numeric getters return safe fallback values and boolean getters return False. get_id() returns an empty string when the node is missing.
 
 Node IDs should be checked against the target game version and actual scene hierarchy. A valid ID in the catalog may still be absent from a particular runtime scene or modified by another mod.
 
@@ -56,7 +66,29 @@ def build_panel():
 
 Factories: `nine_slice(frame, width, height, inset=16)`, `text_input(width, placeholder="")`, `scroll_layer(width, height)` and `loading_spinner(size=32)`. Handles support Cocos2d transforms and `add_child(child)`. TextInput handles support `set_string`, `get_string`, `set_filter`, `set_max_char_count`, `focus` and `unfocus`. ScrollLayer handles support `add_scroll_child`, `scroll_to_top`, `scroll_to_from_top` and `enable_scroll_wheel`. NineSlice handles support `set_repeat_center`.
 
-This is an initial UI construction surface, not a complete wrapper for every TextInput event, ScrollLayer layout or NineSlice property. Use the SDK header directly for unwrapped members.
+## Child lookup and hierarchy operations
+
+Node handles can query and modify the Cocos2d node tree:
+
+~~~python
+parent = geodepy.node("content-root")
+first = parent.child_at(0)
+named = parent.child_by_id("result-row")
+tagged = parent.child_by_tag(42)
+
+parent.add_child(named, 3, 42)
+parent.reorder_child(first, 5)
+parent.remove_child(tagged)
+parent.remove_child_by_tag(42)
+parent.sort_children()
+parent.remove_all_children()
+~~~
+
+child_at(index), child_by_id(id) and child_by_tag(tag) return another node handle, so the result can be inspected or modified using the same API. add_child(child[, z_order[, tag]]) accepts one to three arguments. remove_child and remove_child_by_tag remove with cleanup enabled. children_count, tag, get_id and is_running expose common node state.
+
+Additional transform methods include set_scale_x, set_scale_y, set_rotation_x, set_rotation_y, set_skew_x and set_skew_y. RGBA-only operations (set_opacity, set_color, set_cascade_opacity, set_cascade_color) and sprite flipping use runtime type checks; unsupported node types are left unchanged.
+
+This remains a deliberately selected subset of Cocos2d/Geode SDK methods, not a complete wrapper for every SDK member. Use the SDK header directly for unwrapped members.
 
 
 Additional TextInput methods: `set_placeholder`, `set_label`, `set_enabled`, `set_numeric_mode`, `set_multiline`, `set_wrap`, `set_password_mode`, `set_display_emojis`, `set_font_scale` and `set_placeholder_scale`.
