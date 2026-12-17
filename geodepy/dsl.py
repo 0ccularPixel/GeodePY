@@ -686,6 +686,12 @@ def list_view(width: float, height: float):
     """Create a native ScrollLayer suitable for a vertically arranged result list."""
     raise RuntimeError("GeodePy native UI factories are compiled into C++.")
 
+
+def native_list_view(items: list, item_height: float = 40.0,
+                     width: float = 358.0, height: float = 220.0):
+    """Create Geode's virtualized geode::ListView from a list of native CCNode items."""
+    raise RuntimeError("GeodePy native ListView creation is compiled into C++.")
+
 # Additional Dear ImGui layout, data-entry and navigation widgets.
 def imgui_begin_child(id: str, width: float = 0.0, height: float = 0.0, border: bool = False) -> bool:
     """Begin a scrollable ImGui child region."""
