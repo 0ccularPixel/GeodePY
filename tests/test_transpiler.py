@@ -992,3 +992,41 @@ def on_load():
                      "setValue", "setReadOnly", "setSliderBypass",
                      "getMin", "getMax", "getPercent"):
         assert expected in cpp
+
+ 
+def test_cclayer_touch_keyboard_and_input_configuration_compile():
+    source = '''
+import geodepy
+geodepy.name = "Layer Input API"
+geodepy.id = "test.layer-input-api"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
+    layer = geodepy.scene_node("some-layer")
+    layer.set_touch_enabled(True)
+    layer.set_keyboard_enabled(True)
+    layer.set_mouse_enabled(True)
+    layer.set_keypad_enabled(True)
+    layer.set_accelerometer_enabled(False)
+    layer.set_touch_priority(-500)
+    layer.set_accelerometer_interval(0.1)
+    touch = layer.touch_enabled()
+    keyboard = layer.keyboard_enabled()
+    mouse = layer.mouse_enabled()
+    keypad = layer.keypad_enabled()
+    accelerometer = layer.accelerometer_enabled()
+    priority = layer.touch_priority()
+    geodepy.log(f"{touch} {keyboard} {mouse} {keypad} {accelerometer} {priority}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    for expected in ("setTouchEnabled", "setKeyboardEnabled", "setMouseEnabled",
+                     "setKeypadEnabled", "setAccelerometerEnabled",
+                     "setTouchPriority", "setAccelerometerInterval",
+                     "isTouchEnabled", "isKeyboardEnabled", "isMouseEnabled",
+                     "isKeypadEnabled", "isAccelerometerEnabled", "getTouchPriority"):
+        assert expected in cpp
