@@ -111,6 +111,10 @@ class FunctionTranspiler:
                 return "long long"
             return "const char*"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
+            if node.func.attr == "get_active_index":
+                return "std::string"
+            if node.func.attr == "set_active_index":
+                return "bool"
             if node.func.attr in {"read_file", "clipboard_read"}:
                 return "std::string"
             if node.func.attr in {"write_file", "clipboard_write"}:
