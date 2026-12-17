@@ -111,9 +111,9 @@ class FunctionTranspiler:
                 return "long long"
             return "const char*"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
-            if node.func.attr == "read_file":
+            if node.func.attr in {"read_file", "clipboard_read"}:
                 return "std::string"
-            if node.func.attr == "write_file":
+            if node.func.attr in {"write_file", "clipboard_write"}:
                 return "bool"
             if node.func.attr in {"json_parse", "json_object", "json_array", "json_get_value", "json_value_at"}:
                 return "matjson::Value"
@@ -582,6 +582,10 @@ class FunctionTranspiler:
                     self.fail("geodepy.loading_spinner accepts an optional size.", node)
                 size = self.expression(node.args[0]) if node.args else "32.0f"
                 return "geode::LoadingSpinner::create(static_cast<float>(" + size + "))"
+            if name == "clipboard_read":
+                if node.args or node.keywords:
+                    self.fail("geodepy.clipboard_read expects no arguments.", node)
+                return "geode::utils::clipboard::read()"
             if name in {"window_width", "window_height"}:
                 if node.args or node.keywords:
                     self.fail(f"geodepy.{name} expects no arguments.", node)
@@ -960,6 +964,16 @@ class FunctionTranspiler:
                 self.fail("geodepy.set_mouse_position expects x and y coordinates.", node)
             x, y = (self.expression(value) for value in call.args)
             return [indent + f"geode::cocos::setMousePos(CCPointMake({x}, {y}));"]
+        if name == "clipboard_write":
+            if len(call.args) != 1 or call.keywords:
+                self.fail("geodepy.clipboard_write expects one text argument.", node)
+            return [indent + "geode::utils::clipboard::write(" + self.expression(call.args[0]) + ");"]
+        if name in {"exit_game", "restart_game"}:
+            if len(call.args) > 1 or call.keywords:
+                self.fail(f"geodepy.{name} accepts one optional save flag.", node)
+            save = self.expression(call.args[0]) if call.args else "true"
+            action = "exit" if name == "exit_game" else "restart"
+            return [indent + f"geode::utils::game::{action}({save});"]
         if name in {"json_set", "json_set_string", "json_set_int", "json_set_number", "json_set_bool"}:
             if len(call.args) != 3 or call.keywords or not isinstance(call.args[1], ast.Constant) or not isinstance(call.args[1].value, str):
                 self.fail(f"geodepy.{name} expects a JSON object, literal key and value.", node)
