@@ -740,7 +740,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         generated.append("#include <Geode/ui/Notification.hpp>")
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, name)
            for function in functions for node in ast.walk(function)
-           for name in ("get_game_variable", "set_game_variable", "get_int_game_variable", "set_int_game_variable", "get_player_icon", "set_player_icon", "get_player_color", "set_player_color", "get_player_glow", "set_player_glow", "get_player_trail", "set_player_trail", "get_player_ship_trail", "set_player_ship_trail", "get_player_ship_fire", "set_player_ship_fire", "get_player_death_effect", "set_player_death_effect", "get_player_jetpack", "set_player_jetpack")):
+           for name in ("get_game_variable", "set_game_variable", "get_int_game_variable", "set_int_game_variable", "get_player_icon", "set_player_icon", "get_player_color", "set_player_color", "get_player_glow", "set_player_glow", "get_player_trail", "set_player_trail", "set_player_ship_trail", "get_player_ship_fire", "get_player_death_effect", "set_player_death_effect", "get_player_jetpack", "set_player_jetpack")):
         generated.append("#include <Geode/binding/GameManager.hpp>")
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, name)
            for function in functions for node in ast.walk(function)
