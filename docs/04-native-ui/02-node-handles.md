@@ -242,3 +242,15 @@ Create a native Geometry Dash-style slider with:
 - Inspect interaction with `slider_is_enabled()`, `slider_is_read_only()`, and `slider_has_bypass()`.
 
 The factory uses Geode's built-in slider visual style. The optional `alt` flag selects the alternative style.
+
+ 
+### CCLayer input configuration
+
+When a node handle refers to a CCLayer-derived object, these layer-specific helpers are available:
+
+- Enable/disable input: `set_touch_enabled(bool)`, `set_keyboard_enabled(bool)`, `set_mouse_enabled(bool)`, `set_keypad_enabled(bool)`, and `set_accelerometer_enabled(bool)`.
+- Inspect input state: `touch_enabled()`, `keyboard_enabled()`, `mouse_enabled()`, `keypad_enabled()`, and `accelerometer_enabled()`.
+- Configure dispatch: `set_touch_priority(priority)` and `set_accelerometer_interval(seconds)`.
+- Read dispatch priority: `touch_priority()`.
+
+All calls dynamically check for CCLayer before invoking the native method.
