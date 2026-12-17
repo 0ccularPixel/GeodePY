@@ -551,11 +551,6 @@ def set_player_trail(trail_id: int) -> None:
     raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
 
 
-def get_player_ship_trail() -> int:
-    """Get the selected ship trail ID."""
-    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
-
-
 def set_player_ship_trail(trail_id: int) -> None:
     """Set the selected ship trail ID."""
     raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
@@ -563,11 +558,6 @@ def set_player_ship_trail(trail_id: int) -> None:
 
 def get_player_ship_fire() -> int:
     """Get the selected ship fire ID."""
-    raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
-
-
-def set_player_ship_fire(fire_id: int) -> None:
-    """Set the selected ship fire ID."""
     raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
 
 
