@@ -532,6 +532,7 @@ def draw():
     geodepy.imgui_push_style_color("button_hovered", 0.5, 0.2, 0.8)
     geodepy.imgui_push_style_var("window_rounding", 14)
     geodepy.imgui_push_style_var("frame_rounding", 8)
+    geodepy.imgui_push_style_var_vec2("window_padding", 18, 14)
     geodepy.imgui_set_next_window_pos(100, 80)
     geodepy.imgui_set_next_window_bg_alpha(0.95)
     geodepy.imgui_text_colored("SHATTER", 0.8, 0.6, 1.0)
@@ -551,6 +552,7 @@ def on_load():
     assert "ImGui::PushStyleColor(ImGuiCol_ButtonHovered" in cpp
     assert "ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding" in cpp
     assert "ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding" in cpp
+    assert "ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2" in cpp
     assert "ImGui::SetNextWindowPos(ImVec2" in cpp
     assert "ImGui::TextColored(ImVec4" in cpp
     assert "ImGui::BulletText" in cpp
@@ -625,6 +627,7 @@ def on_load():
 '''
     cpp = compile_source(source, "advanced_imgui.py")["cpp"]
     assert "ImGui::BeginChild" in cpp
+    assert "ImGuiChildFlags_Borders" in cpp
     assert "ImGui::InputText" in cpp
     assert "std::snprintf" in cpp
     assert "ImGui::Combo" in cpp
