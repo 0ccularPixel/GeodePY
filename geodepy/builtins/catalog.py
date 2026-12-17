@@ -377,3 +377,19 @@ BUILTIN_APIS.update({
     "geodepy.node.set_touch_priority": {"kind": "method", "cpp": "CCLayer::setTouchPriority", "signature": "node.set_touch_priority(priority: int)", "description": "Set layer touch dispatch priority.", "supported_by_prototype": True},
     "geodepy.node.set_accelerometer_interval": {"kind": "method", "cpp": "CCLayer::setAccelerometerInterval", "signature": "node.set_accelerometer_interval(seconds: float)", "description": "Set the accelerometer update interval.", "supported_by_prototype": True},
 })
+
+ 
+# Geode NineSlice theme bindings.
+BUILTIN_APIS.update({
+    "geodepy.node.set_inset_top": {"kind": "method", "cpp": "geode::NineSlice::setInsetTop", "signature": "node.set_inset_top(value: float)", "description": "Set the NineSlice top inset.", "supported_by_prototype": True},
+    "geodepy.node.set_inset_right": {"kind": "method", "cpp": "geode::NineSlice::setInsetRight", "signature": "node.set_inset_right(value: float)", "description": "Set the NineSlice right inset.", "supported_by_prototype": True},
+    "geodepy.node.set_inset_bottom": {"kind": "method", "cpp": "geode::NineSlice::setInsetBottom", "signature": "node.set_inset_bottom(value: float)", "description": "Set the NineSlice bottom inset.", "supported_by_prototype": True},
+    "geodepy.node.set_inset_left": {"kind": "method", "cpp": "geode::NineSlice::setInsetLeft", "signature": "node.set_inset_left(value: float)", "description": "Set the NineSlice left inset.", "supported_by_prototype": True},
+    "geodepy.node.inset_top": {"kind": "method", "cpp": "geode::NineSlice::getInsetTop", "signature": "node.inset_top() -> float", "description": "Read the NineSlice top inset.", "supported_by_prototype": True},
+    "geodepy.node.inset_right": {"kind": "method", "cpp": "geode::NineSlice::getInsetRight", "signature": "node.inset_right() -> float", "description": "Read the NineSlice right inset.", "supported_by_prototype": True},
+    "geodepy.node.inset_bottom": {"kind": "method", "cpp": "geode::NineSlice::getInsetBottom", "signature": "node.inset_bottom() -> float", "description": "Read the NineSlice bottom inset.", "supported_by_prototype": True},
+    "geodepy.node.inset_left": {"kind": "method", "cpp": "geode::NineSlice::getInsetLeft", "signature": "node.inset_left() -> float", "description": "Read the NineSlice left inset.", "supported_by_prototype": True},
+    "geodepy.node.set_nine_slice_scale_multiplier": {"kind": "method", "cpp": "geode::NineSlice::setScaleMultiplier", "signature": "node.set_nine_slice_scale_multiplier(value: float)", "description": "Set NineSlice scaling multiplier.", "supported_by_prototype": True},
+    "geodepy.node.nine_slice_scale_multiplier": {"kind": "method", "cpp": "geode::NineSlice::getScaleMultiplier", "signature": "node.nine_slice_scale_multiplier() -> float", "description": "Read NineSlice scaling multiplier.", "supported_by_prototype": True},
+    "geodepy.node.repeat_center": {"kind": "method", "cpp": "geode::NineSlice::getRepeatCenter", "signature": "node.repeat_center() -> bool", "description": "Read whether NineSlice center texture repeats.", "supported_by_prototype": True},
+})
