@@ -274,3 +274,14 @@ TextInput cursor and selection helpers:
 - `set_selection(start, end)` selects a text range.
 - `selected_text()` returns the currently selected text as a Python string.
 - `is_focused()` reports whether the TextInput currently has keyboard focus.
+
+ 
+SliderNode can also synchronise its displayed value with existing controls:
+
+- `link_text_input(text_input, precision)` and `unlink_text_input()`.
+- `link_label(label, precision)` and `unlink_label()`.
+- `set_text_input_precision(value)`, `text_input_precision()`.
+- `set_label_precision(value)`, `label_precision()`.
+- `set_slider_touch_priority(value)`, `slider_touch_priority()`.
+
+The link methods accept node handles created by GeodePy. Linking a field replaces its existing input callback, matching Geode's native SliderNode behaviour.
