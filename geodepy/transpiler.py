@@ -222,7 +222,7 @@ class FunctionTranspiler:
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in self.node_handles
-                and node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector", "parent"})
+                and node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector", "parent", "get_stencil"})
 
     def _collect(self, statements: list[ast.stmt]):
         for statement in statements:
