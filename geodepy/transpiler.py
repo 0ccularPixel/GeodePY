@@ -161,12 +161,18 @@ class FunctionTranspiler:
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in self.node_handles):
-            if node.func.attr in {"is_toggled", "is_visible"}:
+            if node.func.attr in {"child_by_id", "child_by_tag", "child_at"}:
+                return "CCNode*"
+            if node.func.attr == "get_id":
+                return "std::string"
+            if node.func.attr in {"is_toggled", "is_visible", "is_running",
+                                  "is_cascade_opacity_enabled", "is_cascade_color_enabled"}:
                 return "bool"
-            if node.func.attr in {"position_x", "position_y", "scale", "rotation",
+            if node.func.attr in {"position_x", "position_y", "scale", "scale_x", "scale_y",
+                                  "rotation", "rotation_x", "rotation_y", "skew_x", "skew_y",
                                   "content_width", "content_height", "anchor_x", "anchor_y"}:
                 return "double"
-            if node.func.attr in {"z_order", "opacity"}:
+            if node.func.attr in {"z_order", "opacity", "tag", "children_count"}:
                 return "long long"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
             return self.infer_type(node.args[1])
@@ -189,9 +195,14 @@ class FunctionTranspiler:
         return "long long"
 
     def _is_node_handle_expression(self, node: ast.expr) -> bool:
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file"}):
+            return True
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file"})
+                and node.func.value.id in self.node_handles
+                and node.func.attr in {"child_by_id", "child_by_tag", "child_at"})
 
     def _collect(self, statements: list[ast.stmt]):
         for statement in statements:
@@ -321,20 +332,43 @@ class FunctionTranspiler:
             if node.args or node.keywords:
                 self.fail("Node handle getter methods take no arguments.", node)
             getters = {
-                "is_toggled": f"(static_cast<CCMenuItemToggler*>({variable}) && static_cast<CCMenuItemToggler*>({variable})->isToggled())",
+                "is_toggled": f"(typeinfo_cast<CCMenuItemToggler*>({variable}) && typeinfo_cast<CCMenuItemToggler*>({variable})->isToggled())",
                 "is_visible": f"({variable} && {variable}->isVisible())",
+                "is_running": f"({variable} && {variable}->isRunning())",
                 "position_x": f"({variable} ? {variable}->getPositionX() : 0.f)",
                 "position_y": f"({variable} ? {variable}->getPositionY() : 0.f)",
                 "scale": f"({variable} ? {variable}->getScale() : 1.f)",
+                "scale_x": f"({variable} ? {variable}->getScaleX() : 1.f)",
+                "scale_y": f"({variable} ? {variable}->getScaleY() : 1.f)",
                 "rotation": f"({variable} ? {variable}->getRotation() : 0.f)",
+                "rotation_x": f"({variable} ? {variable}->getRotationX() : 0.f)",
+                "rotation_y": f"({variable} ? {variable}->getRotationY() : 0.f)",
+                "skew_x": f"({variable} ? {variable}->getSkewX() : 0.f)",
+                "skew_y": f"({variable} ? {variable}->getSkewY() : 0.f)",
                 "content_width": f"({variable} ? {variable}->getContentSize().width : 0.f)",
                 "content_height": f"({variable} ? {variable}->getContentSize().height : 0.f)",
                 "anchor_x": f"({variable} ? {variable}->getAnchorPoint().x : 0.5f)",
                 "anchor_y": f"({variable} ? {variable}->getAnchorPoint().y : 0.5f)",
                 "z_order": f"({variable} ? {variable}->getZOrder() : 0)",
-                "opacity": f"({variable} ? static_cast<CCNodeRGBA*>({variable})->getOpacity() : 255)",
+                "tag": f"({variable} ? {variable}->getTag() : 0)",
+                "children_count": f"({variable} ? {variable}->getChildrenCount() : 0)",
+                "opacity": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA ? gpyRGBA->getOpacity() : 255; }}())",
+                "is_cascade_opacity_enabled": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA && gpyRGBA->isCascadeOpacityEnabled(); }}())",
+                "is_cascade_color_enabled": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA && gpyRGBA->isCascadeColorEnabled(); }}())",
+                "get_id": f"({variable} ? {variable}->getID() : std::string())",
                 "get_string": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getString() : std::string(); }}())",
             }
+            if node.func.attr in {"child_by_id", "child_by_tag", "child_at"}:
+                if len(node.args) != 1 or node.keywords:
+                    self.fail(f"node.{node.func.attr}() expects one positional argument.", node)
+                argument = self.expression(node.args[0])
+                if node.func.attr == "child_by_id":
+                    return f"({variable} ? {variable}->getChildByIDRecursive({argument}) : nullptr)"
+                if node.func.attr == "child_by_tag":
+                    return f"({variable} ? {variable}->getChildByTag(static_cast<int>({argument})) : nullptr)"
+                return f"({variable} && {variable}->getChildren() && static_cast<unsigned long>({argument}) < {variable}->getChildrenCount() ? static_cast<CCNode*>({variable}->getChildren()->objectAtIndex(static_cast<unsigned int>({argument}))) : nullptr)"
+            if node.args or node.keywords:
+                self.fail("Node handle getter methods take no arguments.", node)
             if node.func.attr not in getters:
                 self.fail(f"node.{node.func.attr}() is not a supported getter.", node)
             return getters[node.func.attr]
@@ -730,6 +764,14 @@ class FunctionTranspiler:
                 code = f"{variable}->setScale({args[0]});"
             elif method == "set_scale_xy":
                 code = f"{variable}->setScaleX({args[0]}); {variable}->setScaleY({args[1]});"
+            elif method == "set_scale_x":
+                code = f"{variable}->setScaleX({args[0]});"
+            elif method == "set_scale_y":
+                code = f"{variable}->setScaleY({args[0]});"
+            elif method == "set_rotation_x":
+                code = f"{variable}->setRotationX({args[0]});"
+            elif method == "set_rotation_y":
+                code = f"{variable}->setRotationY({args[0]});"
             elif method == "set_rotation":
                 code = f"{variable}->setRotation({args[0]});"
             elif method == "set_visible":
@@ -741,9 +783,9 @@ class FunctionTranspiler:
             elif method == "set_z_order":
                 code = f"{variable}->setZOrder({args[0]});"
             elif method == "set_opacity":
-                code = f"static_cast<CCNodeRGBA*>({variable})->setOpacity(static_cast<GLubyte>({args[0]}));"
+                code = f"if (auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable})) gpyRGBA->setOpacity(static_cast<GLubyte>({args[0]}));"
             elif method == "set_color":
-                code = f"static_cast<CCNodeRGBA*>({variable})->setColor(ccColor3B{{static_cast<GLubyte>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]})}});"
+                code = f"if (auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable})) gpyRGBA->setColor(ccColor3B{{static_cast<GLubyte>({args[0]}), static_cast<GLubyte>({args[1]}), static_cast<GLubyte>({args[2]})}});"
             elif method == "set_enabled":
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setEnabled({args[0]}); else if (auto gpyItem = typeinfo_cast<CCMenuItem*>({variable})) gpyItem->setEnabled({args[0]});"
             elif method == "set_text":
@@ -785,7 +827,22 @@ class FunctionTranspiler:
             elif method == "remove_all_children":
                 code = f"{variable}->removeAllChildrenWithCleanup(true);"
             elif method == "add_child":
-                code = f"if ({args[0]}) {variable}->addChild({args[0]});"
+                if len(args) == 1:
+                    code = f"if ({args[0]}) {variable}->addChild({args[0]});"
+                elif len(args) == 2:
+                    code = f"if ({args[0]}) {variable}->addChild({args[0]}, static_cast<int>({args[1]}));"
+                else:
+                    code = f"if ({args[0]}) {variable}->addChild({args[0]}, static_cast<int>({args[1]}), static_cast<int>({args[2]}));"
+            elif method == "remove_child":
+                code = f"if ({args[0]}) {variable}->removeChild({args[0]}, true);"
+            elif method == "remove_child_by_tag":
+                code = f"{variable}->removeChildByTag(static_cast<int>({args[0]}), true);"
+            elif method == "reorder_child":
+                code = f"if ({args[0]}) {variable}->reorderChild({args[0]}, static_cast<int>({args[1]}));"
+            elif method == "sort_children":
+                code = f"{variable}->sortAllChildren();"
+            elif method == "cleanup":
+                code = f"{variable}->cleanup();"
             elif method == "add_scroll_child":
                 code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) if (gpyScroll->m_contentLayer && {args[0]}) gpyScroll->m_contentLayer->addChild({args[0]});"
             elif method == "set_default_list_layout":
@@ -848,6 +905,14 @@ class FunctionTranspiler:
                 code = f"if (auto gpySprite = typeinfo_cast<CCSprite*>({variable})) {{ gpySprite->setFlipX({args[0]}); gpySprite->setFlipY({args[1]}); }}"
             elif method == "set_cascade_color":
                 code = f"if (auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable})) gpyRGBA->setCascadeColorEnabled({args[0]});"
+            elif method == "set_cascade_opacity":
+                code = f"if (auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable})) gpyRGBA->setCascadeOpacityEnabled({args[0]});"
+            elif method == "set_tag":
+                code = f"{variable}->setTag(static_cast<int>({args[0]}));"
+            elif method == "set_skew_x":
+                code = f"{variable}->setSkewX(static_cast<float>({args[0]}));"
+            elif method == "set_skew_y":
+                code = f"{variable}->setSkewY(static_cast<float>({args[0]}));"
             else:
                 self.fail(f"node.{method}() is not a supported Cocos2d operation.", node)
             return [indent + f"if ({variable}) {{ {code} }}"]
