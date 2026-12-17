@@ -553,3 +553,28 @@ The eased actions wrap Cocos2d interval actions in `CCEaseInOut`. Sprite and RGB
 
 | [Prev Page](03-api-reference/03-mod-integrations.md) | 3.4 - Complete API Catalog | [Next Page](04-native-ui/index.md) |
 |:---|:---:|---:|
+
+
+## Mod icons and image assets
+
+Put PNG images in your project's `resources/` folder. Set the mod's in-game icon at the top of `main.py`:
+
+```python
+geodepy.icon = "resources/icon.png"
+```
+
+GeodePy copies that image to the Geode-standard `logo.png` when you build. Images used by your code are registered in `mod.json` automatically, so you do not need to edit the resources list manually. Both paths below work:
+
+```python
+@geodepy.on_menu
+def menu():
+    geodepy.sprite("resources/icon.png", position=(0, 40))
+    geodepy.image_button("resources/button.png", on_click=pressed)
+
+@geodepy.on_click
+def pressed():
+    icon = geodepy.sprite_file("resources/icon.png")
+    icon.set_scale(0.8)
+```
+
+Use PNG files for sprite assets. Paths may include the `resources/` prefix or be relative to that folder. GeodePy adds Geode's mod-specific sprite prefix when generating native C++.
