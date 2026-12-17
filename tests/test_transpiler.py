@@ -952,3 +952,37 @@ def on_load():
                      "setAlignment(kCCTextAlignmentCenter)", "setWidth",
                      "setLineBreakWithoutSpace", "isFlipX", "getScaledContentSize"):
         assert expected in cpp
+
+ 
+def test_geode_slider_node_factory_callbacks_and_controls_compile():
+    source = '''
+import geodepy
+geodepy.name = "Slider API"
+geodepy.id = "test.slider-api"
+@geodepy.on_menu
+def menu():
+    slider = geodepy.slider_node(0.0, 100.0, 25.0, changed, True)
+    slider.set_slider_snap_step(5.0)
+    slider.set_slider_value(40.0)
+    slider.set_slider_enabled(True)
+    slider.set_slider_read_only(False)
+    slider.set_slider_bypass(False)
+    current = slider.slider_value()
+    minimum = slider.slider_min()
+    maximum = slider.slider_max()
+    percent = slider.slider_percent()
+    step = slider.slider_snap_step()
+    geodepy.log(f"{current} {minimum} {maximum} {percent} {step}")
+@geodepy.on_slider_change
+def changed(value):
+    geodepy.log(f"Slider: {value}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    for expected in ("Geode/ui/SliderNode.hpp", "SliderNode::create",
+                     "gpy_slider_change_changed(value)", "setSnapStep",
+                     "setValue", "setReadOnly", "setSliderBypass",
+                     "getMin", "getMax", "getPercent"):
+        assert expected in cpp
