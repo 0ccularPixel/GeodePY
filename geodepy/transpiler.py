@@ -187,7 +187,7 @@ class FunctionTranspiler:
             if node.func.attr in {"position_x", "position_y", "scale", "scale_x", "scale_y",
                                   "rotation", "rotation_x", "rotation_y", "skew_x", "skew_y",
                                   "content_width", "content_height", "anchor_x", "anchor_y",
-                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit", "inset_top", "inset_right", "inset_bottom", "inset_left", "nine_slice_scale_multiplier", "slider_min", "slider_max", "slider_value", "slider_percent", "slider_snap_step", "scaled_content_width", "scaled_content_height", "anchor_point_in_points_x", "anchor_point_in_points_y"}:
+                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit", "inset_top", "inset_right", "inset_bottom", "inset_left", "nine_slice_scale_multiplier", "slider_min", "slider_max", "slider_value", "slider_percent", "slider_snap_step", "text_input_precision", "label_precision", "slider_touch_priority", "scaled_content_width", "scaled_content_height", "anchor_point_in_points_x", "anchor_point_in_points_y"}:
                 return "double"
             if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count", "max_char_count", "alignment", "overflow_mode", "order_of_arrival", "touch_priority", "cursor_pos"}:
                 return "long long"
@@ -392,6 +392,9 @@ class FunctionTranspiler:
                 "slider_value": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? gpySlider->getValue() : 0.f; }}())",
                 "slider_percent": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? gpySlider->getPercent() : 0.f; }}())",
                 "slider_snap_step": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? gpySlider->getSnapStep() : 0.f; }}())",
+                "text_input_precision": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? static_cast<long long>(gpySlider->getTextInputPrecision()) : 0LL; }}())",
+                "label_precision": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? static_cast<long long>(gpySlider->getLabelPrecision()) : 0LL; }}())",
+                "slider_touch_priority": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider ? static_cast<long long>(gpySlider->getTouchPriority()) : 0LL; }}())",
                 "slider_is_enabled": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider && gpySlider->isEnabled(); }}())",
                 "slider_is_read_only": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider && gpySlider->isReadOnly(); }}())",
                 "slider_has_bypass": f"([&]() {{ auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable}); return gpySlider && gpySlider->hasSliderBypass(); }}())",
@@ -1131,10 +1134,10 @@ class FunctionTranspiler:
                         "set_overflow_mode": 1, "set_stencil": 1,
                         "set_multiline": 1, "set_wrap": 1, "set_password_mode": 1,
                         "set_display_emojis": 1, "set_placeholder_scale": 1,
-                        "set_scale_multiplier": 1, "set_touch_enabled": 1, "set_keyboard_enabled": 1, "set_mouse_enabled": 1, "set_keypad_enabled": 1, "set_accelerometer_enabled": 1, "set_touch_priority": 1, "set_accelerometer_interval": 1, "set_cursor_pos": 1, "set_selection": 2, "set_inset_top": 1, "set_inset_right": 1, "set_inset_bottom": 1, "set_inset_left": 1, "set_nine_slice_scale_multiplier": 1, "set_slider_min": 1, "set_slider_max": 1, "set_slider_value": 1, "set_slider_percent": 1, "set_slider_snap_step": 1, "set_slider_enabled": 1, "set_slider_read_only": 1, "set_slider_bypass": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
+                        "set_scale_multiplier": 1, "set_touch_enabled": 1, "set_keyboard_enabled": 1, "set_mouse_enabled": 1, "set_keypad_enabled": 1, "set_accelerometer_enabled": 1, "set_touch_priority": 1, "set_accelerometer_interval": 1, "set_cursor_pos": 1, "set_selection": 2, "set_inset_top": 1, "set_inset_right": 1, "set_inset_bottom": 1, "set_inset_left": 1, "set_nine_slice_scale_multiplier": 1, "set_slider_min": 1, "set_slider_max": 1, "set_slider_value": 1, "set_slider_percent": 1, "set_slider_snap_step": 1, "set_text_input_precision": 1, "set_label_precision": 1, "set_slider_touch_priority": 1, "link_text_input": 2, "link_label": 2, "set_slider_enabled": 1, "set_slider_read_only": 1, "set_slider_bypass": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
                         "enable_scroll_clipping": 1, "set_stealing_touches": 1,
                         "set_cancel_touch_limit": 1}.get(method, 1)
-            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup", "hide_background"}:
+            if method in {"remove", "stop_actions", "focus", "unfocus", "unlink_text_input", "unlink_label", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup", "hide_background"}:
                 expected = 0
             if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit", "remove_child", "remove_child_by_tag", "remove_child_by_id", "set_user_flag", "set_scale_x", "set_scale_y", "set_rotation_x", "set_rotation_y", "set_skew_x", "set_skew_y", "set_tag", "set_cascade_opacity", "set_cascade_color", "set_position_x", "set_position_y", "set_vertex_z", "apply_scale", "ignore_anchor_point_for_position"}:
                 expected = 1
@@ -1160,6 +1163,13 @@ class FunctionTranspiler:
             elif method in {"set_inset_top", "set_inset_right", "set_inset_bottom", "set_inset_left", "set_nine_slice_scale_multiplier"}:
                 setters = {"set_inset_top": "setInsetTop", "set_inset_right": "setInsetRight", "set_inset_bottom": "setInsetBottom", "set_inset_left": "setInsetLeft", "set_nine_slice_scale_multiplier": "setScaleMultiplier"}
                 code = f"if (auto gpySlice = typeinfo_cast<geode::NineSlice*>({variable})) gpySlice->{setters[method]}(static_cast<float>({args[0]}));"
+            elif method in {"set_text_input_precision", "set_label_precision", "set_slider_touch_priority"}:
+                setters = {"set_text_input_precision": "setTextInputPrecision", "set_label_precision": "setLabelPrecision", "set_slider_touch_priority": "setTouchPriority"}
+                code = f"if (auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable})) gpySlider->{setters[method]}({args[0]});"
+            elif method in {"link_text_input", "link_label"}:
+                target_type = "geode::TextInput" if method == "link_text_input" else "geode::Label"
+                setter = "linkTextInput" if method == "link_text_input" else "linkLabel"
+                code = f"if (auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable})) if (auto gpyTarget = typeinfo_cast<{target_type}*>({args[0]})) gpySlider->{setter}(gpyTarget, static_cast<unsigned int>({args[1]}));"
             elif method in {"set_slider_min", "set_slider_max", "set_slider_value", "set_slider_percent", "set_slider_snap_step", "set_slider_enabled", "set_slider_read_only", "set_slider_bypass"}:
                 setters = {"set_slider_min": "setMin", "set_slider_max": "setMax", "set_slider_value": "setValue", "set_slider_percent": "setPercent", "set_slider_snap_step": "setSnapStep", "set_slider_enabled": "setEnabled", "set_slider_read_only": "setReadOnly", "set_slider_bypass": "setSliderBypass"}
                 code = f"if (auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable})) gpySlider->{setters[method]}({args[0]});"
@@ -1167,6 +1177,10 @@ class FunctionTranspiler:
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setCursorPos(static_cast<int>({args[0]}));"
             elif method == "set_selection":
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setSelection(static_cast<int>({args[0]}), static_cast<int>({args[1]}));"
+            elif method == "unlink_text_input":
+                code = f"if (auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable})) gpySlider->unlinkTextInput();"
+            elif method == "unlink_label":
+                code = f"if (auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable})) gpySlider->unlinkLabel();"
             elif method == "set_order_of_arrival":
                 code = f"{variable}->setOrderOfArrival(static_cast<unsigned int>({args[0]}));"
             elif method == "set_label_alignment":
