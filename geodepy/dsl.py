@@ -440,6 +440,22 @@ def write_file(path: str, contents: str) -> bool:
     """Write UTF-8 text to this mod's private save directory."""
     raise RuntimeError("GeodePy file calls are compiled into native C++.")
 
+def clipboard_read() -> str:
+    """Read the current system clipboard as UTF-8 text."""
+    raise RuntimeError("GeodePy clipboard calls are compiled into native C++.")
+
+def clipboard_write(contents: str) -> bool:
+    """Write UTF-8 text to the system clipboard; return whether it succeeded."""
+    raise RuntimeError("GeodePy clipboard calls are compiled into native C++.")
+
+def exit_game(save: bool = True) -> None:
+    """Exit Geometry Dash, optionally saving game data first."""
+    raise RuntimeError("GeodePy game controls are compiled into native C++.")
+
+def restart_game(save: bool = True) -> None:
+    """Restart Geometry Dash, optionally saving game data first."""
+    raise RuntimeError("GeodePy game controls are compiled into native C++.")
+
 
 def on_web_progress(function: F) -> F:
     """Mark a callback receiving download and upload progress percentages (-1 when unknown)."""
