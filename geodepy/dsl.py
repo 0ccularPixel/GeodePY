@@ -32,6 +32,16 @@ def on_click(function: F) -> F:
     """Mark a native menu-button callback."""
     return _mark("Click", function)
 
+
+def on_button(function: F) -> F:
+    """Mark a callback for a runtime-created geode::Button; receives no arguments."""
+    return _mark("Button", function)
+
+
+def button_node(text: str, callback: F, font: str = "bigFont.fnt"):
+    """Create a native Geode Button with a label and an @geodepy.on_button callback."""
+    raise RuntimeError("GeodePy native button factories are compiled into native C++.")
+
 def on_update(function: F) -> F:
     """Run a native callback after each PlayLayer update; receives frame delta time."""
     return _mark("Update", function)
