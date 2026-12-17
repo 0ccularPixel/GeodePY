@@ -35,7 +35,7 @@ geodepy.imgui_pop_style_color(3)
 
 **Color names:** `text`, `text_disabled`, `window_bg`, `child_bg`, `popup_bg`, `border`, `frame_bg`, `frame_bg_hovered`, `frame_bg_active`, `title_bg`, `title_bg_active`, `button`, `button_hovered`, `button_active`, `header`, `header_hovered`, `header_active`, `check_mark`, `slider_grab`, `slider_grab_active`, `separator`, `scrollbar_bg`, `scrollbar_grab`.
 
-**Style variables:** `alpha`, `disabled_alpha`, `window_rounding`, `child_rounding`, `frame_rounding`, `popup_rounding`, `scrollbar_rounding`, `grab_rounding`, `window_border_size`, `child_border_size`, `popup_border_size`, `frame_border_size`, `indent_spacing`, `scrollbar_size`, `grab_min_size`.
+**Scalar style variables:** `alpha`, `disabled_alpha`, `window_rounding`, `child_rounding`, `frame_rounding`, `popup_rounding`, `scrollbar_rounding`, `grab_rounding`, `window_border_size`, `child_border_size`, `popup_border_size`, `frame_border_size`, `indent_spacing`, `scrollbar_size`, `grab_min_size`.
 
 Always balance each push with a corresponding pop. This keeps the theme scoped to the UI you intend to style.
 
@@ -82,3 +82,14 @@ geodepy.imgui_end()
 - `imgui_set_tooltip(text)`: tooltip for the last item. `imgui_text_disabled(text)`, `imgui_set_next_item_width(width)` and `imgui_dummy(width, height)` are small layout helpers.
 
 The input helper uses a fixed 1024-byte native buffer. It is suitable for short search strings, not large text documents. Keep begin/end pairs balanced: child, tab-bar, tab-item and table scopes must be closed correctly.
+
+
+Use `imgui_push_style_var_vec2(name, x, y)` for two-dimensional spacing and alignment values:
+
+~~~python
+geodepy.imgui_push_style_var_vec2("window_padding", 18, 14)
+geodepy.imgui_push_style_var_vec2("frame_padding", 10, 6)
+geodepy.imgui_push_style_var_vec2("item_spacing", 8, 7)
+~~~
+
+Supported vector names: `window_padding`, `frame_padding`, `item_spacing`, `item_inner_spacing`, `cell_padding`, `touch_extra_padding`, `button_text_align`, and `selectable_text_align`. Additional named palette colors include table header/borders/row backgrounds, navigation highlight and modal dim background.
