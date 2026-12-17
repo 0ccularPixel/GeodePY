@@ -211,3 +211,6 @@ Each operation checks the concrete native type at runtime. Calling a TextInput m
 
 
 TextInput styling is also exposed through `set_text_color(r, g, b, a)`, `set_placeholder_color(r, g, b, a)`, `set_caret_color(r, g, b, a)`, `set_selection_color(r, g, b, a)`, `set_padding(x, y)`, `set_caret_width(width)`, `set_alignment("left" | "center" | "right" | "justify")`, `set_common_filter(name)`, and `hide_background()`. Common filter names include `none`, `uint`, `int`, `ufloat`, `hex`, `alphabetic`, `alphanumeric`, `id`, `name`, `text`, and `any`.
+
+
+Additional ScrollLayer inspection is available with `scroll_from_top()`, `cancel_touch_limit()`, `is_stealing_touches()`, `has_touch_clipping()`, `has_scroll_clipping()`, and `get_stencil()`; `set_stencil(node)` assigns a clipping stencil. TextInput overflow behaviour can be set with `set_overflow_mode("clip" | "scale")`, and the active character filter can be read with `get_filter()`.
