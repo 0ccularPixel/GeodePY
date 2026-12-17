@@ -135,15 +135,15 @@ class FunctionTranspiler:
                 return "long long"
             if node.func.attr in {"json_get_bool", "json_has"}:
                 return "bool"
-            if node.func.attr in {"window_width", "window_height", "mouse_x", "mouse_y", "random_float", "center_x", "center_y", "clamp", "lerp", "distance"}:
+            if node.func.attr in {"window_width", "window_height", "mouse_x", "mouse_y", "random_float", "center_x", "center_y", "clamp", "lerp", "distance", "get_current_percent", "get_player_x", "get_player_y", "get_player_speed"}:
                 return "double"
-            if node.func.attr == "random_int":
+            if node.func.attr in {"random_int", "get_current_percent_int", "get_int_game_variable"}:
                 return "long long"
             if node.func.attr in {"random_chance"}:
                 return "bool"
             if node.func.attr == "random_choice":
                 return "std::string"
-            if node.func.attr in {"is_mod_loaded", "is_mod_installed", "get_launch_flag", "imgui_begin", "imgui_button", "imgui_checkbox",
+            if node.func.attr in {"is_mod_loaded", "is_mod_installed", "get_launch_flag", "get_game_variable", "is_gameplay_active", "is_practice_mode", "is_player_dead", "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer", "imgui_begin", "imgui_button", "imgui_checkbox",
                                   "imgui_slider_float", "imgui_slider_int", "imgui_collapsing_header",
                                   "imgui_begin_child", "imgui_input_text", "imgui_combo", "imgui_begin_tab_bar",
                                   "imgui_begin_tab_item", "imgui_begin_table", "imgui_input_text_hint", "imgui_selectable", "imgui_radio_button", "imgui_color_edit3"}:
@@ -858,6 +858,49 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.get_launch_flag expects one literal launch flag name.", node)
                 return "Loader::get()->getLaunchFlag(" + _cpp_string(node.args[0].value) + ")"
+            if name in {"get_game_variable", "set_game_variable", "get_int_game_variable", "set_int_game_variable"}:
+                expected = {"get_game_variable": (1, 2), "set_game_variable": (2, 2), "get_int_game_variable": (1, 2), "set_int_game_variable": (2, 2)}[name]
+                if not expected[0] <= len(node.args) <= expected[1] or node.keywords:
+                    self.fail(f"geodepy.{name} expects {expected[0]} to {expected[1]} positional arguments.", node)
+                key = self.expression(node.args[0])
+                key_cpp = "(std::string(" + key + ")).c_str()"
+                manager = "GameManager::sharedState()"
+                if name == "get_game_variable":
+                    default = self.expression(node.args[1]) if len(node.args) == 2 else "false"
+                    return manager + "->getGameVariableDefault(" + key_cpp + ", static_cast<bool>(" + default + "))"
+                if name == "set_game_variable":
+                    return manager + "->setGameVariable(" + key_cpp + ", static_cast<bool>(" + self.expression(node.args[1]) + "))"
+                if name == "get_int_game_variable":
+                    default = self.expression(node.args[1]) if len(node.args) == 2 else "0"
+                    return manager + "->getIntGameVariableDefault(" + key_cpp + ", static_cast<int>(" + default + "))"
+                return manager + "->setIntGameVariable(" + key_cpp + ", static_cast<int>(" + self.expression(node.args[1]) + "))"
+            if name in {"get_current_percent", "get_current_percent_int", "is_gameplay_active", "is_practice_mode"}:
+                if node.args or node.keywords:
+                    self.fail(f"geodepy.{name} expects no arguments.", node)
+                play = "PlayLayer::get()"
+                if name == "get_current_percent":
+                    return "([&]() -> double { auto gpyPlayLayer = " + play + "; return gpyPlayLayer ? gpyPlayLayer->getCurrentPercent() : 0.0; }())"
+                if name == "get_current_percent_int":
+                    return "([&]() -> long long { auto gpyPlayLayer = " + play + "; return gpyPlayLayer ? gpyPlayLayer->getCurrentPercentInt() : 0; }())"
+                if name == "is_gameplay_active":
+                    return "([&]() -> bool { auto gpyPlayLayer = " + play + "; return gpyPlayLayer && gpyPlayLayer->isGameplayActive(); }())"
+                return "([&]() -> bool { auto gpyPlayLayer = " + play + "; return gpyPlayLayer && gpyPlayLayer->m_isPracticeMode; }())"
+            if name in {"get_player_x", "get_player_y", "get_player_speed", "is_player_dead", "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer"}:
+                if len(node.args) > 1 or node.keywords:
+                    self.fail(f"geodepy.{name} accepts an optional player index (1 or 2).", node)
+                player_index = 1
+                if node.args:
+                    arg = node.args[0]
+                    if not isinstance(arg, ast.Constant) or arg.value not in (1, 2):
+                        self.fail(f"geodepy.{name} player index must be the literal 1 or 2.", arg)
+                    player_index = arg.value
+                member = "m_player1" if player_index == 1 else "m_player2"
+                if name in {"get_player_x", "get_player_y", "get_player_speed"}:
+                    getter = {"get_player_x": "getPositionX()", "get_player_y": "getPositionY()", "get_player_speed": "m_playerSpeed"}[name]
+                    return "([&]() -> double { auto gpyPlayLayer = PlayLayer::get(); auto gpyPlayer = gpyPlayLayer ? gpyPlayLayer->" + member + " : nullptr; return gpyPlayer ? static_cast<double>(gpyPlayer->" + getter + ") : 0.0; }())"
+                field = {"is_player_dead": "m_isDead", "is_player_on_ground": "m_isOnGround", "is_player_dashing": "m_isDashing", "is_player_platformer": "m_isPlatformer"}.get(name)
+                access = "gpyPlayer->" + field if field else "gpyPlayer->isFlying()"
+                return "([&]() -> bool { auto gpyPlayLayer = PlayLayer::get(); auto gpyPlayer = gpyPlayLayer ? gpyPlayLayer->" + member + " : nullptr; return gpyPlayer && " + access + "; }())"
             if name == "get_node_id":
                 if len(node.args) != 2 or node.keywords or not all(isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in node.args):
                     self.fail("geodepy.get_node_id expects literal layer and node-name strings.", node)
