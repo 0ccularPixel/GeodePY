@@ -533,6 +533,12 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             if not isinstance(setting_id, str) or not setting_id.strip():
                 raise GeodePyError("Keybind setting IDs must be non-empty literal strings.", filename=filename, line=function.lineno, code="GPY1501")
             keybind_handlers.append((function, setting_id))
+    slider_handler_names = {handler.name for handler in slider_handlers}
+    for function in functions:
+        for node in ast.walk(function):
+            if isinstance(node, ast.Call) and _is_geodepy_call(node, "slider_node"):
+                if len(node.args) not in {4, 5} or not isinstance(node.args[3], ast.Name) or node.args[3].id not in slider_handler_names:
+                    raise GeodePyError("geodepy.slider_node callback must reference a named @geodepy.on_slider_change handler.", filename=filename, line=node.lineno, code="GPY1714")
     web_response_names = {handler.name for handler in web_response_handlers}
     for function in functions:
         for node in ast.walk(function):
