@@ -208,3 +208,6 @@ The node handle also exposes the remaining common Geode widget configuration met
 - ScrollLayer: `enable_touch_clipping(enabled)`, `enable_scroll_clipping(enabled)`, `set_stealing_touches(enabled)`, and `set_cancel_touch_limit(limit)`.
 
 Each operation checks the concrete native type at runtime. Calling a TextInput method on a sprite, for example, does nothing safely.
+
+
+TextInput styling is also exposed through `set_text_color(r, g, b, a)`, `set_placeholder_color(r, g, b, a)`, `set_caret_color(r, g, b, a)`, `set_selection_color(r, g, b, a)`, `set_padding(x, y)`, `set_caret_width(width)`, `set_alignment("left" | "center" | "right" | "justify")`, `set_common_filter(name)`, and `hide_background()`. Common filter names include `none`, `uint`, `int`, `ufloat`, `hex`, `alphabetic`, `alphanumeric`, `id`, `name`, `text`, and `any`.
