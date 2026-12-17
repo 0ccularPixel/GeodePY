@@ -736,45 +736,6 @@ def test_imgui_extended_controls_example_compiles():
 
 
 
-def test_geode_index_proxy_registers_persists_and_rewrites_requests():
-    source = '''
-import geodepy
-geodepy.name = "Index Switcher"
-geodepy.id = "test.index-switcher"
-
-@geodepy.on_click
-def use_alternative():
-    if geodepy.set_active_index("alternative"):
-        geodepy.log(geodepy.get_active_index())
-
-@geodepy.on_load
-def on_load():
-    geodepy.register_index("official", "https://api.geode-sdk.org")
-    geodepy.register_index("alternative", "https://open-geode.ir")
-    geodepy.set_active_index("official")
-'''
-    cpp = compile_source(source)["cpp"]
-    assert '#include <Geode/utils/web.hpp>' in cpp
-    assert 'gpy_register_index("alternative", "https://open-geode.ir");' in cpp
-    assert 'gpy_set_active_index("official");' in cpp
-    assert 'gpy_get_active_index()' in cpp
-    assert 'WebRequestInterceptEvent().listen' in cpp
-    assert 'setSavedValue<std::string>("gpy-active-index"' in cpp
-    assert 'url.replace(position, officialOrigin.size(), source->second)' in cpp
-    assert 'gpy_init_index_proxy();' in cpp
-
-
-
-def test_index_switcher_example_compiles():
-    from pathlib import Path
-    example = Path(__file__).parents[1] / "examples" / "index_switcher" / "main.py"
-    cpp = compile_source(example.read_text(encoding="utf-8"))["cpp"]
-    assert 'gpy_register_index("official", "https://api.geode-sdk.org");' in cpp
-    assert 'gpy_register_index("open-geode", "https://open-geode.ir");' in cpp
-    assert "gpy_get_active_index()" in cpp
-    assert "gpy_set_active_index(\"open-geode\")" in cpp
-
-
 def test_extended_node_handle_type_checks_sprite_and_label_operations():
     source = '''
 import geodepy
@@ -934,3 +895,26 @@ def on_load():
                      "isStealingTouches", "hasTouchClipping",
                      "hasScrollClipping", "getStencil", "setStencil"):
         assert expected in cpp
+
+ 
+def test_generic_web_request_interceptor_and_saved_state_compile():
+    source = '''
+import geodepy
+geodepy.name = "Generic Request Routing"
+geodepy.id = "test.generic-request-routing"
+@geodepy.on_load
+def on_load():
+    geodepy.set_saved("api-source", geodepy.get_saved("api-source", "official"))
+@geodepy.on_web_request
+def route_request(url: str) -> str:
+    selected = geodepy.get_saved("api-source", "official")
+    if selected == "community":
+        return url.replace("https://api.geode-sdk.org", "https://open-geode.ir")
+    return url
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "WebRequestInterceptEvent().listen" in cpp
+    assert "gpy_web_request_route_request(currentURL)" in cpp
+    assert 'getSavedValue<std::string>("api-source"' in cpp
+    assert 'setSavedValue<std::string>("api-source"' in cpp
+    assert "gpyText.replace(" in cpp
