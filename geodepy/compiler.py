@@ -841,7 +841,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             "        auto position = url.find(officialOrigin);",
             "        if (position != std::string::npos) { url.replace(position, officialOrigin.size(), source->second); req.url(url); }",
             "        return ListenerResult::Propagate;",
-            "    }, Priority::Stub).leak();",
+            "    }, Priority::Stub);",
             "}",
             ""
         ])
