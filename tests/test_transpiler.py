@@ -292,3 +292,77 @@ def on_load():
     cpp = compile_source(source)["cpp"]
     assert "setEnterCallback" in cpp
     assert "gpy_text_change_submitted(value)" in cpp
+
+
+def test_expanded_node_inspection_and_child_management():
+    source = """
+import geodepy
+geodepy.name = "Node API expansion"
+geodepy.id = "test.node-api-expansion"
+@geodepy.on_click
+def inspect_nodes():
+    root = geodepy.node("root")
+    child = root.child_by_id("child")
+    tagged = root.child_by_tag(42)
+    indexed = root.child_at(0)
+    count = root.children_count()
+    identifier = root.get_id()
+    tag = root.tag()
+    running = root.is_running()
+    sx = root.scale_x()
+    sy = root.scale_y()
+    rx = root.rotation_x()
+    ry = root.rotation_y()
+    skew = root.skew_x()
+    cascade = root.is_cascade_opacity_enabled()
+    root.add_child(child, 3, 42)
+    root.reorder_child(tagged, 5)
+    root.remove_child(indexed)
+    root.remove_child_by_tag(42)
+    root.sort_children()
+    root.set_scale_x(1.2)
+    root.set_scale_y(0.8)
+    root.set_rotation_x(10)
+    root.set_rotation_y(20)
+    root.set_skew_x(2)
+    root.set_skew_y(3)
+    root.set_tag(7)
+    root.set_cascade_opacity(True)
+    root.set_cascade_color(True)
+    root.cleanup()
+@geodepy.on_menu
+def menu():
+    geodepy.button("Inspect", on_click=inspect_nodes)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "node_api_expansion.py")["cpp"]
+    assert 'getChildByIDRecursive("child")' in cpp
+    assert "getChildByTag(static_cast<int>(42))" in cpp
+    assert "getChildrenCount()" in cpp
+    assert "getScaleX()" in cpp
+    assert "getRotationY()" in cpp
+    assert "getID()" in cpp
+    assert "addChild(gpy_child, static_cast<int>(3), static_cast<int>(42))" in cpp
+    assert "reorderChild(gpy_tagged, static_cast<int>(5))" in cpp
+    assert "removeChild(gpy_indexed, true)" in cpp
+    assert "removeChildByTag(static_cast<int>(42), true)" in cpp
+    assert "setCascadeOpacityEnabled(true)" in cpp
+    assert "setCascadeColorEnabled(true)" in cpp
+    assert "sortAllChildren()" in cpp
+    assert "cleanup()" in cpp
+
+
+def test_rgba_and_sprite_node_operations_are_type_checked():
+    cpp = _compile("""
+node = geodepy.node("maybe-rgba")
+node.set_opacity(180)
+node.set_color(255, 220, 80)
+node.set_cascade_opacity(True)
+node.set_cascade_color(True)
+node.set_flip(True, False)
+""")
+    assert "typeinfo_cast<CCNodeRGBA*>" in cpp
+    assert "typeinfo_cast<CCSprite*>" in cpp
+    assert "static_cast<CCNodeRGBA*>" not in cpp
