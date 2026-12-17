@@ -674,3 +674,49 @@ def test_shatter_index_shell_example_compiles():
 
     example = Path(__file__).resolve().parents[1] / "examples" / "shatter_index_shell" / "main.py"
     compile_source(example.read_text(encoding="utf-8"), str(example))
+
+
+
+def test_expanded_imgui_inputs_selection_and_color_editor_compile():
+    source = '''
+import geodepy
+geodepy.name = "ImGui Extended Controls"
+geodepy.id = "test.imgui-extended"
+@geodepy.on_imgui
+def draw():
+    query = "mods"
+    selected = 1
+    red = 0.4
+    green = 0.5
+    blue = 0.6
+    if geodepy.imgui_begin("Controls"):
+        if geodepy.imgui_input_text_hint("Search", "Search mods...", query):
+            geodepy.log(query)
+        if geodepy.imgui_selectable("First row", False):
+            geodepy.log("selected")
+        if geodepy.imgui_radio_button("OpenGeode", selected, 0):
+            geodepy.log("index changed")
+        if geodepy.imgui_color_edit3("Accent", red, green, blue):
+            geodepy.log("color changed")
+        geodepy.imgui_set_next_window_size_constraints(400, 300, 900, 800)
+        geodepy.imgui_begin_disabled(True)
+        geodepy.imgui_text("Disabled")
+        geodepy.imgui_end_disabled()
+        geodepy.imgui_push_id("row-1")
+        geodepy.imgui_button("Open")
+        geodepy.imgui_pop_id()
+    geodepy.imgui_end()
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "ImGui::InputTextWithHint" in cpp
+    assert "ImGui::Selectable" in cpp
+    assert "ImGui::RadioButton" in cpp
+    assert "ImGui::ColorEdit3" in cpp
+    assert "ImGui::SetNextWindowSizeConstraints" in cpp
+    assert "ImGui::BeginDisabled(true)" in cpp
+    assert "ImGui::EndDisabled()" in cpp
+    assert "ImGui::PushID" in cpp
+    assert "ImGui::PopID()" in cpp
