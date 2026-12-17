@@ -426,3 +426,30 @@ geodepy.restart_game()
     assert "geode::utils::clipboard::write(gpy_contents)" in cpp
     assert "geode::utils::game::exit(false)" in cpp
     assert "geode::utils::game::restart(true)" in cpp
+
+
+def test_resource_sprites_use_geode_sprite_prefix_and_register_icon_metadata():
+    source = '''
+import geodepy
+geodepy.name = "Resource sprites"
+geodepy.id = "test.resource-sprites"
+geodepy.icon = "resources/icon.png"
+
+@geodepy.on_menu
+def menu():
+    geodepy.sprite("resources/icon.png", id="menu-icon")
+    geodepy.image_button("button.png", on_click=pressed)
+
+@geodepy.on_click
+def pressed():
+    icon = geodepy.sprite_file("resources/icon.png")
+    icon.set_scale(0.8)
+
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    result = compile_source(source, "resources.py")
+    assert result["metadata"]["icon"] == "resources/icon.png"
+    assert 'CCSprite::create("icon.png"_spr)' in result["cpp"]
+    assert 'CCSprite::create("button.png"_spr)' in result["cpp"]
