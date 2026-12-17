@@ -437,7 +437,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                                    filename=filename, line=node.lineno, code="GPY1012")
     helper_functions = [n for n in functions if not any(
         _decorated(n, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui",
-            "on_keybind", "on_web_response", "on_text_change", "on_web_progress", "on_confirm",
+            "on_keybind", "on_web_response", "on_text_change", "on_select", "on_web_progress", "on_confirm",
             "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
     ) and not _has_hook_decorator(n)]
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
