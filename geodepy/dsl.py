@@ -258,6 +258,11 @@ def node(id: str):
     raise RuntimeError("GeodePy node handles are compiled into native C++.")
 
 
+def get_node_id(layer: str, name: str) -> str:
+    """Resolve a known Geometry Dash node ID by layer and catalog key at compile time."""
+    raise RuntimeError("GeodePy NodeIDs lookups are resolved by the native compiler.")
+
+
 def is_mod_loaded(mod_id: str) -> bool:
     """Check whether a Geode mod ID is currently loaded."""
     raise RuntimeError("GeodePy mod-integration calls are compiled into native Geode code.")
