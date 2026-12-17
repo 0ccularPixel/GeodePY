@@ -55,3 +55,27 @@ geodepy.set_scale("shatter-title", 1.2)
 ~~~
 
 Use NineSlice backgrounds for panels that need to resize without stretching their corners, sprites for decorative artwork, and labels for headings and descriptions. Use `set_color`, `set_opacity`, `set_scale`, `set_position`, and `set_visible` to theme and update nodes at runtime. ImGui themes do not automatically style native Cocos2d controls; the two UI systems have separate style APIs.
+
+
+## Shatter-style native components
+
+GeodePy provides convenience factories for the three building blocks used by a native index window:
+
+~~~python
+panel = geodepy.panel("square.png", 700, 520, 18)
+search = geodepy.search_field(420, "Search mods")
+results = geodepy.list_view(650, 360)
+
+panel.add_child(search)
+panel.add_child(results)
+results.set_default_list_layout(6)
+results.set_scroll_content_size(650, 1200)
+search.set_filter("abcdefghijklmnopqrstuvwxyz0123456789-_.")
+search.set_max_char_count(80)
+~~~
+
+- `panel(texture, width, height, inset)` creates a resizable `geode::NineSlice`. The texture argument is a sprite-frame name available to the game or a dependency.
+- `search_field(width, placeholder)` creates a native `geode::TextInput`. Use `set_callback` or `set_enter_callback` with an `@geodepy.on_text_change` function to receive query changes.
+- `list_view(width, height)` creates a `geode::ScrollLayer`. Add row nodes with `add_scroll_child`, set its content size, and use `set_default_list_layout(gap)` for a vertical list.
+
+These are native Geode controls, not ImGui widgets. You still control child positions, row contents, spacing and selection behavior. Use node handles to apply transforms, tint, opacity and Cocos2d actions. A NineSlice only looks rounded when its source sprite has suitable rounded corners; GeodePy does not invent or recolor the source texture automatically.
