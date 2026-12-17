@@ -1082,7 +1082,7 @@ class FunctionTranspiler:
                         "set_scale_multiplier": 1, "enable_touch_clipping": 1,
                         "enable_scroll_clipping": 1, "set_stealing_touches": 1,
                         "set_cancel_touch_limit": 1}.get(method, 1)
-            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup"}:
+            if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup", "hide_background"}:
                 expected = 0
             if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit", "remove_child", "remove_child_by_tag", "remove_child_by_id", "set_user_flag", "set_scale_x", "set_scale_y", "set_rotation_x", "set_rotation_y", "set_skew_x", "set_skew_y", "set_tag", "set_cascade_opacity", "set_cascade_color", "set_position_x", "set_position_y", "set_vertex_z", "apply_scale", "ignore_anchor_point_for_position"}:
                 expected = 1
