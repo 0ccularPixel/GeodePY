@@ -402,3 +402,14 @@ BUILTIN_APIS.update({
     "geodepy.node.selected_text": {"kind": "method", "cpp": "geode::TextInput::getSelectedText", "signature": "node.selected_text() -> str", "description": "Read selected TextInput text.", "supported_by_prototype": True},
     "geodepy.node.is_focused": {"kind": "method", "cpp": "geode::TextInput::isFocused", "signature": "node.is_focused() -> bool", "description": "Inspect TextInput keyboard focus.", "supported_by_prototype": True},
 })
+
+ 
+BUILTIN_APIS.update({
+    "geodepy.node.link_text_input": {"kind": "method", "cpp": "geode::SliderNode::linkTextInput", "signature": "node.link_text_input(input, precision)", "description": "Link a TextInput to a slider's value.", "supported_by_prototype": True},
+    "geodepy.node.unlink_text_input": {"kind": "method", "cpp": "geode::SliderNode::unlinkTextInput", "signature": "node.unlink_text_input()", "description": "Unlink the slider's TextInput.", "supported_by_prototype": True},
+    "geodepy.node.link_label": {"kind": "method", "cpp": "geode::SliderNode::linkLabel", "signature": "node.link_label(label, precision)", "description": "Link a label to a slider's value.", "supported_by_prototype": True},
+    "geodepy.node.unlink_label": {"kind": "method", "cpp": "geode::SliderNode::unlinkLabel", "signature": "node.unlink_label()", "description": "Unlink the slider's label.", "supported_by_prototype": True},
+    "geodepy.node.set_text_input_precision": {"kind": "method", "cpp": "geode::SliderNode::setTextInputPrecision", "signature": "node.set_text_input_precision(precision)", "description": "Set linked TextInput decimal precision.", "supported_by_prototype": True},
+    "geodepy.node.set_label_precision": {"kind": "method", "cpp": "geode::SliderNode::setLabelPrecision", "signature": "node.set_label_precision(precision)", "description": "Set linked label decimal precision.", "supported_by_prototype": True},
+    "geodepy.node.set_slider_touch_priority": {"kind": "method", "cpp": "geode::SliderNode::setTouchPriority", "signature": "node.set_slider_touch_priority(priority)", "description": "Set slider touch dispatch priority.", "supported_by_prototype": True},
+})
