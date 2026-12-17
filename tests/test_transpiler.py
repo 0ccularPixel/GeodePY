@@ -1388,3 +1388,40 @@ def on_load():
         assert "len() currently supports strings and GeodePy string/node lists" in str(error)
     else:
         raise AssertionError("Expected len() on an integer to be rejected")
+
+
+def test_range_supports_runtime_positive_and_negative_steps():
+    source = '''
+import geodepy
+geodepy.name = "Dynamic Range"
+geodepy.id = "test.dynamic-range"
+@geodepy.on_load
+def on_load():
+    step = -2
+    total = 0
+    for index in range(10, 0, step):
+        total += index
+    geodepy.log(str(total))
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "const long long gpyRangeStep" in cpp
+    assert "? gpy_index < 0 : gpy_index > 0" in cpp
+    assert "gpy_index += gpyRangeStep" in cpp
+
+
+def test_range_rejects_literal_zero_step():
+    source = '''
+import geodepy
+geodepy.name = "Zero Range"
+geodepy.id = "test.zero-range"
+@geodepy.on_load
+def on_load():
+    for index in range(0, 10, 0):
+        geodepy.log(str(index))
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert "range() step cannot be zero" in str(error)
+    else:
+        raise AssertionError("Expected a zero range step to be rejected")
