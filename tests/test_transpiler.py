@@ -832,6 +832,9 @@ def test_game_manager_variables_and_gameplay_state_apis_compile():
 import geodepy
 geodepy.name = "Native gameplay APIs"
 geodepy.id = "test.native-gameplay-apis"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Inspect", on_click=inspect_game)
 @geodepy.on_click
 def inspect_game():
     enabled = geodepy.get_game_variable("0123", True)
