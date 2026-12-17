@@ -351,6 +351,11 @@ def on_load():
     assert 'getChildByIDRecursive("deep-child")' in cpp
     assert 'getChildByIndex(static_cast<int>(1))' in cpp
     assert "hasAncestor(gpy_root)" in cpp
+    assert 'querySelector("content > item")' in cpp
+    assert 'setUserFlag("geodepy-test", true)' in cpp
+    assert 'getUserFlag("geodepy-test")' in cpp
+    assert "insertBefore(gpy_selected, gpy_child)" in cpp
+    assert "insertAfter(gpy_selected, gpy_child)" in cpp
     assert "getChildByTag(static_cast<int>(42))" in cpp
     assert "getChildrenCount()" in cpp
     assert "getScaleX()" in cpp
