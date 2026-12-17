@@ -42,3 +42,17 @@ A page is compiled into its own `CCLayer` subclass. GeodePy creates the layer wh
 
 | [Prev Page](index.md) | 4.1 - Controls and Layout | [Next Page](02-node-handles.md) |
 |:---|:---:|---:|
+
+## Styling native Geometry Dash UI
+
+Native controls use Cocos2d/Geode nodes, not ImGui styling. Use node IDs to update them after creation:
+
+~~~python
+geodepy.label("SHATTER", id="shatter-title", position=(0, 160), scale=1.2)
+geodepy.nine_slice("GJ_button_04.png", 520, 620, 16)
+geodepy.set_color("shatter-title", 220, 190, 255)
+geodepy.set_opacity("shatter-title", 255)
+geodepy.set_scale("shatter-title", 1.2)
+~~~
+
+Use NineSlice backgrounds for panels that need to resize without stretching their corners, sprites for decorative artwork, and labels for headings and descriptions. Use `set_color`, `set_opacity`, `set_scale`, `set_position`, and `set_visible` to theme and update nodes at runtime. ImGui themes do not automatically style native Cocos2d controls; the two UI systems have separate style APIs.
