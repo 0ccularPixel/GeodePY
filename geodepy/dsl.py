@@ -199,7 +199,11 @@ def remove_node(id: str) -> None:
     raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
 
 def node(id: str):
-    """Return a native handle to a node in the current hooked layer by ID."""
+    """Return a native CCNode handle from the current hooked layer.
+
+    Handles expose Cocos2d transforms, state getters, child lookup and
+    management, actions, layout, and safe type-checked Geode UI operations.
+    """
     raise RuntimeError("GeodePy node handles are compiled into native C++.")
 
 
