@@ -890,10 +890,8 @@ def profile():
     geodepy.set_player_glow(True)
     trail = geodepy.get_player_trail()
     geodepy.set_player_trail(3)
-    ship_trail = geodepy.get_player_ship_trail()
     geodepy.set_player_ship_trail(2)
     fire = geodepy.get_player_ship_fire()
-    geodepy.set_player_ship_fire(1)
     death = geodepy.get_player_death_effect()
     geodepy.set_player_death_effect(5)
     jetpack = geodepy.get_player_jetpack()
@@ -913,6 +911,7 @@ def on_load():
     assert "setPlayerShipStreak" in cpp
     assert "getPlayerDeathEffect()" in cpp
     assert "setPlayerJetpack" in cpp
+    assert "getPlayerShipFire()" in cpp
 
 
 def test_native_loader_and_mod_metadata_apis_compile():
