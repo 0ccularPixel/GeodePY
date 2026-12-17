@@ -228,3 +228,17 @@ The node handle also exposes:
 - Keyed node user objects: `set_user_object(key, node)` and `get_user_object(key)`.
 
 These methods are runtime-type-checked where they depend on a specific node subclass. The keyed user-object helpers are intended for storing other Cocos2d nodes, not arbitrary Python values.
+
+ 
+### Native Geode SliderNode
+
+Create a native Geometry Dash-style slider with:
+
+- `geodepy.slider_node(minimum, maximum, value, callback, alt=False)`
+- The callback must be decorated with `@geodepy.on_slider_change` and accept one numeric value.
+- Read values with `slider_min()`, `slider_max()`, `slider_value()`, `slider_percent()`, and `slider_snap_step()`.
+- Configure values with `set_slider_min(value)`, `set_slider_max(value)`, `set_slider_value(value)`, `set_slider_percent(value)`, and `set_slider_snap_step(value)`.
+- Configure interaction with `set_slider_enabled(enabled)`, `set_slider_read_only(enabled)`, and `set_slider_bypass(enabled)`.
+- Inspect interaction with `slider_is_enabled()`, `slider_is_read_only()`, and `slider_has_bypass()`.
+
+The factory uses Geode's built-in slider visual style. The optional `alt` flag selects the alternative style.
