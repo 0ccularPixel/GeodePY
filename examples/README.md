@@ -13,7 +13,7 @@ Every example is Python-authored source that GeodePy compiles into a native Geod
 | `mod_integrations` | Optional dependencies and runtime loaded-mod checks |
 | `imgui_overlay` | Dear ImGui windows, widgets and persistent settings |
 | `imgui_extended_controls` | Search hints, selectable rows, radio groups, color editing and scoped UI states |
-| `index_switcher` | Register multiple Geode API origins and switch the active request source |
+| `request_router` | Generic outgoing URL interception and persistent routing preferences |
 | `shatter_index_shell` | White rounded, list-first Shatter-style UI with search, index selector and scrollable results |
 | `pages_and_keybinds` | Lazy Cocos2d page layers and user-rebindable Geode keybinds |
 
