@@ -1031,10 +1031,18 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                 append_mapped("            auto gpyImageButton" + str(index) + " = CCMenuItemSpriteExtra::create(gpyImageButtonSprite" + str(index) + ", this, menu_selector(" + page_hook + "::" + callback_method + "));")
                 if element["id"]:
                     append_mapped("            gpyImageButton" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
-                if element["scale"] != 1:
-                    append_mapped("            gpyImageButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
-                append_mapped("            " + parent_var + "->addChild(gpyImageButton" + str(index) + ");")
-                append_mapped("            gpyImageButton" + str(index) + "->setPosition(" + position_var + ");")
+                append_mapped("            if (auto gpyButtonMenu = typeinfo_cast<CCMenu*>(" + parent_var + ")) {")
+                append_mapped("                auto gpyImageSize = gpyImageButtonSprite" + str(index) + "->getContentSize();")
+                append_mapped("                auto gpyFitScale = 40.f / std::max(gpyImageSize.width, gpyImageSize.height);")
+                append_mapped("                gpyImageButton" + str(index) + "->setScale(gpyFitScale * " + _cpp_number(element["scale"]) + ");")
+                append_mapped("                gpyButtonMenu->addChild(gpyImageButton" + str(index) + ");")
+                append_mapped("                gpyImageButton" + str(index) + "->setPosition(" + position_var + ");")
+                append_mapped("                gpyButtonMenu->updateLayout();")
+                append_mapped("            } else {")
+                append_mapped("                gpyImageButton" + str(index) + "->setScale(" + _cpp_number(element["scale"]) + ");")
+                append_mapped("                " + parent_var + "->addChild(gpyImageButton" + str(index) + ");")
+                append_mapped("                gpyImageButton" + str(index) + "->setPosition(" + position_var + ");")
+                append_mapped("            }")
                 append_mapped("        }")
             elif element["kind"] == "button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
