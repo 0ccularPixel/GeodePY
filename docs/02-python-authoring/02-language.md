@@ -32,3 +32,18 @@ geodepy.log(f"{name} has {len(name)} characters; {count} entries are available."
 ~~~
 
 The compiler translates these into native C++ size queries. It does not provide Python's full runtime or accept arbitrary Python objects.
+
+
+## Loops
+
+GeodePy supports `for` loops over `range()`, including a step calculated at runtime. The step can count up or down; a zero step is rejected at runtime with a warning.
+
+~~~python
+@geodepy.on_load
+def on_load():
+    step = -1
+    for number in range(5, 0, step):
+        geodepy.log(str(number))
+~~~
+
+The familiar one- and two-argument forms also work: `range(stop)` and `range(start, stop)`. Use `break` and `continue` to control a loop. GeodePy compiles these loops into native C++ rather than running a Python interpreter inside the game.
