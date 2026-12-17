@@ -581,10 +581,19 @@ def set_player_jetpack(jetpack_id: int) -> None:
     raise RuntimeError("GeodePy GameManager calls are compiled into native Geode code.")
 
 
-def on_keybind(setting_id: str):
-    """Register a native callback for a Geode keybind setting ID."""
+def on_keybind(setting_id: str, *, trigger: str = "press", allow_repeat: bool = False):
+    """Register a native keybind callback.
+
+    trigger is "press", "release", or "both". By default only the initial
+    key-down event is delivered. Set allow_repeat=True to receive OS repeat
+    events too. Handlers may take no arguments, or (down, repeat, timestamp).
+    """
     def decorate(function: F) -> F:
-        setattr(function, "__geodepy_keybind__", setting_id)
+        setattr(function, "__geodepy_keybind__", {
+            "setting_id": setting_id,
+            "trigger": trigger,
+            "allow_repeat": allow_repeat,
+        })
         return function
     return decorate
 
