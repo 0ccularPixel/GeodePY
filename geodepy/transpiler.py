@@ -1188,8 +1188,11 @@ class FunctionTranspiler:
             args = [self.expression(arg) for arg in node.args]
             if name == "abs" and len(args) == 1:
                 return "std::abs(" + args[0] + ")"
-            if name in {"min", "max"} and len(args) == 2:
-                return "std::" + name + "(" + ", ".join(args) + ")"
+            if name in {"min", "max"} and len(args) >= 2:
+                result = args[0]
+                for value in args[1:]:
+                    result = "std::" + name + "(" + result + ", " + value + ")"
+                return result
             if name == "round" and len(args) == 1:
                 return "std::round(" + args[0] + ")"
             if name == "pow" and len(args) == 2:
