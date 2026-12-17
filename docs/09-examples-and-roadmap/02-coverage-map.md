@@ -2,7 +2,7 @@
 
 The legacy coverage matrix remains available in geode-api-map.md. It records whether each subsystem is implemented, partial, discovery-only or not implemented.
 
-Current stronger areas include project creation, native build orchestration, metadata, dependencies, logging, settings, basic Cocos2d UI, node handles, typed hooks, the initial ImGui integration, lazy CCLayer-based pages and Geode's built-in keybind-setting listener. Keybinds currently support one callback per keybind setting and ignore key-up/repeat events. Page support currently covers basic controls and on-demand layer creation; advanced page transitions, custom parent trees and page-local state management remain partial.
+Current stronger areas include project creation, native build orchestration, metadata, dependencies, logging, settings, basic Cocos2d UI, node handles, typed hooks, the expanded ImGui integration (themes, child regions, text input, combos, tabs and tables), native NineSlice panels, search fields and scroll-list factories, lazy CCLayer-based pages and Geode's built-in keybind-setting listener. Keybinds currently support one callback per keybind setting and ignore key-up/repeat events. Page support currently covers basic controls and on-demand layer creation; advanced page transitions, custom parent trees and page-local state management remain partial. Native UI theming is currently built from NineSlice textures plus node tint/opacity/transform/action APIs; it is not yet a unified token-based theme engine shared with ImGui.
 
 ---
 
