@@ -899,3 +899,38 @@ def on_load():
                      "setSelectionColor", "setPadding", "setCaretWidth",
                      "Alignment::Center", "CommonFilter::Text", "hideBG"):
         assert expected in cpp
+
+
+def test_textinput_overflow_and_scrolllayer_inspection_compile():
+    source = '''
+import geodepy
+geodepy.name = "Widget Inspection"
+geodepy.id = "test.widget-inspection"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
+    field = geodepy.text_input(200, "Text")
+    field.set_overflow_mode("scale")
+    filter_text = field.get_filter()
+    alignment = field.alignment()
+    scroll = geodepy.scroll_layer(200, 100)
+    scroll_from_top = scroll.scroll_from_top()
+    limit = scroll.cancel_touch_limit()
+    stealing = scroll.is_stealing_touches()
+    touch_clip = scroll.has_touch_clipping()
+    scroll_clip = scroll.has_scroll_clipping()
+    stencil = scroll.get_stencil()
+    scroll.set_stencil(stencil)
+    geodepy.log(f"{filter_text} {alignment} {scroll_from_top} {limit} {stealing} {touch_clip} {scroll_clip}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    for expected in ("setOverflowMode", "getFilter", "getAlignment",
+                     "getScrollFromTop", "getCancelTouchLimit",
+                     "isStealingTouches", "hasTouchClipping",
+                     "hasScrollClipping", "getStencil", "setStencil"):
+        assert expected in cpp
