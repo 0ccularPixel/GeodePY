@@ -50,7 +50,7 @@ geodepy.notify("Settings saved!", "success")
 geodepy.notify("Loading...", icon="loading", duration=0)
 ~~~
 
-window_width and window_height return Cocos2d view dimensions in points. random_int is inclusive at both ends. random_float returns a pseudo-random floating-point value in the requested interval. play_sound requires a literal resource name and calls the native FMOD audio engine. notify() creates a Geode toast using the SDK Notification API. Supported icons are "none", "loading", "success", "warning", "error" and "info"; duration is in seconds, and 0 keeps the notification visible until dismissed or hidden by native code.
+window_width and window_height return Cocos2d view dimensions in points. mouse_x() and mouse_y() return Geode's current mouse position in Cocos2d points; set_mouse_position(x, y) updates it through the platform-aware Geode utility. random_int is inclusive at both ends. random_float returns a pseudo-random floating-point value in the requested interval. play_sound requires a literal resource name and calls the native FMOD audio engine. notify() creates a Geode toast using the SDK Notification API. Supported icons are "none", "loading", "success", "warning", "error" and "info"; duration is in seconds, and 0 keeps the notification visible until dismissed or hidden by native code.
 
 The random helpers use the C standard pseudo-random generator. They are not cryptographically secure and do not promise reproducible sequences.
 
