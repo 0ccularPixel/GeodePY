@@ -541,7 +541,7 @@ def draw():
     geodepy.imgui_indent(12)
     geodepy.imgui_unindent(12)
     geodepy.imgui_set_cursor_pos(20, 30)
-    geodepy.imgui_pop_style_var(2)
+    geodepy.imgui_pop_style_var(3)
     geodepy.imgui_pop_style_color(2)
 @geodepy.on_load
 def on_load():
@@ -556,7 +556,7 @@ def on_load():
     assert "ImGui::SetNextWindowPos(ImVec2" in cpp
     assert "ImGui::TextColored(ImVec4" in cpp
     assert "ImGui::BulletText" in cpp
-    assert "ImGui::PopStyleVar(static_cast<int>(2))" in cpp
+    assert "ImGui::PopStyleVar(static_cast<int>(3))" in cpp
     assert "ImGui::PopStyleColor(static_cast<int>(2))" in cpp
 
 
