@@ -99,3 +99,14 @@ def build_index_picker():
 ~~~
 
 The options argument must be an existing local list of strings. The callback must be a named function decorated with `@geodepy.on_select` and accept exactly `(value, index)`. The native selector cycles through its options and wraps at either end. It starts at the first option; store the selected index yourself if you need to restore selection between page creations.
+
+
+## Selected index versus active index
+
+A selector's highlighted option and Geode's active mod index are two different pieces of state:
+
+- **Selected** is the option the user is currently inspecting in the Shatter interface.
+- **In Use** is the index Geode Loader is actually configured to use.
+- **Use** requests a switch. Only after the Loader accepts and applies that switch should the active index marker move.
+
+Persist the active index independently from the temporary selection. Changing a combo box, radio button or selector must never silently change the Loader's source. GeodePy's `IndexClient` currently reads mod metadata from the official Index API; it is not the Loader's runtime index manager. Do not treat a saved string or a changed UI label as a successful Loader switch.
