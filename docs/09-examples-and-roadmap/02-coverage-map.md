@@ -8,3 +8,6 @@ Current stronger areas include project creation, native build orchestration, met
 
 | [Prev Page](01-examples.md) | 9.2 - Coverage Map | [Next Page](03-roadmap.md) |
 |:---|:---:|---:|
+
+
+The source-level Geode 6.1.0 header-family audit and prioritised backlog are in [SDK coverage audit](03-sdk-coverage-audit.md). Generate a local method-level report with `geodepy sdk-coverage`.
