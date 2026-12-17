@@ -47,3 +47,11 @@ def on_load():
 ~~~
 
 The familiar one- and two-argument forms also work: `range(stop)` and `range(start, stop)`. Use `break` and `continue` to control a loop. GeodePy compiles these loops into native C++ rather than running a Python interpreter inside the game.
+
+
+The native `min()` and `max()` helpers accept two or more numeric arguments:
+
+~~~python
+lowest = min(player_x, 0, window_width())
+highest = max(player_x, 0, window_width())
+~~~
