@@ -357,7 +357,7 @@ class FunctionTranspiler:
                 "opacity": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA ? gpyRGBA->getOpacity() : 255; }}())",
                 "is_cascade_opacity_enabled": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA && gpyRGBA->isCascadeOpacityEnabled(); }}())",
                 "is_cascade_color_enabled": f"([&]() {{ auto gpyRGBA = typeinfo_cast<CCNodeRGBA*>({variable}); return gpyRGBA && gpyRGBA->isCascadeColorEnabled(); }}())",
-                "get_id": f"({variable} ? {variable}->getID() : std::string())",
+                "get_id": f"({variable} ? std::string({variable}->getID()) : std::string())",
                 "get_string": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getString() : std::string(); }}())",
             }
             if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector"}:
