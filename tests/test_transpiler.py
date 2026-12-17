@@ -793,6 +793,26 @@ def on_load():
     assert "setCellBorderColor" in cpp
 
 
+def test_node_ids_layers_are_available_at_geodepy_root():
+    source = '''
+import geodepy
+geodepy.name = "Flat Node IDs"
+geodepy.id = "test.flat-node-ids"
+@geodepy.on_click
+def inspect():
+    play_button = geodepy.PauseLayer.play_button
+    geodepy.log(play_button)
+@geodepy.on_menu
+def menu():
+    geodepy.button("Inspect", on_click=inspect)
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "flat_node_ids.py")["cpp"]
+    assert '"play-button"' in cpp
+
+
 def test_imgui_extended_controls_example_compiles():
     from pathlib import Path
     example = Path(__file__).parents[1] / "examples" / "imgui_extended_controls" / "main.py"
