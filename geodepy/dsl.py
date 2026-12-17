@@ -661,3 +661,74 @@ def markdown_popup(title: str, markdown: str, callback: F,
                    confirm_text: str = "OK", cancel_text: str = "Cancel") -> None:
     """Show a Geode Markdown popup with a native confirmation callback."""
     raise RuntimeError("GeodePy popup calls are compiled into native Geode code.")
+
+
+# Native components for searchable, scrollable index-style interfaces.
+def panel(texture: str, width: float, height: float, inset: float = 16.0):
+    """Create a resizable NineSlice panel using a sprite-frame texture."""
+    raise RuntimeError("GeodePy native UI factories are compiled into C++.")
+
+def search_field(width: float, placeholder: str = "Search"):
+    """Create a native Geode TextInput intended for filtering a list."""
+    raise RuntimeError("GeodePy native UI factories are compiled into C++.")
+
+def list_view(width: float, height: float):
+    """Create a native ScrollLayer suitable for a vertically arranged result list."""
+    raise RuntimeError("GeodePy native UI factories are compiled into C++.")
+
+# Additional Dear ImGui layout, data-entry and navigation widgets.
+def imgui_begin_child(id: str, width: float = 0.0, height: float = 0.0, border: bool = False) -> bool:
+    """Begin a scrollable ImGui child region."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_end_child() -> None:
+    """End the current ImGui child region."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_input_text(label: str, value: str) -> bool:
+    """Edit an existing local string using an ImGui text input (512-byte limit)."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_combo(label: str, selected_index: int, items: list[str]) -> bool:
+    """Show a combo from a local string list and update the selected integer index."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_begin_tab_bar(id: str) -> bool:
+    """Begin an ImGui tab bar."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_begin_tab_item(label: str) -> bool:
+    """Begin an ImGui tab item; call imgui_end_tab_item only when it returns True."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_end_tab_item() -> None:
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_end_tab_bar() -> None:
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_set_tooltip(text: str) -> None:
+    """Show a tooltip for the last ImGui item."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_set_next_item_width(width: float) -> None:
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_begin_table(id: str, columns: int) -> bool:
+    """Begin a basic ImGui table."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_table_next_row() -> None:
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_table_next_column() -> None:
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_end_table() -> None:
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_text_disabled(text: str) -> None:
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_dummy(width: float, height: float) -> None:
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
