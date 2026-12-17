@@ -184,3 +184,16 @@ Paths are intended to be relative filenames inside the mod's save directory. `re
 
 | [Prev Page](01-controls-and-layout.md) | 4.2 - Node Handles | [Next Page](03-actions.md) |
 |:---|:---:|---:|
+
+
+## Extended node inspection and controls
+
+Node handles also provide type-safe checks and convenience operations:
+
+- Type checks: `is_sprite()`, `is_label()`, `is_text_input()`, `is_scroll_layer()`, `is_menu_item()`, and `is_nine_slice()`.
+- State: `is_enabled()`, `get_child_count()`, and RGB channel getters `color_red()`, `color_green()`, and `color_blue()`.
+- Sprite and label operations: `set_flip_x(bool)`, `set_flip_y(bool)`, `set_sprite_frame(frame)`, and `set_label_text(text)`.
+- Toggle and text input: `set_toggled(bool)` and `set_font_scale(scale)`.
+- Eased actions: `scale_by_eased(duration, factor, rate)`, `fade_in_eased(duration, rate)`, and `fade_out_eased(duration, rate)`.
+
+Type-specific methods safely check the native node type before calling the Geode/Cocos2d API. A method on the wrong node type becomes a no-op or returns a safe default rather than blindly casting the node.
