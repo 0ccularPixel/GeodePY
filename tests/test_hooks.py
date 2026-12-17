@@ -207,3 +207,85 @@ def on_load():
     assert "bool isPaused() const {" in cpp
     assert "auto gpyOriginalResult = PlayLayer::isPaused();" in cpp
     assert "return true;" in cpp
+
+
+def test_keybind_supports_release_repeat_and_event_context():
+    source = '''
+import geodepy
+geodepy.name = "Keybind Events"
+geodepy.id = "test.keybind-events"
+geodepy.settings = [{
+    "id": "tools-key",
+    "type": "keybind",
+    "name": "Tools",
+    "default": "Ctrl+P",
+    "category": "universal",
+}]
+
+@geodepy.on_keybind("tools-key", trigger="both", allow_repeat=True)
+def tools_key(down, repeat, timestamp):
+    if down:
+        geodepy.log(f"Pressed at {timestamp}; repeat={repeat}")
+    else:
+        geodepy.log("Released")
+
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert 'listenForKeybindSettingPresses("tools-key"' in cpp
+    assert "if (true && true) {" in cpp
+    assert "bool down, bool repeat, double timestamp" in cpp
+    assert "fmt::format(\"Pressed at {}; repeat={}\", timestamp, repeat)" in cpp
+    assert 'log::info("Released");' in cpp
+
+
+def test_keybind_release_only_filters_key_down_events():
+    source = '''
+import geodepy
+geodepy.name = "Keybind Release"
+geodepy.id = "test.keybind-release"
+geodepy.settings = [{
+    "id": "release-key",
+    "type": "keybind",
+    "name": "Release",
+    "default": "Ctrl+P",
+    "category": "universal",
+}]
+@geodepy.on_keybind("release-key", trigger="release")
+def released():
+    geodepy.log("Released")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "if (!down && !repeat) {" in cpp
+
+
+def test_keybind_rejects_invalid_event_parameters():
+    source = '''
+import geodepy
+geodepy.name = "Bad Keybind"
+geodepy.id = "test.bad-keybind"
+geodepy.settings = [{
+    "id": "bad-key",
+    "type": "keybind",
+    "name": "Bad",
+    "default": "Ctrl+P",
+    "category": "universal",
+}]
+@geodepy.on_keybind("bad-key")
+def bad_key(down):
+    pass
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert error.code == "GPY1501"
+    else:
+        raise AssertionError("Expected invalid keybind callback signature to be rejected")
