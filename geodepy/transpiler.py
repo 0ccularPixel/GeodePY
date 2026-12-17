@@ -181,13 +181,13 @@ class FunctionTranspiler:
             if node.func.attr in {"is_toggled", "is_visible", "is_running",
                                   "is_cascade_opacity_enabled", "is_cascade_color_enabled",
                                   "is_sprite", "is_label", "is_text_input", "is_scroll_layer",
-                                  "is_menu_item", "is_nine_slice", "is_enabled", "touch_enabled", "keyboard_enabled", "mouse_enabled", "keypad_enabled", "accelerometer_enabled", "slider_is_enabled", "slider_is_read_only", "slider_has_bypass", "is_flip_x", "is_flip_y", "is_selected", "is_password_mode",
+                                  "is_menu_item", "is_nine_slice", "is_enabled", "repeat_center", "touch_enabled", "keyboard_enabled", "mouse_enabled", "keypad_enabled", "accelerometer_enabled", "slider_is_enabled", "slider_is_read_only", "slider_has_bypass", "is_flip_x", "is_flip_y", "is_selected", "is_password_mode",
                                   "is_numeric", "is_multiline", "is_wrap"}:
                 return "bool"
             if node.func.attr in {"position_x", "position_y", "scale", "scale_x", "scale_y",
                                   "rotation", "rotation_x", "rotation_y", "skew_x", "skew_y",
                                   "content_width", "content_height", "anchor_x", "anchor_y",
-                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit", "slider_min", "slider_max", "slider_value", "slider_percent", "slider_snap_step", "scaled_content_width", "scaled_content_height", "anchor_point_in_points_x", "anchor_point_in_points_y"}:
+                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit", "inset_top", "inset_right", "inset_bottom", "inset_left", "nine_slice_scale_multiplier", "slider_min", "slider_max", "slider_value", "slider_percent", "slider_snap_step", "scaled_content_width", "scaled_content_height", "anchor_point_in_points_x", "anchor_point_in_points_y"}:
                 return "double"
             if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count", "max_char_count", "alignment", "overflow_mode", "order_of_arrival", "touch_priority"}:
                 return "long long"
@@ -375,6 +375,12 @@ class FunctionTranspiler:
                 "is_ignore_anchor_point_for_position": f"({variable} && {variable}->isIgnoreAnchorPointForPosition())",
                 "vertex_z": f"({variable} ? {variable}->getVertexZ() : 0.f)",
                 "order_of_arrival": f"({variable} ? static_cast<long long>({variable}->getOrderOfArrival()) : 0LL)",
+                "inset_top": f"([&]() {{ auto gpySlice = typeinfo_cast<geode::NineSlice*>({variable}); return gpySlice ? gpySlice->getInsetTop() : 0.f; }}())",
+                "inset_right": f"([&]() {{ auto gpySlice = typeinfo_cast<geode::NineSlice*>({variable}); return gpySlice ? gpySlice->getInsetRight() : 0.f; }}())",
+                "inset_bottom": f"([&]() {{ auto gpySlice = typeinfo_cast<geode::NineSlice*>({variable}); return gpySlice ? gpySlice->getInsetBottom() : 0.f; }}())",
+                "inset_left": f"([&]() {{ auto gpySlice = typeinfo_cast<geode::NineSlice*>({variable}); return gpySlice ? gpySlice->getInsetLeft() : 0.f; }}())",
+                "nine_slice_scale_multiplier": f"([&]() {{ auto gpySlice = typeinfo_cast<geode::NineSlice*>({variable}); return gpySlice ? gpySlice->getScaleMultiplier() : 1.f; }}())",
+                "repeat_center": f"([&]() {{ auto gpySlice = typeinfo_cast<geode::NineSlice*>({variable}); return gpySlice && gpySlice->getRepeatCenter(); }}())",
                 "touch_enabled": f"([&]() {{ auto gpyLayer = typeinfo_cast<CCLayer*>({variable}); return gpyLayer && gpyLayer->isTouchEnabled(); }}())",
                 "keyboard_enabled": f"([&]() {{ auto gpyLayer = typeinfo_cast<CCLayer*>({variable}); return gpyLayer && gpyLayer->isKeyboardEnabled(); }}())",
                 "mouse_enabled": f"([&]() {{ auto gpyLayer = typeinfo_cast<CCLayer*>({variable}); return gpyLayer && gpyLayer->isMouseEnabled(); }}())",
@@ -1122,7 +1128,7 @@ class FunctionTranspiler:
                         "set_overflow_mode": 1, "set_stencil": 1,
                         "set_multiline": 1, "set_wrap": 1, "set_password_mode": 1,
                         "set_display_emojis": 1, "set_placeholder_scale": 1,
-                        "set_scale_multiplier": 1, "set_touch_enabled": 1, "set_keyboard_enabled": 1, "set_mouse_enabled": 1, "set_keypad_enabled": 1, "set_accelerometer_enabled": 1, "set_touch_priority": 1, "set_accelerometer_interval": 1, "set_slider_min": 1, "set_slider_max": 1, "set_slider_value": 1, "set_slider_percent": 1, "set_slider_snap_step": 1, "set_slider_enabled": 1, "set_slider_read_only": 1, "set_slider_bypass": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
+                        "set_scale_multiplier": 1, "set_touch_enabled": 1, "set_keyboard_enabled": 1, "set_mouse_enabled": 1, "set_keypad_enabled": 1, "set_accelerometer_enabled": 1, "set_touch_priority": 1, "set_accelerometer_interval": 1, "set_inset_top": 1, "set_inset_right": 1, "set_inset_bottom": 1, "set_inset_left": 1, "set_nine_slice_scale_multiplier": 1, "set_slider_min": 1, "set_slider_max": 1, "set_slider_value": 1, "set_slider_percent": 1, "set_slider_snap_step": 1, "set_slider_enabled": 1, "set_slider_read_only": 1, "set_slider_bypass": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
                         "enable_scroll_clipping": 1, "set_stealing_touches": 1,
                         "set_cancel_touch_limit": 1}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup", "hide_background"}:
@@ -1148,6 +1154,9 @@ class FunctionTranspiler:
             if method in {"set_touch_enabled", "set_keyboard_enabled", "set_mouse_enabled", "set_keypad_enabled", "set_accelerometer_enabled", "set_touch_priority", "set_accelerometer_interval"}:
                 setters = {"set_touch_enabled": "setTouchEnabled", "set_keyboard_enabled": "setKeyboardEnabled", "set_mouse_enabled": "setMouseEnabled", "set_keypad_enabled": "setKeypadEnabled", "set_accelerometer_enabled": "setAccelerometerEnabled", "set_touch_priority": "setTouchPriority", "set_accelerometer_interval": "setAccelerometerInterval"}
                 code = f"if (auto gpyLayer = typeinfo_cast<CCLayer*>({variable})) gpyLayer->{setters[method]}({args[0]});"
+            elif method in {"set_inset_top", "set_inset_right", "set_inset_bottom", "set_inset_left", "set_nine_slice_scale_multiplier"}:
+                setters = {"set_inset_top": "setInsetTop", "set_inset_right": "setInsetRight", "set_inset_bottom": "setInsetBottom", "set_inset_left": "setInsetLeft", "set_nine_slice_scale_multiplier": "setScaleMultiplier"}
+                code = f"if (auto gpySlice = typeinfo_cast<geode::NineSlice*>({variable})) gpySlice->{setters[method]}(static_cast<float>({args[0]}));"
             elif method in {"set_slider_min", "set_slider_max", "set_slider_value", "set_slider_percent", "set_slider_snap_step", "set_slider_enabled", "set_slider_read_only", "set_slider_bypass"}:
                 setters = {"set_slider_min": "setMin", "set_slider_max": "setMax", "set_slider_value": "setValue", "set_slider_percent": "setPercent", "set_slider_snap_step": "setSnapStep", "set_slider_enabled": "setEnabled", "set_slider_read_only": "setReadOnly", "set_slider_bypass": "setSliderBypass"}
                 code = f"if (auto gpySlider = typeinfo_cast<geode::SliderNode*>({variable})) gpySlider->{setters[method]}({args[0]});"
