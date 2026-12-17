@@ -211,7 +211,7 @@ def on_load():
 '''
     result = compile_source(source)
     assert result["ui"][0]["kind"] == "image_button"
-    assert 'CCSprite::create("icons/action.png")' in result["cpp"]
+    assert 'CCSprite::create("icons/action.png"_spr)' in result["cpp"]
     assert "CCMenuItemSpriteExtra::create(gpyImageButton0Sprite" not in result["cpp"]
     assert "CCMenuItemSpriteExtra::create(gpyImageButtonSprite0" in result["cpp"]
     assert 'gpyImageButton0->setID("action-image")' in result["cpp"]
