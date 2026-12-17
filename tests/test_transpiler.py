@@ -689,6 +689,7 @@ def draw():
     red = 0.4
     green = 0.5
     blue = 0.6
+    geodepy.imgui_set_next_window_size_constraints(400, 300, 900, 800)
     if geodepy.imgui_begin("Controls"):
         if geodepy.imgui_input_text_hint("Search", "Search mods...", query):
             geodepy.log(query)
@@ -698,7 +699,6 @@ def draw():
             geodepy.log("index changed")
         if geodepy.imgui_color_edit3("Accent", red, green, blue):
             geodepy.log("color changed")
-        geodepy.imgui_set_next_window_size_constraints(400, 300, 900, 800)
         geodepy.imgui_begin_disabled(True)
         geodepy.imgui_text("Disabled")
         geodepy.imgui_end_disabled()
@@ -721,3 +721,15 @@ def on_load():
     assert "ImGui::EndDisabled()" in cpp
     assert "ImGui::PushID" in cpp
     assert "ImGui::PopID()" in cpp
+
+
+
+def test_imgui_extended_controls_example_compiles():
+    from pathlib import Path
+    example = Path(__file__).parents[1] / "examples" / "imgui_extended_controls" / "main.py"
+    cpp = compile_source(example.read_text(encoding="utf-8"))["cpp"]
+    assert "ImGui::InputTextWithHint" in cpp
+    assert "ImGui::Selectable" in cpp
+    assert "ImGui::RadioButton" in cpp
+    assert "ImGui::ColorEdit3" in cpp
+    assert "ImGui::BeginDisabled(true)" in cpp
