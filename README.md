@@ -22,4 +22,4 @@ Make sure your Geode SDK is configured, then check your setup:
 geodepy doctor
 ```
 
-Read the [GeodePy documentation](docs/index.md) to get started.
+Read the [GeodePy documentation](docs/index.md) to get started. To compare the installed Geode SDK headers against compiler support, run `geodepy sdk-coverage` (requires Clang and your configured SDK); it writes JSON and Markdown reports under `.geodepy/`.
