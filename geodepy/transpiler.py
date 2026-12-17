@@ -1602,6 +1602,13 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls, compiled helper functions and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name in {
+            "get_game_variable", "set_game_variable", "get_int_game_variable", "set_int_game_variable",
+            "get_current_percent", "get_current_percent_int", "is_gameplay_active", "is_practice_mode",
+            "get_player_x", "get_player_y", "get_player_speed", "is_player_dead",
+            "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer",
+        }:
+            return [indent + self.expression(call) + ";"]
         if name == "set_mouse_position":
             if len(call.args) != 2 or call.keywords:
                 self.fail("geodepy.set_mouse_position expects x and y coordinates.", node)
