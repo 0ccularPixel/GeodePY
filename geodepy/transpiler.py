@@ -170,7 +170,7 @@ class FunctionTranspiler:
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in self.node_handles):
-            if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector", "parent", "get_stencil"}:
+            if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector", "parent", "get_stencil", "get_user_object"}:
                 return "CCNode*"
             if node.func.attr in {"has_ancestor", "get_user_flag", "is_ignore_anchor_point_for_position", "is_stealing_touches", "has_touch_clipping", "has_scroll_clipping"}:
                 return "bool"
@@ -181,15 +181,15 @@ class FunctionTranspiler:
             if node.func.attr in {"is_toggled", "is_visible", "is_running",
                                   "is_cascade_opacity_enabled", "is_cascade_color_enabled",
                                   "is_sprite", "is_label", "is_text_input", "is_scroll_layer",
-                                  "is_menu_item", "is_nine_slice", "is_enabled", "is_password_mode",
+                                  "is_menu_item", "is_nine_slice", "is_enabled", "is_flip_x", "is_flip_y", "is_selected", "is_password_mode",
                                   "is_numeric", "is_multiline", "is_wrap"}:
                 return "bool"
             if node.func.attr in {"position_x", "position_y", "scale", "scale_x", "scale_y",
                                   "rotation", "rotation_x", "rotation_y", "skew_x", "skew_y",
                                   "content_width", "content_height", "anchor_x", "anchor_y",
-                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit"}:
+                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit", "scaled_content_width", "scaled_content_height", "anchor_point_in_points_x", "anchor_point_in_points_y"}:
                 return "double"
-            if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count", "max_char_count", "alignment", "overflow_mode"}:
+            if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count", "max_char_count", "alignment", "overflow_mode", "order_of_arrival"}:
                 return "long long"
             if node.func.attr in {"color_red", "color_green", "color_blue"}:
                 return "long long"
@@ -374,6 +374,14 @@ class FunctionTranspiler:
                 "is_running": f"({variable} && {variable}->isRunning())",
                 "is_ignore_anchor_point_for_position": f"({variable} && {variable}->isIgnoreAnchorPointForPosition())",
                 "vertex_z": f"({variable} ? {variable}->getVertexZ() : 0.f)",
+                "order_of_arrival": f"({variable} ? static_cast<long long>({variable}->getOrderOfArrival()) : 0LL)",
+                "scaled_content_width": f"({variable} ? {variable}->getScaledContentSize().width : 0.f)",
+                "scaled_content_height": f"({variable} ? {variable}->getScaledContentSize().height : 0.f)",
+                "anchor_point_in_points_x": f"({variable} ? {variable}->getAnchorPointInPoints().x : 0.f)",
+                "anchor_point_in_points_y": f"({variable} ? {variable}->getAnchorPointInPoints().y : 0.f)",
+                "is_flip_x": f"([&]() {{ auto gpySprite = typeinfo_cast<CCSprite*>({variable}); return gpySprite && gpySprite->isFlipX(); }}())",
+                "is_flip_y": f"([&]() {{ auto gpySprite = typeinfo_cast<CCSprite*>({variable}); return gpySprite && gpySprite->isFlipY(); }}())",
+                "is_selected": f"([&]() {{ auto gpyItem = typeinfo_cast<CCMenuItem*>({variable}); return gpyItem && gpyItem->isSelected(); }}())",
                 "position_x": f"({variable} ? {variable}->getPositionX() : 0.f)",
                 "position_y": f"({variable} ? {variable}->getPositionY() : 0.f)",
                 "scale": f"({variable} ? {variable}->getScale() : 1.f)",
@@ -439,6 +447,10 @@ class FunctionTranspiler:
                 if node.func.attr == "query_selector":
                     return f"({variable} ? {variable}->querySelector({argument}) : nullptr)"
                 return f"({variable} && {variable}->getChildren() && static_cast<unsigned long>({argument}) < {variable}->getChildrenCount() ? static_cast<CCNode*>({variable}->getChildren()->objectAtIndex(static_cast<unsigned int>({argument}))) : nullptr)"
+            if node.func.attr == "get_user_object":
+                if len(node.args) != 1 or node.keywords:
+                    self.fail("node.get_user_object() expects one key string.", node)
+                return f"({variable} ? typeinfo_cast<CCNode*>({variable}->getUserObject({self.expression(node.args[0])})) : nullptr)"
             if node.func.attr == "parent":
                 if node.args or node.keywords:
                     self.fail("node.parent() expects no arguments.", node)
@@ -1086,7 +1098,7 @@ class FunctionTranspiler:
                         "set_overflow_mode": 1, "set_stencil": 1,
                         "set_multiline": 1, "set_wrap": 1, "set_password_mode": 1,
                         "set_display_emojis": 1, "set_placeholder_scale": 1,
-                        "set_scale_multiplier": 1, "enable_touch_clipping": 1,
+                        "set_scale_multiplier": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
                         "enable_scroll_clipping": 1, "set_stealing_touches": 1,
                         "set_cancel_touch_limit": 1}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup", "hide_background"}:
@@ -1109,6 +1121,23 @@ class FunctionTranspiler:
                 expected = 2
             if len(args) != expected:
                 self.fail(f"node.{method}() expects {expected} argument(s).", node)
+            if method == "set_order_of_arrival":
+                code = f"{variable}->setOrderOfArrival(static_cast<unsigned int>({args[0]}));"
+            elif method == "set_label_alignment":
+                alignment_node = call.args[0]
+                alignments = {"left": "kCCTextAlignmentLeft", "center": "kCCTextAlignmentCenter", "right": "kCCTextAlignmentRight"}
+                if not isinstance(alignment_node, ast.Constant) or alignment_node.value not in alignments:
+                    self.fail("node.set_label_alignment() expects 'left', 'center', or 'right'.", node)
+                code = f"if (auto gpyLabel = typeinfo_cast<CCLabelBMFont*>({variable})) gpyLabel->setAlignment({alignments[alignment_node.value]});"
+            elif method == "set_label_width":
+                code = f"if (auto gpyLabel = typeinfo_cast<CCLabelBMFont*>({variable})) gpyLabel->setWidth(static_cast<float>({args[0]}));"
+            elif method == "set_line_break_without_space":
+                code = f"if (auto gpyLabel = typeinfo_cast<CCLabelBMFont*>({variable})) gpyLabel->setLineBreakWithoutSpace({args[0]});"
+            elif method == "set_user_object":
+                key = args[0]
+                if self.infer_type(call.args[0]) == "std::string":
+                    key = "std::string(" + key + ")"
+                code = f"if ({args[1]}) {variable}->setUserObject({key}, static_cast<CCObject*>({args[1]}));"
             if method == "set_position":
                 code = f"{variable}->setPosition(CCPointMake({args[0]}, {args[1]}));"
             elif method == "set_position_x":
