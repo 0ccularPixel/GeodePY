@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Shatter-oriented UI expansion
+
+- Added native NineSlice panel, search-field and scroll-list factories.
+- Added native Geode SelectList selectors with typed Python selection callbacks.
+- Expanded ImGui theming with additional palette colors and scalar/vector style variables.
+- Added ImGui child regions, editable short text fields, string-list combos, tabs, tables, tooltips and layout helpers.
+- Added a Shatter-style list-first UI example and expanded native/ImGui documentation.
+- Added compiler regression tests for the new UI factories and widgets.
+
+
 ## 0.8.0 — Python authoring expansion
 
 - Added a Python-facing per-frame PlayLayer update decorator.
