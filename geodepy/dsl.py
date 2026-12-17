@@ -318,6 +318,57 @@ def imgui_progress_bar(fraction: float, width: float = -1.0, height: float = 0.0
     raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
 
 
+
+# ImGui layout and theming helpers. Style names are human-readable strings
+# mapped to Dear ImGui enums by the native compiler.
+def imgui_push_style_color(name: str, red: float, green: float, blue: float, alpha: float = 1.0) -> None:
+    """Push a named ImGui color (for example 'window_bg' or 'button_hovered')."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_pop_style_color(count: int = 1) -> None:
+    """Pop one or more previously pushed ImGui colors."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_push_style_var(name: str, value: float) -> None:
+    """Push a scalar ImGui style variable such as 'window_rounding' or 'frame_padding_x'."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_pop_style_var(count: int = 1) -> None:
+    """Pop one or more previously pushed ImGui style variables."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_set_next_window_pos(x: float, y: float) -> None:
+    """Set the next ImGui window position in screen coordinates."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_set_next_window_bg_alpha(alpha: float) -> None:
+    """Set the background alpha for the next ImGui window."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_text_colored(text: str, red: float, green: float, blue: float, alpha: float = 1.0) -> None:
+    """Draw text using an RGBA color."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_spacing() -> None:
+    """Add vertical spacing between ImGui items."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_indent(amount: float = 0.0) -> None:
+    """Indent following ImGui content."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_unindent(amount: float = 0.0) -> None:
+    """Remove ImGui indentation."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_bullet_text(text: str) -> None:
+    """Draw a bullet point with text."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_set_cursor_pos(x: float, y: float) -> None:
+    """Set the local cursor position in the current ImGui window."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
 def is_mod_installed(mod_id: str) -> bool:
     """Check whether a Geode mod is installed, whether or not it is loaded."""
     raise RuntimeError("GeodePy mod-integration calls are compiled into native Geode code.")
