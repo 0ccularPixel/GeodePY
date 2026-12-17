@@ -552,7 +552,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                 if (len(args) != 3 or [item.arg for item in args] != ["down", "repeat", "timestamp"]
                         or any(item.annotation is not None for item in args)):
                     raise GeodePyError(
-                        "@geodepy.on_keybind handlers must accept either no parameters or exactly (down, repeat, timestamp).",
+                        "Keybind handlers cannot declare arbitrary Python parameters; they must accept either no parameters or exactly (down, repeat, timestamp).",
                         filename=filename, line=function.lineno, code="GPY1501")
                 parameters = (("down", "bool"), ("repeat", "bool"), ("timestamp", "double"))
             keybind_handlers.append((function, setting_id, trigger, allow_repeat, parameters))
