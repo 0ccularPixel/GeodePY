@@ -33,7 +33,7 @@ def on_load():
 '''
     result = compile_source(source)
     assert [item["kind"] for item in result["ui"]] == ["sprite", "label", "button"]
-    assert 'CCSprite::create("icons/logo.png")' in result["cpp"]
+    assert 'CCSprite::create("icons/logo.png"_spr)' in result["cpp"]
     assert 'gpySprite0->setID("logo")' in result["cpp"]
     assert 'gpyNode->setVisible(false)' in result["cpp"]
     assert 'gpyNode->setScale(1.5)' in result["cpp"]
