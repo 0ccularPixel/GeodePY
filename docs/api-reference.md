@@ -54,6 +54,17 @@ window_width and window_height return Cocos2d view dimensions in points. mouse_x
 
 The random helpers use the C standard pseudo-random generator. They are not cryptographically secure and do not promise reproducible sequences.
 
+Geode utility bindings also include:
+
+~~~python
+contents = geodepy.clipboard_read()
+copied = geodepy.clipboard_write("Copied from my mod")
+geodepy.exit_game(save=True)
+geodepy.restart_game(save=True)
+~~~
+
+Clipboard reads return an empty string when unavailable; writes return success. Game exit/restart use Geode's platform-aware game utility and save game data by default. Only call exit/restart in response to an intentional user action.
+
 ## 3.6 UI state operations
 
 ~~~python
