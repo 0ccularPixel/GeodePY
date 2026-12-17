@@ -1094,7 +1094,7 @@ def ask():
     assert "#include <Geode/ui/Popup.hpp>" in cpp
     assert 'geode::createQuickPopup("Delete save?", "This cannot be undone.", "Keep", "Delete"' in cpp
     assert "gpy_confirm_confirmed(confirmed)" in cpp
-    assert "static void gpy_confirm_confirmed(bool confirmed)" in cpp
+    assert "static void gpy_confirm_confirmed(bool accepted)" in cpp
 
 
 def test_file_picker_dispatches_native_path_and_cancel_state():
