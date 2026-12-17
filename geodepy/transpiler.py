@@ -156,7 +156,7 @@ class FunctionTranspiler:
                 return "bool"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name) and node.func.value.id in self.node_handles
-                and node.func.attr == "get_string"):
+                and node.func.attr in {"get_string", "get_filter"}):
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_setting", "get_saved"} and len(node.args) == 2:
             return self.infer_type(node.args[1])
