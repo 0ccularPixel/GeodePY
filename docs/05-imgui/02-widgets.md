@@ -38,3 +38,47 @@ geodepy.imgui_pop_style_color(3)
 **Style variables:** `alpha`, `disabled_alpha`, `window_rounding`, `child_rounding`, `frame_rounding`, `popup_rounding`, `scrollbar_rounding`, `grab_rounding`, `window_border_size`, `child_border_size`, `popup_border_size`, `frame_border_size`, `indent_spacing`, `scrollbar_size`, `grab_min_size`.
 
 Always balance each push with a corresponding pop. This keeps the theme scoped to the UI you intend to style.
+
+
+## Advanced layout and navigation widgets
+
+The extended widget set supports scrollable regions, editable search text, combo selectors, tabs, tables and item tooltips:
+
+~~~python
+query = geodepy.get_saved("search-query", "")
+selected_index = 0
+indexes = ["OpenGeode", "Geode"]
+
+if geodepy.imgui_begin("Shatter"):
+    if geodepy.imgui_begin_child("results", 0, 360, True):
+        if geodepy.imgui_input_text("Search", query):
+            geodepy.set_saved("search-query", query)
+
+        if geodepy.imgui_combo("Index", selected_index, indexes):
+            geodepy.log(f"Selected index: {selected_index}")
+
+        if geodepy.imgui_begin_tab_bar("sections"):
+            if geodepy.imgui_begin_tab_item("Mods"):
+                geodepy.imgui_text("Scrollable mod results go here.")
+                geodepy.imgui_end_tab_item()
+            geodepy.imgui_end_tab_bar()
+
+        if geodepy.imgui_begin_table("mod-list", 2):
+            geodepy.imgui_table_next_row()
+            geodepy.imgui_table_next_column()
+            geodepy.imgui_text("Mod name")
+            geodepy.imgui_table_next_column()
+            geodepy.imgui_text_disabled("Version")
+            geodepy.imgui_end_table()
+        geodepy.imgui_end_child()
+geodepy.imgui_end()
+~~~
+
+- `imgui_begin_child(id, width, height, border)` / `imgui_end_child()`: scrollable child region. Always end a child after beginning it, including when its contents are clipped.
+- `imgui_input_text(label, local_string)`: edits an existing local string (up to 1023 bytes). Persist it with `get_saved` / `set_saved` or settings because draw-handler locals are recreated every frame.
+- `imgui_combo(label, selected_index, string_list)`: updates an integer local index from a local list of strings.
+- `imgui_begin_tab_bar`, `imgui_begin_tab_item`, `imgui_end_tab_item`, `imgui_end_tab_bar`: tab navigation. End a tab item only when its begin call returns true.
+- `imgui_begin_table(id, columns)`, `imgui_table_next_row()`, `imgui_table_next_column()`, `imgui_end_table()`: basic bordered, alternating-row tables.
+- `imgui_set_tooltip(text)`: tooltip for the last item. `imgui_text_disabled(text)`, `imgui_set_next_item_width(width)` and `imgui_dummy(width, height)` are small layout helpers.
+
+The input helper uses a fixed 1024-byte native buffer. It is suitable for short search strings, not large text documents. Keep begin/end pairs balanced: child, tab-bar, tab-item and table scopes must be closed correctly.
