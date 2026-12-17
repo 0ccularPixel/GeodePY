@@ -207,7 +207,7 @@ class FunctionTranspiler:
     def _is_node_handle_expression(self, node: ast.expr) -> bool:
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file"}):
+                and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view"}):
             return True
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
