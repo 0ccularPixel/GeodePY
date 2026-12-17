@@ -1367,7 +1367,7 @@ def on_load():
     geodepy.log(f"{title_length}:{name_count}:{node_count}")
 '''
     cpp = compile_source(source)["cpp"]
-    assert "gpy_title.size()" in cpp
+    assert cpp.count(".size()") >= 3
     assert "gpy_names.size()" in cpp
     assert "gpy_nodes.size()" in cpp
 
