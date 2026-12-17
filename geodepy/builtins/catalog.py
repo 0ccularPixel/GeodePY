@@ -365,3 +365,15 @@ BUILTIN_APIS.update({
     "geodepy.node.set_slider_percent": {"kind": "method", "cpp": "geode::SliderNode::setPercent", "signature": "node.set_slider_percent(value)", "description": "Set the slider's normalized percentage.", "supported_by_prototype": True},
     "geodepy.node.set_slider_snap_step": {"kind": "method", "cpp": "geode::SliderNode::setSnapStep", "signature": "node.set_slider_snap_step(value)", "description": "Set the slider snap interval.", "supported_by_prototype": True},
 })
+
+ 
+# CCLayer input configuration bindings.
+BUILTIN_APIS.update({
+    "geodepy.node.set_touch_enabled": {"kind": "method", "cpp": "CCLayer::setTouchEnabled", "signature": "node.set_touch_enabled(enabled: bool)", "description": "Enable or disable layer touch input.", "supported_by_prototype": True},
+    "geodepy.node.set_keyboard_enabled": {"kind": "method", "cpp": "CCLayer::setKeyboardEnabled", "signature": "node.set_keyboard_enabled(enabled: bool)", "description": "Enable or disable layer keyboard input.", "supported_by_prototype": True},
+    "geodepy.node.set_mouse_enabled": {"kind": "method", "cpp": "CCLayer::setMouseEnabled", "signature": "node.set_mouse_enabled(enabled: bool)", "description": "Enable or disable layer mouse input.", "supported_by_prototype": True},
+    "geodepy.node.set_keypad_enabled": {"kind": "method", "cpp": "CCLayer::setKeypadEnabled", "signature": "node.set_keypad_enabled(enabled: bool)", "description": "Enable or disable layer keypad input.", "supported_by_prototype": True},
+    "geodepy.node.set_accelerometer_enabled": {"kind": "method", "cpp": "CCLayer::setAccelerometerEnabled", "signature": "node.set_accelerometer_enabled(enabled: bool)", "description": "Enable or disable layer accelerometer input.", "supported_by_prototype": True},
+    "geodepy.node.set_touch_priority": {"kind": "method", "cpp": "CCLayer::setTouchPriority", "signature": "node.set_touch_priority(priority: int)", "description": "Set layer touch dispatch priority.", "supported_by_prototype": True},
+    "geodepy.node.set_accelerometer_interval": {"kind": "method", "cpp": "CCLayer::setAccelerometerInterval", "signature": "node.set_accelerometer_interval(seconds: float)", "description": "Set the accelerometer update interval.", "supported_by_prototype": True},
+})
