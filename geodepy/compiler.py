@@ -738,6 +738,14 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "notify")
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/ui/Notification.hpp>")
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, name)
+           for function in functions for node in ast.walk(function)
+           for name in ("get_game_variable", "set_game_variable", "get_int_game_variable", "set_int_game_variable")):
+        generated.append("#include <Geode/binding/GameManager.hpp>")
+    if any(isinstance(node, ast.Call) and _is_geodepy_call(node, name)
+           for function in functions for node in ast.walk(function)
+           for name in ("get_current_percent", "get_current_percent_int", "is_gameplay_active", "is_practice_mode", "get_player_x", "get_player_y", "get_player_speed", "is_player_dead", "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer")):
+        generated.extend(["#include <Geode/binding/PlayLayer.hpp>", "#include <Geode/binding/PlayerObject.hpp>"])
     if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_mod_name", "get_mod_version", "get_mod_description", "get_mod_developers", "get_game_version", "get_geode_version", "get_all_mods_count", "get_launch_flag"}
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/loader/Loader.hpp>")
