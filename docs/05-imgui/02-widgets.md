@@ -93,3 +93,40 @@ geodepy.imgui_push_style_var_vec2("item_spacing", 8, 7)
 ~~~
 
 Supported vector names: `window_padding`, `frame_padding`, `item_spacing`, `item_inner_spacing`, `cell_padding`, `touch_extra_padding`, `button_text_align`, and `selectable_text_align`. Additional named palette colors include table header/borders/row backgrounds, navigation highlight and modal dim background.
+
+
+## Advanced selection and color controls
+
+The extended input API includes placeholder search fields, selectable rows, radio groups and an RGB editor:
+
+~~~python
+query = "mods"
+active_index = 0
+accent_red = 0.42
+accent_green = 0.25
+accent_blue = 0.62
+
+if geodepy.imgui_input_text_hint("##search", "Search mods...", query):
+    geodepy.set_saved("query", query)
+
+if geodepy.imgui_selectable("Example Mod", False):
+    geodepy.log("Row selected")
+
+if geodepy.imgui_radio_button("OpenGeode", active_index, 0):
+    geodepy.set_saved("selected-index", active_index)
+if geodepy.imgui_radio_button("Geode", active_index, 1):
+    geodepy.set_saved("selected-index", active_index)
+
+if geodepy.imgui_color_edit3("Accent", accent_red, accent_green, accent_blue):
+    geodepy.log("Accent changed")
+~~~
+
+- `imgui_input_text_hint(label, hint, local_string)` adds a placeholder without changing the fixed 1024-byte input buffer.
+- `imgui_selectable(label, selected=False)` draws a full-width selectable row and returns whether it was clicked. Use persistent state to remember which row is selected.
+- `imgui_radio_button(label, selected_index, value)` updates the local integer when clicked.
+- `imgui_color_edit3(label, red, green, blue)` edits three existing local float variables in place.
+- `imgui_set_next_window_size_constraints(min_w, min_h, max_w, max_h)` constrains a window's next size.
+- `imgui_begin_disabled(condition=True)` / `imgui_end_disabled()` scopes disabled controls.
+- `imgui_push_id(value)` / `imgui_pop_id()` scopes IDs when rendering repeated labels.
+
+Always pair begin/end and push/pop calls. A selected row is only UI state; it does not automatically change a Geode Loader setting or active index. For Shatter, keep the highlighted index separate from the active index and only change the latter when the user presses **Use** and the actual Geode index-switch operation succeeds.
