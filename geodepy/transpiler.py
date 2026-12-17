@@ -1651,7 +1651,7 @@ class FunctionTranspiler:
             "get_game_variable", "set_game_variable", "get_int_game_variable", "set_int_game_variable",
             "get_current_percent", "get_current_percent_int", "is_gameplay_active", "is_practice_mode",
             "get_player_x", "get_player_y", "get_player_speed", "is_player_dead",
-            "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer", "get_player_icon", "set_player_icon", "get_player_color", "set_player_color", "get_player_glow", "set_player_glow", "get_player_trail", "set_player_trail", "get_player_ship_trail", "set_player_ship_trail", "get_player_ship_fire", "get_player_death_effect", "set_player_death_effect", "get_player_jetpack", "set_player_jetpack",
+            "is_player_on_ground", "is_player_dashing", "is_player_flying", "is_player_platformer", "get_player_icon", "set_player_icon", "get_player_color", "set_player_color", "get_player_glow", "set_player_glow", "get_player_trail", "set_player_trail", "set_player_ship_trail", "get_player_ship_fire", "get_player_death_effect", "set_player_death_effect", "get_player_jetpack", "set_player_jetpack",
         }:
             return [indent + self.expression(call) + ";"]
         if name == "set_mouse_position":
