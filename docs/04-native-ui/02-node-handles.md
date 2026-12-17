@@ -266,3 +266,11 @@ For nodes created with geodepy.nine_slice(), use:
 - `set_repeat_center(enabled)` and `repeat_center()`.
 
 These map to Geode's NineSlice methods and are runtime-type-checked.
+
+ 
+TextInput cursor and selection helpers:
+
+- `set_cursor_pos(position)` and `cursor_pos()` control and inspect the caret position.
+- `set_selection(start, end)` selects a text range.
+- `selected_text()` returns the currently selected text as a Python string.
+- `is_focused()` reports whether the TextInput currently has keyboard focus.
