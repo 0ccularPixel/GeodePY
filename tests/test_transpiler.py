@@ -871,6 +871,50 @@ def on_load():
     assert "isFlying()" in cpp
 
 
+def test_native_player_profile_apis_compile():
+    source = '''
+import geodepy
+geodepy.name = "Native profile APIs"
+geodepy.id = "test.native-profile-apis"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Profile", on_click=profile)
+@geodepy.on_click
+def profile():
+    cube = geodepy.get_player_icon("cube")
+    wave = geodepy.get_player_icon("wave")
+    geodepy.set_player_icon("ufo", 4)
+    primary = geodepy.get_player_color(1)
+    geodepy.set_player_color(2, 7)
+    glow = geodepy.get_player_glow()
+    geodepy.set_player_glow(True)
+    trail = geodepy.get_player_trail()
+    geodepy.set_player_trail(3)
+    ship_trail = geodepy.get_player_ship_trail()
+    geodepy.set_player_ship_trail(2)
+    fire = geodepy.get_player_ship_fire()
+    geodepy.set_player_ship_fire(1)
+    death = geodepy.get_player_death_effect()
+    geodepy.set_player_death_effect(5)
+    jetpack = geodepy.get_player_jetpack()
+    geodepy.set_player_jetpack(2)
+    geodepy.log(f"{cube} {wave} {primary} {glow} {trail} {ship_trail} {fire} {death} {jetpack}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "native_profile_apis.py")["cpp"]
+    assert "getPlayerFrame()" in cpp
+    assert "getPlayerDart()" in cpp
+    assert "setPlayerBird" in cpp
+    assert "getPlayerColor2()" in cpp
+    assert "setPlayerColor2" in cpp
+    assert "getPlayerGlow()" in cpp
+    assert "setPlayerShipStreak" in cpp
+    assert "getPlayerDeathEffect()" in cpp
+    assert "setPlayerJetpack" in cpp
+
+
 def test_native_loader_and_mod_metadata_apis_compile():
     source = '''
 import geodepy
