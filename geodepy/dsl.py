@@ -384,6 +384,46 @@ def is_mod_installed(mod_id: str) -> bool:
     raise RuntimeError("GeodePy mod-integration calls are compiled into native Geode code.")
 
 
+def get_mod_name(mod_id: str) -> str:
+    """Get an installed mod's display name, or an empty string if it is missing."""
+    raise RuntimeError("GeodePy mod metadata calls are compiled into native Geode code.")
+
+
+def get_mod_version(mod_id: str) -> str:
+    """Get an installed mod's version string, or an empty string if it is missing."""
+    raise RuntimeError("GeodePy mod metadata calls are compiled into native Geode code.")
+
+
+def get_mod_description(mod_id: str) -> str:
+    """Get an installed mod's description, or an empty string if it is missing."""
+    raise RuntimeError("GeodePy mod metadata calls are compiled into native Geode code.")
+
+
+def get_mod_developers(mod_id: str) -> list[str]:
+    """Get an installed mod's developer names as a native string list."""
+    raise RuntimeError("GeodePy mod metadata calls are compiled into native Geode code.")
+
+
+def get_game_version() -> str:
+    """Get the running Geometry Dash version."""
+    raise RuntimeError("GeodePy loader calls are compiled into native Geode code.")
+
+
+def get_geode_version() -> str:
+    """Get the running Geode version."""
+    raise RuntimeError("GeodePy loader calls are compiled into native Geode code.")
+
+
+def get_all_mods_count() -> int:
+    """Get the number of installed Geode mods."""
+    raise RuntimeError("GeodePy loader calls are compiled into native Geode code.")
+
+
+def get_launch_flag(name: str) -> bool:
+    """Read a Geode launch flag by name."""
+    raise RuntimeError("GeodePy loader calls are compiled into native Geode code.")
+
+
 def on_keybind(setting_id: str):
     """Register a native callback for a Geode keybind setting ID."""
     def decorate(function: F) -> F:
