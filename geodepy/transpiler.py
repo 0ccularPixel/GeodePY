@@ -301,6 +301,8 @@ class FunctionTranspiler:
         parts.reverse()
         if current.id == "geodepy" and len(parts) == 3 and parts[0] == "node_ids":
             layer_name, attribute = parts[1], parts[2]
+        elif current.id == "geodepy" and len(parts) == 2:
+            layer_name, attribute = parts
         elif current.id in self.node_id_aliases and len(parts) == 2:
             layer_name, attribute = parts
         else:
@@ -370,6 +372,13 @@ class FunctionTranspiler:
             variable = self.locals[node.func.value.id]
             getters = {
                 "is_toggled": f"(typeinfo_cast<CCMenuItemToggler*>({variable}) && typeinfo_cast<CCMenuItemToggler*>({variable})->isToggled())",
+                "button_enabled": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton && gpyButton->isEnabled(); }}())",
+                "button_selected": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton && gpyButton->isSelected(); }}())",
+                "button_touch_multiplier": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getTouchMultiplier() : 1.f; }}())",
+                "button_scale_multiplier": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getScaleMultiplier() : 1.f; }}())",
+                "button_touch_priority": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getTouchPriority() : 0; }}())",
+                "button_drag_cancel_distance": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getDragCancelDistance() : 0.f; }}())",
+                "button_is_swallowing_touches": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton && gpyButton->isSwallowingTouches(); }}())",
                 "is_visible": f"({variable} && {variable}->isVisible())",
                 "is_running": f"({variable} && {variable}->isRunning())",
                 "is_ignore_anchor_point_for_position": f"({variable} && {variable}->isIgnoreAnchorPointForPosition())",
@@ -665,6 +674,20 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
                 return "CCSprite::createWithSpriteFrameName(" + _cpp_string(node.args[0].value) + ")"
+            if name == "button_node":
+                if len(node.args) not in {2, 3} or node.keywords:
+                    self.fail("geodepy.button_node expects text, an @geodepy.on_button callback and an optional font name.", node)
+                callback_node = node.args[1]
+                if not isinstance(callback_node, ast.Name):
+                    self.fail("geodepy.button_node callback must be a named @geodepy.on_button handler.", callback_node)
+                callback = re.sub(r"[^A-Za-z0-9_]", "_", callback_node.id)
+                text_value = self.expression(node.args[0])
+                if self.infer_type(node.args[0]) == "std::string":
+                    text_value += ".c_str()"
+                font_node = node.args[2] if len(node.args) == 3 else ast.Constant("bigFont.fnt")
+                if not isinstance(font_node, ast.Constant) or not isinstance(font_node.value, str):
+                    self.fail("geodepy.button_node font must be a literal string.", font_node)
+                return "geode::Button::createWithLabel(std::string(" + text_value + "), " + _cpp_string(font_node.value) + ", [](geode::Button*) { gpy_button_" + callback + "(); })"
             if name == "slider_node":
                 if len(node.args) not in {4, 5} or node.keywords:
                     self.fail("geodepy.slider_node expects minimum, maximum, value, @geodepy.on_slider_change callback and optional alt flag.", node)
@@ -1134,7 +1157,7 @@ class FunctionTranspiler:
                         "set_overflow_mode": 1, "set_stencil": 1,
                         "set_multiline": 1, "set_wrap": 1, "set_password_mode": 1,
                         "set_display_emojis": 1, "set_placeholder_scale": 1,
-                        "set_scale_multiplier": 1, "set_touch_enabled": 1, "set_keyboard_enabled": 1, "set_mouse_enabled": 1, "set_keypad_enabled": 1, "set_accelerometer_enabled": 1, "set_touch_priority": 1, "set_accelerometer_interval": 1, "set_cursor_pos": 1, "set_selection": 2, "set_inset_top": 1, "set_inset_right": 1, "set_inset_bottom": 1, "set_inset_left": 1, "set_nine_slice_scale_multiplier": 1, "set_slider_min": 1, "set_slider_max": 1, "set_slider_value": 1, "set_slider_percent": 1, "set_slider_snap_step": 1, "set_text_input_precision": 1, "set_label_precision": 1, "set_slider_touch_priority": 1, "link_text_input": 2, "link_label": 2, "set_slider_enabled": 1, "set_slider_read_only": 1, "set_slider_bypass": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
+                        "set_scale_multiplier": 1, "set_button_touch_priority": 1, "set_touch_multiplier": 1, "set_button_selected_duration": 1, "set_button_unselected_duration": 1, "set_swallow_touches": 1, "set_drag_cancel_distance": 1, "set_move_offset": 2, "set_button_animation": 1, "set_button_enabled": 1, "set_keyboard_enabled": 1, "set_mouse_enabled": 1, "set_keypad_enabled": 1, "set_accelerometer_enabled": 1, "set_touch_priority": 1, "set_accelerometer_interval": 1, "set_cursor_pos": 1, "set_selection": 2, "set_inset_top": 1, "set_inset_right": 1, "set_inset_bottom": 1, "set_inset_left": 1, "set_nine_slice_scale_multiplier": 1, "set_slider_min": 1, "set_slider_max": 1, "set_slider_value": 1, "set_slider_percent": 1, "set_slider_snap_step": 1, "set_text_input_precision": 1, "set_label_precision": 1, "set_slider_touch_priority": 1, "link_text_input": 2, "link_label": 2, "set_slider_enabled": 1, "set_slider_read_only": 1, "set_slider_bypass": 1, "set_order_of_arrival": 1, "set_label_alignment": 1, "set_label_width": 1, "set_line_break_without_space": 1, "set_user_object": 2, "enable_touch_clipping": 1,
                         "enable_scroll_clipping": 1, "set_stealing_touches": 1,
                         "set_cancel_touch_limit": 1}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "unlink_text_input", "unlink_label", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup", "hide_background"}:
@@ -1427,6 +1450,17 @@ class FunctionTranspiler:
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setPlaceholderScale(static_cast<float>({args[0]}));"
             elif method == "set_scale_multiplier":
                 code = f"if (auto gpyButton = typeinfo_cast<geode::Button*>({variable})) gpyButton->setScaleMultiplier(static_cast<float>({args[0]}));"
+            elif method in {"set_button_touch_priority", "set_touch_multiplier", "set_button_selected_duration", "set_button_unselected_duration", "set_swallow_touches", "set_drag_cancel_distance", "set_button_enabled"}:
+                setters = {"set_button_touch_priority": "setTouchPriority", "set_touch_multiplier": "setTouchMultiplier", "set_button_selected_duration": "setSelectedDuration", "set_button_unselected_duration": "setUnselectedDuration", "set_swallow_touches": "setSwallowTouches", "set_drag_cancel_distance": "setDragCancelDistance", "set_button_enabled": "setEnabled"}
+                code = f"if (auto gpyButton = typeinfo_cast<geode::Button*>({variable})) gpyButton->{setters[method]}({args[0]});"
+            elif method == "set_move_offset":
+                code = f"if (auto gpyButton = typeinfo_cast<geode::Button*>({variable})) gpyButton->setMoveOffset(CCPointMake(static_cast<float>({args[0]}), static_cast<float>({args[1]})));"
+            elif method == "set_button_animation":
+                animation_node = call.args[0]
+                animations = {"none": "geode::Button::AnimationType::None", "scale": "geode::Button::AnimationType::Scale", "move": "geode::Button::AnimationType::Move"}
+                if not isinstance(animation_node, ast.Constant) or animation_node.value not in animations:
+                    self.fail("node.set_button_animation() expects 'none', 'scale', or 'move'.", node)
+                code = f"if (auto gpyButton = typeinfo_cast<geode::Button*>({variable})) gpyButton->setAnimationType({animations[animation_node.value]});"
             elif method == "enable_touch_clipping":
                 code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) gpyScroll->enableTouchClipping({args[0]});"
             elif method == "enable_scroll_clipping":
