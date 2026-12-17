@@ -2254,15 +2254,18 @@ class FunctionTranspiler:
                 step_node = statement.iter.args[2] if len(args) == 3 else ast.Constant(1)
                 target = self.cpp_name(statement.target.id)
                 if len(args) < 3:
-                    lines.append(indent + f"for ({target} = {start}; {target} < {stop}; ++{target}) {{")
+                    lines.append(indent + f"for ({target} = {start}; {target} < {stop}; {target} += 1) {{")
                     lines.extend(self.statements(statement.body, level + 1))
                     lines.append(indent + "}")
-                elif isinstance(step_node, ast.Constant) and isinstance(step_node.value, int):
-                    if step_node.value == 0:
+                elif (isinstance(step_node, ast.Constant) and isinstance(step_node.value, int)) or (
+                        isinstance(step_node, ast.UnaryOp) and isinstance(step_node.op, ast.USub)
+                        and isinstance(step_node.operand, ast.Constant) and isinstance(step_node.operand.value, int)):
+                    literal_step = -step_node.operand.value if isinstance(step_node, ast.UnaryOp) else step_node.value
+                    if literal_step == 0:
                         self.fail("range() step cannot be zero.", statement)
-                    step_value = abs(step_node.value)
-                    comparator = ">" if step_node.value < 0 else "<"
-                    increment = (" -= " if step_node.value < 0 else " += ") + str(step_value)
+                    step_value = abs(literal_step)
+                    comparator = ">" if literal_step < 0 else "<"
+                    increment = (" -= " if literal_step < 0 else " += ") + str(step_value)
                     lines.append(indent + f"for ({target} = {start}; {target} {comparator} {stop}; {target}{increment}) {{")
                     lines.extend(self.statements(statement.body, level + 1))
                     lines.append(indent + "}")
