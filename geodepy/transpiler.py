@@ -162,7 +162,7 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view"}:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view", "selector"}:
             return "CCNode*"
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
@@ -582,6 +582,18 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
                 return "CCSprite::createWithSpriteFrameName(" + _cpp_string(node.args[0].value) + ")"
+            if name == "selector":
+                if len(node.args) != 3 or node.keywords:
+                    self.fail("geodepy.selector expects width, a local string list and an @geodepy.on_select callback.", node)
+                items_node, callback_node = node.args[1], node.args[2]
+                if not isinstance(items_node, ast.Name) or self.infer_type(items_node) != "std::vector<std::string>":
+                    self.fail("geodepy.selector items must be an existing local string list.", items_node)
+                if not isinstance(callback_node, ast.Name):
+                    self.fail("geodepy.selector callback must be a named @geodepy.on_select function.", callback_node)
+                callback = re.sub(r"[^A-Za-z0-9_]", "_", callback_node.id)
+                return ("geode::SelectList<std::string>::create(static_cast<float>(" + self.expression(node.args[0]) +
+                        "), " + self.expression(items_node) + ", [](std::string const& value, size_t index) { gpy_select_change_" +
+                        callback + "(value, index); })")
             if name == "panel":
                 if len(node.args) not in {3, 4} or node.keywords:
                     self.fail("geodepy.panel expects texture, width, height and optional inset.", node)
