@@ -746,3 +746,41 @@ def on_select(function: F) -> F:
 def selector(width: float, items: list[str], on_change: Callable | str):
     """Create a native Geode SelectList from strings and call a decorated on_select handler."""
     raise RuntimeError("GeodePy native UI factories are compiled into C++.")
+
+
+# More ImGui controls for polished, data-driven interfaces.
+def imgui_input_text_hint(label: str, hint: str, value: str) -> bool:
+    """Edit a local string with a placeholder hint."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_selectable(label: str, selected: bool = False) -> bool:
+    """Draw a selectable row; returns True when clicked."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_radio_button(label: str, selected_index: int, value: int) -> bool:
+    """Draw a radio option and update the local selected index when clicked."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_color_edit3(label: str, red: float, green: float, blue: float) -> bool:
+    """Edit three existing local float variables as an RGB color."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_set_next_window_size_constraints(min_width: float, min_height: float, max_width: float, max_height: float) -> None:
+    """Set minimum and maximum dimensions for the next ImGui window."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_begin_disabled(disabled: bool = True) -> None:
+    """Begin a disabled ImGui region; pair with imgui_end_disabled."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_end_disabled() -> None:
+    """End a disabled ImGui region."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_push_id(value: str) -> None:
+    """Push a string ID scope to prevent repeated widget-label collisions."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
+
+def imgui_pop_id() -> None:
+    """Pop the most recent ImGui ID scope."""
+    raise RuntimeError("GeodePy ImGui calls are compiled into native C++.")
