@@ -161,10 +161,12 @@ class FunctionTranspiler:
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in self.node_handles):
-            if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector"}:
+            if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector", "parent"}:
                 return "CCNode*"
-            if node.func.attr in {"has_ancestor", "get_user_flag"}:
+            if node.func.attr in {"has_ancestor", "get_user_flag", "is_ignore_anchor_point_for_position"}:
                 return "bool"
+            if node.func.attr == "vertex_z":
+                return "double"
             if node.func.attr == "get_id":
                 return "std::string"
             if node.func.attr in {"is_toggled", "is_visible", "is_running",
@@ -204,7 +206,7 @@ class FunctionTranspiler:
         return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in self.node_handles
-                and node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector"})
+                and node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector", "parent"})
 
     def _collect(self, statements: list[ast.stmt]):
         for statement in statements:
@@ -337,6 +339,8 @@ class FunctionTranspiler:
                 "is_toggled": f"(typeinfo_cast<CCMenuItemToggler*>({variable}) && typeinfo_cast<CCMenuItemToggler*>({variable})->isToggled())",
                 "is_visible": f"({variable} && {variable}->isVisible())",
                 "is_running": f"({variable} && {variable}->isRunning())",
+                "is_ignore_anchor_point_for_position": f"({variable} && {variable}->isIgnoreAnchorPointForPosition())",
+                "vertex_z": f"({variable} ? {variable}->getVertexZ() : 0.f)",
                 "position_x": f"({variable} ? {variable}->getPositionX() : 0.f)",
                 "position_y": f"({variable} ? {variable}->getPositionY() : 0.f)",
                 "scale": f"({variable} ? {variable}->getScale() : 1.f)",
@@ -375,6 +379,10 @@ class FunctionTranspiler:
                 if node.func.attr == "query_selector":
                     return f"({variable} ? {variable}->querySelector({argument}) : nullptr)"
                 return f"({variable} && {variable}->getChildren() && static_cast<unsigned long>({argument}) < {variable}->getChildrenCount() ? static_cast<CCNode*>({variable}->getChildren()->objectAtIndex(static_cast<unsigned int>({argument}))) : nullptr)"
+            if node.func.attr == "parent":
+                if node.args or node.keywords:
+                    self.fail("node.parent() expects no arguments.", node)
+                return f"({variable} ? {variable}->getParent() : nullptr)"
             if node.func.attr == "has_ancestor":
                 if len(node.args) != 1 or node.keywords:
                     self.fail("node.has_ancestor() expects one node argument.", node)
@@ -773,7 +781,7 @@ class FunctionTranspiler:
                         "tint_to_eased": 5, "set_flip": 2}.get(method, 1)
             if method in {"remove", "stop_actions", "focus", "unfocus", "scroll_to_top", "remove_all_children", "update_layout", "sort_children", "cleanup"}:
                 expected = 0
-            if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit", "remove_child", "remove_child_by_tag", "remove_child_by_id", "set_user_flag", "set_scale_x", "set_scale_y", "set_rotation_x", "set_rotation_y", "set_skew_x", "set_skew_y", "set_tag", "set_cascade_opacity", "set_cascade_color"}:
+            if method in {"fade_in", "fade_out", "scroll_to_from_top", "set_string", "set_filter", "set_max_char_count", "set_repeat_center", "enable_scroll_wheel", "set_default_list_layout", "set_placeholder", "set_label", "set_enabled", "set_numeric_mode", "set_multiline", "set_wrap", "set_password_mode", "set_display_emojis", "set_font_scale", "set_placeholder_scale", "set_scale_multiplier", "enable_touch_clipping", "enable_scroll_clipping", "set_stealing_touches", "set_cancel_touch_limit", "remove_child", "remove_child_by_tag", "remove_child_by_id", "set_user_flag", "set_scale_x", "set_scale_y", "set_rotation_x", "set_rotation_y", "set_skew_x", "set_skew_y", "set_tag", "set_cascade_opacity", "set_cascade_color", "set_position_x", "set_position_y", "set_vertex_z", "apply_scale", "ignore_anchor_point_for_position"}:
                 expected = 1
             if method == "add_child":
                 if len(args) not in {1, 2, 3}:
@@ -787,12 +795,24 @@ class FunctionTranspiler:
                 if len(args) not in {1, 2}:
                     self.fail("node.set_user_flag() expects an ID and optional enabled state.", node)
                 expected = len(args)
-            if method == "set_scroll_content_size":
+            if method in {"set_scroll_content_size", "offset_position"}:
                 expected = 2
             if len(args) != expected:
                 self.fail(f"node.{method}() expects {expected} argument(s).", node)
             if method == "set_position":
                 code = f"{variable}->setPosition(CCPointMake({args[0]}, {args[1]}));"
+            elif method == "set_position_x":
+                code = f"{variable}->setPositionX(static_cast<float>({args[0]}));"
+            elif method == "set_position_y":
+                code = f"{variable}->setPositionY(static_cast<float>({args[0]}));"
+            elif method == "set_vertex_z":
+                code = f"{variable}->setVertexZ(static_cast<float>({args[0]}));"
+            elif method == "offset_position":
+                code = f"{variable}->offsetPosition(static_cast<float>({args[0]}), static_cast<float>({args[1]}));"
+            elif method == "apply_scale":
+                code = f"{variable}->applyScale(static_cast<float>({args[0]}));"
+            elif method == "ignore_anchor_point_for_position":
+                code = f"{variable}->ignoreAnchorPointForPosition({args[0]});"
             elif method == "set_scale":
                 code = f"{variable}->setScale({args[0]});"
             elif method == "set_scale_xy":
