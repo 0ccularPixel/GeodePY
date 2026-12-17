@@ -918,3 +918,37 @@ def route_request(url: str) -> str:
     assert 'getSavedValue<std::string>("api-source"' in cpp
     assert 'setSavedValue<std::string>("api-source"' in cpp
     assert "gpyText.replace(" in cpp
+
+ 
+def test_ccnode_sprite_and_bitmap_label_sdk_bindings_compile():
+    source = '''
+import geodepy
+geodepy.name = "Core SDK Bindings"
+geodepy.id = "test.core-sdk-bindings"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
+    root = geodepy.container()
+    child = geodepy.sprite_node("GJ_button_01.png")
+    root.set_order_of_arrival(4)
+    root.set_user_object("saved-child", child)
+    found = root.get_user_object("saved-child")
+    label = geodepy.label_node("Hello")
+    label.set_label_alignment("center")
+    label.set_label_width(180)
+    label.set_line_break_without_space(True)
+    flipped = child.is_flip_x()
+    order = root.order_of_arrival()
+    width = root.scaled_content_width()
+    geodepy.log(f"{found} {flipped} {order} {width}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    for expected in ("setOrderOfArrival", "setUserObject", "getUserObject",
+                     "setAlignment(kCCTextAlignmentCenter)", "setWidth",
+                     "setLineBreakWithoutSpace", "isFlipX", "getScaledContentSize"):
+        assert expected in cpp
