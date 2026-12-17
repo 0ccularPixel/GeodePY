@@ -317,3 +317,15 @@ BUILTIN_APIS.update({
     "geodepy.node.set_cancel_touch_limit": {"kind": "method", "cpp": "geode::ScrollLayer::setCancelTouchLimit", "signature": "node.set_cancel_touch_limit(limit)", "description": "Set ScrollLayer's touch-cancel threshold.", "supported_by_prototype": True},
     "geodepy.node.set_scale_multiplier": {"kind": "method", "cpp": "geode::Button::setScaleMultiplier", "signature": "node.set_scale_multiplier(multiplier)", "description": "Set Geode Button hover/press scale multiplier.", "supported_by_prototype": True},
 })
+
+BUILTIN_APIS.update({
+    "geodepy.node.set_overflow_mode": {"kind": "method", "cpp": "geode::TextInput::setOverflowMode", "signature": "node.set_overflow_mode('clip' | 'scale')", "description": "Configure TextInput overflow handling.", "supported_by_prototype": True},
+    "geodepy.node.get_filter": {"kind": "method", "cpp": "geode::TextInput::getFilter", "signature": "node.get_filter() -> str", "description": "Read the TextInput character filter.", "supported_by_prototype": True},
+    "geodepy.node.scroll_from_top": {"kind": "method", "cpp": "geode::ScrollLayer::getScrollFromTop", "signature": "node.scroll_from_top() -> float", "description": "Read the ScrollLayer's vertical scroll offset.", "supported_by_prototype": True},
+    "geodepy.node.cancel_touch_limit": {"kind": "method", "cpp": "geode::ScrollLayer::getCancelTouchLimit", "signature": "node.cancel_touch_limit() -> float", "description": "Read the ScrollLayer touch-cancel threshold.", "supported_by_prototype": True},
+    "geodepy.node.is_stealing_touches": {"kind": "method", "cpp": "geode::ScrollLayer::isStealingTouches", "signature": "node.is_stealing_touches() -> bool", "description": "Read ScrollLayer touch-stealing state.", "supported_by_prototype": True},
+    "geodepy.node.has_touch_clipping": {"kind": "method", "cpp": "geode::ScrollLayer::hasTouchClipping", "signature": "node.has_touch_clipping() -> bool", "description": "Read ScrollLayer touch clipping state.", "supported_by_prototype": True},
+    "geodepy.node.has_scroll_clipping": {"kind": "method", "cpp": "geode::ScrollLayer::hasScrollClipping", "signature": "node.has_scroll_clipping() -> bool", "description": "Read ScrollLayer content clipping state.", "supported_by_prototype": True},
+    "geodepy.node.get_stencil": {"kind": "method", "cpp": "geode::ScrollLayer::getStencil", "signature": "node.get_stencil() -> CCNode*", "description": "Retrieve the ScrollLayer clipping stencil.", "supported_by_prototype": True},
+    "geodepy.node.set_stencil": {"kind": "method", "cpp": "geode::ScrollLayer::setStencil", "signature": "node.set_stencil(stencil)", "description": "Assign the ScrollLayer clipping stencil node.", "supported_by_prototype": True},
+})
