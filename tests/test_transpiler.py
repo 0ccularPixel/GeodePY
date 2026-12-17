@@ -395,3 +395,16 @@ geodepy.set_mouse_position(x, y)
     assert "geode::cocos::getMousePos().x" in cpp
     assert "geode::cocos::getMousePos().y" in cpp
     assert "geode::cocos::setMousePos(CCPointMake(gpy_x, gpy_y))" in cpp
+
+
+def test_geode_clipboard_and_game_controls():
+    cpp = _compile("""
+contents = geodepy.clipboard_read()
+written = geodepy.clipboard_write(contents)
+geodepy.exit_game(False)
+geodepy.restart_game()
+""")
+    assert "geode::utils::clipboard::read()" in cpp
+    assert "geode::utils::clipboard::write(gpy_contents)" in cpp
+    assert "geode::utils::game::exit(false)" in cpp
+    assert "geode::utils::game::restart(true)" in cpp
