@@ -214,3 +214,17 @@ TextInput styling is also exposed through `set_text_color(r, g, b, a)`, `set_pla
 
 
 Additional ScrollLayer inspection is available with `scroll_from_top()`, `cancel_touch_limit()`, `is_stealing_touches()`, `has_touch_clipping()`, `has_scroll_clipping()`, and `get_stencil()`; `set_stencil(node)` assigns a clipping stencil. TextInput overflow behaviour can be set with `set_overflow_mode("clip" | "scale")`, and the active character filter can be read with `get_filter()`.
+
+ 
+### Additional core Cocos2d bindings
+
+The node handle also exposes:
+
+- Ordering and geometry inspection: `order_of_arrival()`, `scaled_content_width()`, `scaled_content_height()`, `anchor_point_in_points_x()`, and `anchor_point_in_points_y()`.
+- Ordering mutation: `set_order_of_arrival(value)`.
+- Sprite state: `is_flip_x()` and `is_flip_y()`.
+- Menu item state: `is_selected()`.
+- Bitmap-font label layout: `set_label_alignment("left" | "center" | "right")`, `set_label_width(width)`, and `set_line_break_without_space(enabled)`.
+- Keyed node user objects: `set_user_object(key, node)` and `get_user_object(key)`.
+
+These methods are runtime-type-checked where they depend on a specific node subclass. The keyed user-object helpers are intended for storing other Cocos2d nodes, not arbitrary Python values.
