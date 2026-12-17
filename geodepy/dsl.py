@@ -794,3 +794,13 @@ def on_web_request(function: F) -> F:
     Use get_saved/set_saved for persistent routing preferences.
     """
     return _mark("WebRequestIntercept", function)
+
+ 
+def on_slider_change(function: F) -> F:
+    """Mark a callback receiving the current float value of a native Geode slider."""
+    return _mark("SliderChange", function)
+
+
+def slider_node(minimum: float, maximum: float, value: float, callback: F, alt: bool = False):
+    """Create a native Geode SliderNode and bind its drag callback."""
+    raise RuntimeError("GeodePy slider creation is compiled into native Geode code.")
