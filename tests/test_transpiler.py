@@ -773,3 +773,53 @@ def test_index_switcher_example_compiles():
     assert 'gpy_register_index("open-geode", "https://open-geode.ir");' in cpp
     assert "gpy_get_active_index()" in cpp
     assert "gpy_set_active_index(\"open-geode\")" in cpp
+
+
+def test_extended_node_handle_type_checks_sprite_and_label_operations():
+    source = '''
+import geodepy
+geodepy.name = "Node Extensions"
+geodepy.id = "test.node-extensions"
+@geodepy.on_menu
+def menu():
+    item = geodepy.sprite_node("GJ_button_01.png")
+    item.set_flip_x(True)
+    item.set_flip_y(False)
+    item.set_sprite_frame("GJ_button_02.png")
+    is_sprite = item.is_sprite()
+    is_label = item.is_label()
+    count = item.get_child_count()
+    red = item.color_red()
+    geodepy.log(f"{is_sprite} {is_label} {count} {red}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "setFlipX(true)" in cpp
+    assert "setFlipY(false)" in cpp
+    assert "spriteFrameByName" in cpp
+    assert "typeinfo_cast<CCSprite*>" in cpp
+    assert "getChildrenCount()" in cpp
+    assert "getColor().r" in cpp
+
+
+def test_extended_node_handle_actions_compile():
+    source = '''
+import geodepy
+geodepy.name = "Node Actions"
+geodepy.id = "test.node-actions"
+@geodepy.on_menu
+def menu():
+    item = geodepy.node("some-node")
+    item.scale_by_eased(0.2, 1.2, 2.0)
+    item.fade_in_eased(0.3, 2.0)
+    item.fade_out_eased(0.3, 2.0)
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "CCScaleBy::create" in cpp
+    assert "CCFadeIn::create" in cpp
+    assert "CCFadeOut::create" in cpp
