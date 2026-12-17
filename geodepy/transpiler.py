@@ -390,8 +390,6 @@ class FunctionTranspiler:
                 "button_touch_multiplier": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getTouchMultiplier() : 1.f; }}())",
                 "button_scale_multiplier": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getScaleMultiplier() : 1.f; }}())",
                 "button_touch_priority": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getTouchPriority() : 0; }}())",
-                "button_drag_cancel_distance": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton ? gpyButton->getDragCancelDistance() : 0.f; }}())",
-                "button_is_swallowing_touches": f"([&]() {{ auto gpyButton = typeinfo_cast<geode::Button*>({variable}); return gpyButton && gpyButton->isSwallowingTouches(); }}())",
                 "is_visible": f"({variable} && {variable}->isVisible())",
                 "is_running": f"({variable} && {variable}->isRunning())",
                 "is_ignore_anchor_point_for_position": f"({variable} && {variable}->isIgnoreAnchorPointForPosition())",
