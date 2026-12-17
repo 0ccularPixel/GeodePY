@@ -637,3 +637,32 @@ def on_load():
     assert "ImGui::TableNextRow" in cpp
     assert "ImGui::TableNextColumn" in cpp
     assert "ImGui::TextDisabled" in cpp
+
+
+
+def test_native_select_list_selector_and_callback():
+    source = """
+import geodepy
+geodepy.name = "Native selector"
+geodepy.id = "test.native-selector"
+@geodepy.on_select
+def selected(value, index):
+    geodepy.log(f"Selected {value} at {index}")
+@geodepy.on_click
+def build():
+    indexes = ["OpenGeode", "Geode"]
+    picker = geodepy.selector(260, indexes, selected)
+    picker.set_position(0, 0)
+@geodepy.on_menu
+def menu():
+    geodepy.button("Select index", on_click=build)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "native_selector.py")["cpp"]
+    assert "#include <Geode/ui/SelectList.hpp>" in cpp
+    assert "geode::SelectList<std::string>::create" in cpp
+    assert "gpy_select_change_selected(value, index)" in cpp
+    assert "static void gpy_select_change_selected(std::string const& value, size_t index)" in cpp
+    assert "Selected {} at {}" in cpp
