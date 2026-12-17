@@ -117,6 +117,12 @@ class FunctionTranspiler:
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
             if node.func.attr in {"read_file", "clipboard_read"}:
                 return "std::string"
+            if node.func.attr in {"get_mod_name", "get_mod_version", "get_mod_description", "get_game_version", "get_geode_version"}:
+                return "std::string"
+            if node.func.attr == "get_mod_developers":
+                return "std::vector<std::string>"
+            if node.func.attr == "get_all_mods_count":
+                return "long long"
             if node.func.attr in {"write_file", "clipboard_write"}:
                 return "bool"
             if node.func.attr in {"json_parse", "json_object", "json_array", "json_get_value", "json_value_at"}:
@@ -137,7 +143,7 @@ class FunctionTranspiler:
                 return "bool"
             if node.func.attr == "random_choice":
                 return "std::string"
-            if node.func.attr in {"is_mod_loaded", "is_mod_installed", "imgui_begin", "imgui_button", "imgui_checkbox",
+            if node.func.attr in {"is_mod_loaded", "is_mod_installed", "get_launch_flag", "imgui_begin", "imgui_button", "imgui_checkbox",
                                   "imgui_slider_float", "imgui_slider_int", "imgui_collapsing_header",
                                   "imgui_begin_child", "imgui_input_text", "imgui_combo", "imgui_begin_tab_bar",
                                   "imgui_begin_tab_item", "imgui_begin_table", "imgui_input_text_hint", "imgui_selectable", "imgui_radio_button", "imgui_color_edit3"}:
@@ -826,6 +832,30 @@ class FunctionTranspiler:
                     self.fail("geodepy.random_choice expects a local list containing strings.", node)
                 vector = self.expression(value)
                 return f"([&]() -> std::string {{ if ({vector}.empty()) return std::string{{}}; return {vector}[static_cast<std::size_t>(std::rand()) % {vector}.size()]; }}())"
+            if name in {"get_mod_name", "get_mod_version", "get_mod_description", "get_mod_developers"}:
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail(f"geodepy.{name} expects one literal Geode mod ID.", node)
+                mod_id = _cpp_string(node.args[0].value)
+                getter = {"get_mod_name": "std::string(mod->getName())", "get_mod_version": "mod->getVersion().toVString()", "get_mod_description": "mod->getDescription().value_or(std::string{})", "get_mod_developers": "mod->getDevelopers()"}[name]
+                if name == "get_mod_developers":
+                    return "([&]() -> std::vector<std::string> { auto mod = Loader::get()->getInstalledMod(" + mod_id + "); return mod ? mod->getDevelopers() : std::vector<std::string>{}; }())"
+                return "([&]() -> std::string { auto mod = Loader::get()->getInstalledMod(" + mod_id + "); return mod ? " + getter + " : std::string{}; }())"
+            if name == "get_game_version":
+                if node.args or node.keywords:
+                    self.fail("geodepy.get_game_version expects no arguments.", node)
+                return "Loader::get()->getGameVersion()"
+            if name == "get_geode_version":
+                if node.args or node.keywords:
+                    self.fail("geodepy.get_geode_version expects no arguments.", node)
+                return "Loader::get()->getVersion().toVString()"
+            if name == "get_all_mods_count":
+                if node.args or node.keywords:
+                    self.fail("geodepy.get_all_mods_count expects no arguments.", node)
+                return "static_cast<long long>(Loader::get()->getAllMods().size())"
+            if name == "get_launch_flag":
+                if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.get_launch_flag expects one literal launch flag name.", node)
+                return "Loader::get()->getLaunchFlag(" + _cpp_string(node.args[0].value) + ")"
             if name == "is_mod_loaded":
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.is_mod_loaded expects one literal Geode mod ID.", node)
