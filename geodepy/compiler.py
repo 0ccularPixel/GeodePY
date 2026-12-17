@@ -425,7 +425,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_web_request", "on_text_change", "on_select", "on_web_progress", "on_confirm", "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_web_request", "on_text_change", "on_select", "on_slider_change", "on_web_progress", "on_confirm", "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
         ) and not _has_hook_decorator(node):
             # Plain functions are native helper functions. Their parameter types
             # are explicit annotations so the generated C++ signature is stable.
@@ -437,7 +437,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                                    filename=filename, line=node.lineno, code="GPY1012")
     helper_functions = [n for n in functions if not any(
         _decorated(n, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui",
-            "on_keybind", "on_web_response", "on_web_request", "on_text_change", "on_select", "on_web_progress", "on_confirm",
+            "on_keybind", "on_web_response", "on_web_request", "on_text_change", "on_select", "on_slider_change", "on_web_progress", "on_confirm",
             "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
     ) and not _has_hook_decorator(n)]
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
@@ -464,11 +464,16 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             game_event_handlers.append((function, event_type))
     text_change_handlers = [n for n in functions if _decorated(n, "on_text_change")]
     select_handlers = [n for n in functions if _decorated(n, "on_select")]
+    slider_handlers = [n for n in functions if _decorated(n, "on_slider_change")]
     for handler in select_handlers:
         if (len(handler.args.args) != 2 or handler.args.posonlyargs or handler.args.vararg
                 or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults):
             raise GeodePyError("@geodepy.on_select handler must accept exactly (value, index).",
                                filename=filename, line=handler.lineno, code="GPY1712")
+    for handler in slider_handlers:
+        if (len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg
+                or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults):
+            raise GeodePyError("@geodepy.on_slider_change handler must accept exactly one value parameter.", filename=filename, line=handler.lineno, code="GPY1713")
     for handler in text_change_handlers:
         if len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_text_change handler must accept exactly one parameter (value).", filename=filename, line=handler.lineno, code="GPY1710")
@@ -734,6 +739,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/utils/file.hpp>")
     sdk_headers = {
+        "slider_node": "Geode/ui/SliderNode.hpp",
         "nine_slice": "Geode/ui/NineSlice.hpp",
         "text_input": "Geode/ui/TextInput.hpp",
         "scroll_layer": "Geode/ui/ScrollLayer.hpp",
@@ -876,6 +882,9 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     for handler in select_handlers:
         callback_name = "gpy_select_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string const& value, size_t index);", handler.lineno)
+    for handler in slider_handlers:
+        callback_name = "gpy_slider_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(double value);", handler.lineno)
     for handler in web_response_handlers:
         callback_name = "gpy_web_response_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string body, int status);", handler.lineno)
@@ -896,6 +905,14 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         for line in compile_function_body(handler, filename, base_indent=1,
                                           parameters=((handler.args.args[0].arg, "std::string"),
                                                       (handler.args.args[1].arg, "size_t")),
+                                          known_functions=frozenset(helper_signatures)):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
+    for handler in slider_handlers:
+        callback_name = "gpy_slider_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static void " + callback_name + "(double " + handler.args.args[0].arg + ") {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "double"),),
                                           known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
         append_mapped("}")
