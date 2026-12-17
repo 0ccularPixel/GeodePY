@@ -885,6 +885,7 @@ def profile():
     wave = geodepy.get_player_icon("wave")
     geodepy.set_player_icon("ufo", 4)
     primary = geodepy.get_player_color(1)
+    secondary = geodepy.get_player_color(2)
     geodepy.set_player_color(2, 7)
     glow = geodepy.get_player_glow()
     geodepy.set_player_glow(True)
@@ -896,7 +897,7 @@ def profile():
     geodepy.set_player_death_effect(5)
     jetpack = geodepy.get_player_jetpack()
     geodepy.set_player_jetpack(2)
-    geodepy.log(f"{cube} {wave} {primary} {glow} {trail} {fire} {death} {jetpack}")
+    geodepy.log(f"{cube} {wave} {primary} {secondary} {glow} {trail} {fire} {death} {jetpack}")
 @geodepy.on_load
 def on_load():
     pass
