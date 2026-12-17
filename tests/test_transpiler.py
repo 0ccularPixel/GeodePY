@@ -497,3 +497,25 @@ def on_load():
         "resources/icon.png", "resources/button.png"
     ]
     assert (tmp_path / "logo.png").read_bytes() == icon_bytes
+
+
+
+def test_quality_of_life_math_and_random_helpers():
+    cpp = _compile("""
+x = geodepy.center_x()
+y = geodepy.center_y()
+limited = geodepy.clamp(120, 0, 100)
+middle = geodepy.lerp(0, 100, 0.25)
+gap = geodepy.distance(0, 0, 3, 4)
+lucky = geodepy.random_chance(25)
+quotes = ["one", "two", "three"]
+picked = geodepy.random_choice(quotes)
+geodepy.log(f"{x}, {y}, {limited}, {middle}, {gap}, {lucky}, {picked}")
+""")
+    assert "getWinSize().width / 2.0f" in cpp
+    assert "getWinSize().height / 2.0f" in cpp
+    assert "std::clamp(" in cpp
+    assert "std::hypot(" in cpp
+    assert "RAND_MAX" in cpp
+    assert "if (gpy_quotes.empty()) return std::string{}" in cpp
+    assert "gpy_quotes.size()" in cpp
