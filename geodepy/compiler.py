@@ -552,7 +552,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                 if (len(args) != 3 or [item.arg for item in args] != ["down", "repeat", "timestamp"]
                         or any(item.annotation is not None for item in args)):
                     raise GeodePyError(
-                        "Keybind handlers cannot declare arbitrary Python parameters; they must accept either no parameters or exactly (down, repeat, timestamp).",
+                        "Keybind handlers cannot declare Python parameters except the supported (down, repeat, timestamp) event context; they must accept either no parameters or exactly those three parameters.",
                         filename=filename, line=function.lineno, code="GPY1501")
                 parameters = (("down", "bool"), ("repeat", "bool"), ("timestamp", "double"))
             keybind_handlers.append((function, setting_id, trigger, allow_repeat, parameters))
@@ -640,9 +640,10 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             raise GeodePyError(f"Keybind setting {setting_id!r} has more than one handler.",
                                filename=filename, line=function.lineno, code="GPY1503")
         seen_keybind_ids.add(setting_id)
-        if function.args.args or function.args.posonlyargs or function.args.vararg or function.args.kwonlyargs or function.args.kwarg:
-            raise GeodePyError("@geodepy.on_keybind handlers cannot declare Python parameters.",
-                               filename=filename, line=function.lineno, code="GPY1501")
+        if function.args.args and len(function.args.args) != 3:
+            raise GeodePyError(
+                "Keybind handlers cannot declare Python parameters except the supported (down, repeat, timestamp) event context.",
+                filename=filename, line=function.lineno, code="GPY1501")
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "node")
            for node in ast.walk(load_handlers[0])):
         raise GeodePyError("geodepy.node() requires a hooked Cocos2d layer and cannot run in @geodepy.on_load.",
