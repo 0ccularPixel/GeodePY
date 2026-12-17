@@ -561,7 +561,7 @@ def load_sprite_sheet(plist: str) -> None:
     raise RuntimeError("GeodePy resource calls are compiled into native C++.")
 
 def sprite_file(path: str):
-    """Create a sprite from an image file path instead of a sprite-frame name."""
+    """Create a sprite from a PNG in resources/; pass 'icon.png' or 'resources/icon.png'."""
     raise RuntimeError("GeodePy resource calls are compiled into native C++.")
 
 
