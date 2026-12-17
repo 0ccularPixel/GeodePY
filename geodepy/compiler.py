@@ -531,12 +531,31 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         if _decorated(function, "on_keybind"):
             decorator = next((item for item in function.decorator_list
                               if isinstance(item, ast.Call) and _is_geodepy_call(item, "on_keybind")), None)
-            if decorator is None or len(decorator.args) != 1 or decorator.keywords:
+            if decorator is None or len(decorator.args) != 1:
                 raise GeodePyError("@geodepy.on_keybind expects one literal keybind setting ID.", filename=filename, line=function.lineno, code="GPY1501")
+            if any(item.arg not in {"trigger", "allow_repeat"} for item in decorator.keywords):
+                raise GeodePyError("@geodepy.on_keybind only accepts trigger= and allow_repeat= options.", filename=filename, line=function.lineno, code="GPY1501")
             setting_id = _literal(decorator.args[0], filename, decorator.lineno)
+            options = {item.arg: _literal(item.value, filename, item.value.lineno) for item in decorator.keywords}
+            trigger = options.get("trigger", "press")
+            allow_repeat = options.get("allow_repeat", False)
             if not isinstance(setting_id, str) or not setting_id.strip():
                 raise GeodePyError("Keybind setting IDs must be non-empty literal strings.", filename=filename, line=function.lineno, code="GPY1501")
-            keybind_handlers.append((function, setting_id))
+            if not isinstance(trigger, str) or trigger not in {"press", "release", "both"}:
+                raise GeodePyError("Keybind trigger must be 'press', 'release', or 'both'.", filename=filename, line=function.lineno, code="GPY1501")
+            if not isinstance(allow_repeat, bool):
+                raise GeodePyError("Keybind allow_repeat must be True or False.", filename=filename, line=function.lineno, code="GPY1501")
+            parameters = ()
+            args = function.args.args
+            if (args or function.args.posonlyargs or function.args.vararg or function.args.kwonlyargs
+                    or function.args.kwarg or function.args.defaults or function.args.kw_defaults):
+                if (len(args) != 3 or [item.arg for item in args] != ["down", "repeat", "timestamp"]
+                        or any(item.annotation is not None for item in args)):
+                    raise GeodePyError(
+                        "@geodepy.on_keybind handlers must accept either no parameters or exactly (down, repeat, timestamp).",
+                        filename=filename, line=function.lineno, code="GPY1501")
+                parameters = (("down", "bool"), ("repeat", "bool"), ("timestamp", "double"))
+            keybind_handlers.append((function, setting_id, trigger, allow_repeat, parameters))
     slider_handler_names = {handler.name for handler in slider_handlers}
     button_handler_names = {handler.name for handler in button_handlers}
     for function in functions:
@@ -611,7 +630,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         if isinstance(item, dict) and isinstance(item.get("id"), str)
     } if isinstance(metadata.get("settings", []), list) else {}
     seen_keybind_ids = set()
-    for function, setting_id in keybind_handlers:
+    for function, setting_id, trigger, allow_repeat, parameters in keybind_handlers:
         setting = settings_by_id.get(setting_id)
         if not setting or setting.get("type") != "keybind":
             raise GeodePyError(
@@ -640,7 +659,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     ui_groups = list(ui_groups_by_target.values())
     ui_elements = [element for group in ui_groups for element in group]
     all_ui_elements = ui_elements
-    for handler in [*load_handlers, *menu_handlers, *imgui_handlers, *callbacks.values(), *(item[0] for item in page_handlers), *(item[0] for item in keybind_handlers)]:
+    for handler in [*load_handlers, *menu_handlers, *imgui_handlers, *callbacks.values(), *(item[0] for item in page_handlers)]:
         if handler.args.args or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg:
             raise GeodePyError("Native lifecycle and click handlers cannot declare Python parameters.", filename=filename, line=handler.lineno, code="GPY1109")
     for function, spec in hook_handlers:
@@ -1384,10 +1403,12 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     append_mapped("}")
     if keybind_handlers:
         append_mapped("$on_game(Loaded) {")
-        for function, setting_id in keybind_handlers:
+        for function, setting_id, trigger, allow_repeat, parameters in keybind_handlers:
             append_mapped("    listenForKeybindSettingPresses(" + json.dumps(setting_id) + ", [](Keybind const& keybind, bool down, bool repeat, double timestamp) {")
-            append_mapped("        if (down && !repeat) {")
-            for line in compile_function_body(function, filename, base_indent=3,
+            event_condition = {"press": "down", "release": "!down", "both": "true"}[trigger]
+            repeat_condition = "true" if allow_repeat else "!repeat"
+            append_mapped("        if (" + event_condition + " && " + repeat_condition + ") {")
+            for line in compile_function_body(function, filename, base_indent=3, parameters=parameters,
                                               node_id_aliases=node_id_aliases, known_functions=frozenset(helper_signatures)):
                 append_mapped(line, function.lineno)
             append_mapped("        }")
