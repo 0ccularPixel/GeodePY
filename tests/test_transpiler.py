@@ -827,6 +827,47 @@ def on_load():
     assert '"play-button"' in cpp
 
 
+def test_game_manager_variables_and_gameplay_state_apis_compile():
+    source = '''
+import geodepy
+geodepy.name = "Native gameplay APIs"
+geodepy.id = "test.native-gameplay-apis"
+@geodepy.on_click
+def inspect_game():
+    enabled = geodepy.get_game_variable("0123", True)
+    geodepy.set_game_variable("0123", enabled)
+    amount = geodepy.get_int_game_variable("0124", 7)
+    geodepy.set_int_game_variable("0124", amount)
+    percent = geodepy.get_current_percent()
+    percent_int = geodepy.get_current_percent_int()
+    active = geodepy.is_gameplay_active()
+    practice = geodepy.is_practice_mode()
+    x = geodepy.get_player_x(1)
+    y = geodepy.get_player_y(2)
+    speed = geodepy.get_player_speed()
+    dead = geodepy.is_player_dead(1)
+    grounded = geodepy.is_player_on_ground(2)
+    dashing = geodepy.is_player_dashing()
+    flying = geodepy.is_player_flying(2)
+    platformer = geodepy.is_player_platformer()
+    geodepy.log(f"{enabled} {amount} {percent} {percent_int} {active} {practice} {x} {y} {speed} {dead} {grounded} {dashing} {flying} {platformer}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source, "native_gameplay_apis.py")["cpp"]
+    assert "getGameVariableDefault" in cpp
+    assert "setGameVariable" in cpp
+    assert "getIntGameVariableDefault" in cpp
+    assert "setIntGameVariable" in cpp
+    assert "PlayLayer::get()" in cpp
+    assert "getCurrentPercentInt" in cpp
+    assert "m_isPracticeMode" in cpp
+    assert "m_player2" in cpp
+    assert "m_isDashing" in cpp
+    assert "isFlying()" in cpp
+
+
 def test_native_loader_and_mod_metadata_apis_compile():
     source = '''
 import geodepy
