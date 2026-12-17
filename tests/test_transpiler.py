@@ -782,6 +782,9 @@ geodepy.name = "Node Extensions"
 geodepy.id = "test.node-extensions"
 @geodepy.on_menu
 def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
     item = geodepy.sprite_node("GJ_button_01.png")
     item.set_flip_x(True)
     item.set_flip_y(False)
@@ -811,6 +814,9 @@ geodepy.name = "Node Actions"
 geodepy.id = "test.node-actions"
 @geodepy.on_menu
 def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
     item = geodepy.node("some-node")
     item.scale_by_eased(0.2, 1.2, 2.0)
     item.fade_in_eased(0.3, 2.0)
@@ -832,6 +838,9 @@ geodepy.name = "Widget API"
 geodepy.id = "test.widget-api"
 @geodepy.on_menu
 def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
     field = geodepy.text_input(220, "Search")
     field.set_placeholder("Find mods")
     field.set_label("MOD SEARCH")
@@ -868,6 +877,9 @@ geodepy.name = "TextInput Styling"
 geodepy.id = "test.textinput-styling"
 @geodepy.on_menu
 def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
     field = geodepy.text_input(240, "Search")
     field.set_text_color(240, 240, 255, 255)
     field.set_placeholder_color(150, 150, 170, 255)
