@@ -813,6 +813,20 @@ def on_load():
     assert '"play-button"' in cpp
 
 
+def test_direct_get_node_id_lookup_compiles_to_literal():
+    source = '''
+import geodepy
+geodepy.name = "Node ID helper"
+geodepy.id = "test.node-id-helper"
+@geodepy.on_load
+def on_load():
+    button_id = geodepy.get_node_id("PauseLayer", "play_button")
+    geodepy.log(button_id)
+'''
+    cpp = compile_source(source, "node_id_helper.py")["cpp"]
+    assert '"play-button"' in cpp
+
+
 def test_native_loader_and_mod_metadata_apis_compile():
     source = '''
 import geodepy
