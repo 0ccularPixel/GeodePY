@@ -1030,3 +1030,39 @@ def on_load():
                      "isTouchEnabled", "isKeyboardEnabled", "isMouseEnabled",
                      "isKeypadEnabled", "isAccelerometerEnabled", "getTouchPriority"):
         assert expected in cpp
+
+ 
+def test_nineslice_insets_and_repeat_center_compile():
+    source = '''
+import geodepy
+geodepy.name = "NineSlice API"
+geodepy.id = "test.nineslice-api"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
+    panel = geodepy.nine_slice("GJ_square01.png", 240, 100)
+    panel.set_inset_top(8)
+    panel.set_inset_right(8)
+    panel.set_inset_bottom(8)
+    panel.set_inset_left(8)
+    panel.set_nine_slice_scale_multiplier(1.2)
+    panel.set_repeat_center(True)
+    top = panel.inset_top()
+    right = panel.inset_right()
+    bottom = panel.inset_bottom()
+    left = panel.inset_left()
+    multiplier = panel.nine_slice_scale_multiplier()
+    repeated = panel.repeat_center()
+    geodepy.log(f"{top} {right} {bottom} {left} {multiplier} {repeated}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    for expected in ("setInsetTop", "setInsetRight", "setInsetBottom",
+                     "setInsetLeft", "setScaleMultiplier", "setRepeatCenter",
+                     "getInsetTop", "getInsetRight", "getInsetBottom",
+                     "getInsetLeft", "getRepeatCenter"):
+        assert expected in cpp
