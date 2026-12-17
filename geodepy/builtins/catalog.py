@@ -329,3 +329,22 @@ BUILTIN_APIS.update({
     "geodepy.node.get_stencil": {"kind": "method", "cpp": "geode::ScrollLayer::getStencil", "signature": "node.get_stencil() -> CCNode*", "description": "Retrieve the ScrollLayer clipping stencil.", "supported_by_prototype": True},
     "geodepy.node.set_stencil": {"kind": "method", "cpp": "geode::ScrollLayer::setStencil", "signature": "node.set_stencil(stencil)", "description": "Assign the ScrollLayer clipping stencil node.", "supported_by_prototype": True},
 })
+
+ 
+# Additional core Cocos2d methods audited against Geode 6.1.0 headers.
+BUILTIN_APIS.update({
+    "geodepy.node.set_order_of_arrival": {"kind": "method", "cpp": "CCNode::setOrderOfArrival", "signature": "node.set_order_of_arrival(value: int)", "description": "Set a node's stable sibling ordering value.", "supported_by_prototype": True},
+    "geodepy.node.order_of_arrival": {"kind": "method", "cpp": "CCNode::getOrderOfArrival", "signature": "node.order_of_arrival() -> int", "description": "Read a node's sibling ordering value.", "supported_by_prototype": True},
+    "geodepy.node.scaled_content_width": {"kind": "method", "cpp": "CCNode::getScaledContentSize", "signature": "node.scaled_content_width() -> float", "description": "Read the node's scaled content width.", "supported_by_prototype": True},
+    "geodepy.node.scaled_content_height": {"kind": "method", "cpp": "CCNode::getScaledContentSize", "signature": "node.scaled_content_height() -> float", "description": "Read the node's scaled content height.", "supported_by_prototype": True},
+    "geodepy.node.anchor_point_in_points_x": {"kind": "method", "cpp": "CCNode::getAnchorPointInPoints", "signature": "node.anchor_point_in_points_x() -> float", "description": "Read the anchor point's X coordinate in points.", "supported_by_prototype": True},
+    "geodepy.node.anchor_point_in_points_y": {"kind": "method", "cpp": "CCNode::getAnchorPointInPoints", "signature": "node.anchor_point_in_points_y() -> float", "description": "Read the anchor point's Y coordinate in points.", "supported_by_prototype": True},
+    "geodepy.node.is_flip_x": {"kind": "method", "cpp": "CCSprite::isFlipX", "signature": "node.is_flip_x() -> bool", "description": "Read a sprite's horizontal flip state.", "supported_by_prototype": True},
+    "geodepy.node.is_flip_y": {"kind": "method", "cpp": "CCSprite::isFlipY", "signature": "node.is_flip_y() -> bool", "description": "Read a sprite's vertical flip state.", "supported_by_prototype": True},
+    "geodepy.node.is_selected": {"kind": "method", "cpp": "CCMenuItem::isSelected", "signature": "node.is_selected() -> bool", "description": "Read a menu item's selected state.", "supported_by_prototype": True},
+    "geodepy.node.set_label_alignment": {"kind": "method", "cpp": "CCLabelBMFont::setAlignment", "signature": "node.set_label_alignment('left' | 'center' | 'right')", "description": "Set bitmap-font label alignment.", "supported_by_prototype": True},
+    "geodepy.node.set_label_width": {"kind": "method", "cpp": "CCLabelBMFont::setWidth", "signature": "node.set_label_width(width: float)", "description": "Set bitmap-font label wrapping width.", "supported_by_prototype": True},
+    "geodepy.node.set_line_break_without_space": {"kind": "method", "cpp": "CCLabelBMFont::setLineBreakWithoutSpace", "signature": "node.set_line_break_without_space(enabled: bool)", "description": "Allow bitmap-font line breaks without spaces.", "supported_by_prototype": True},
+    "geodepy.node.set_user_object": {"kind": "method", "cpp": "CCNode::setUserObject", "signature": "node.set_user_object(key: str, value: node)", "description": "Store a keyed Cocos node user object.", "supported_by_prototype": True},
+    "geodepy.node.get_user_object": {"kind": "method", "cpp": "CCNode::getUserObject", "signature": "node.get_user_object(key: str) -> node", "description": "Retrieve a keyed Cocos node user object.", "supported_by_prototype": True},
+})
