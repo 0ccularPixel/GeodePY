@@ -425,7 +425,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
                                filename=filename, line=node.lineno, code="GPY1010")
         if isinstance(node, ast.FunctionDef) and not any(
-            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_text_change", "on_select", "on_web_progress", "on_confirm", "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
+            _decorated(node, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui", "on_keybind", "on_web_response", "on_web_request", "on_text_change", "on_select", "on_web_progress", "on_confirm", "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
         ) and not _has_hook_decorator(node):
             # Plain functions are native helper functions. Their parameter types
             # are explicit annotations so the generated C++ signature is stable.
@@ -437,13 +437,14 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                                    filename=filename, line=node.lineno, code="GPY1012")
     helper_functions = [n for n in functions if not any(
         _decorated(n, event) for event in ("on_load", "on_menu", "on_click", "on_update", "on_imgui",
-            "on_keybind", "on_web_response", "on_text_change", "on_select", "on_web_progress", "on_confirm",
+            "on_keybind", "on_web_response", "on_web_request", "on_text_change", "on_select", "on_web_progress", "on_confirm",
             "on_file_picked", "on_keyboard", "on_text_focus", "on_scene_change", "on_game_event", "page")
     ) and not _has_hook_decorator(n)]
     load_handlers = [n for n in functions if _decorated(n, "on_load")]
     menu_handlers = [n for n in functions if _decorated(n, "on_menu")]
     imgui_handlers = [n for n in functions if _decorated(n, "on_imgui")]
     web_response_handlers = [n for n in functions if _decorated(n, "on_web_response")]
+    web_request_handlers = [n for n in functions if _decorated(n, "on_web_request")]
     web_progress_handlers = [n for n in functions if _decorated(n, "on_web_progress")]
     confirm_handlers = [n for n in functions if _decorated(n, "on_confirm")]
     file_picked_handlers = [n for n in functions if _decorated(n, "on_file_picked")]
@@ -495,6 +496,14 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     for handler in web_response_handlers:
         if len(handler.args.args) != 2 or handler.args.posonlyargs or handler.args.vararg or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults:
             raise GeodePyError("@geodepy.on_web_response handler must accept exactly (body, status).", filename=filename, line=handler.lineno, code="GPY1701")
+    if len(web_request_handlers) > 1:
+        raise GeodePyError("Only one @geodepy.on_web_request handler is currently supported.", filename=filename, code="GPY1704")
+    for handler in web_request_handlers:
+        if (len(handler.args.args) != 1 or handler.args.posonlyargs or handler.args.vararg
+                or handler.args.kwonlyargs or handler.args.kwarg or handler.args.defaults or handler.args.kw_defaults):
+            raise GeodePyError("@geodepy.on_web_request handler must accept exactly one URL parameter.", filename=filename, line=handler.lineno, code="GPY1704")
+        if not isinstance(handler.returns, ast.Name) or handler.returns.id != "str":
+            raise GeodePyError("@geodepy.on_web_request handler must declare -> str.", filename=filename, line=handler.lineno, code="GPY1704")
     page_handlers = []
     for function in functions:
         if _decorated(function, "page"):
@@ -698,13 +707,8 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     generated.extend(f"#include <Geode/modify/{spec['class_name']}.hpp>"
                      for _, spec in hook_handlers)
     generated.extend(["#include <algorithm>", "#include <cmath>", "#include <cstdlib>", "#include <cstdio>", "#include <string>", "#include <vector>"])
-    index_proxy_used = any(
-        isinstance(node, ast.Call) and _is_geodepy_call(node, name)
-        for function in functions for node in ast.walk(function)
-        for name in ("register_index", "set_active_index", "get_active_index")
-    )
-    if index_proxy_used:
-        generated.extend(["#include <Geode/utils/web.hpp>", "#include <unordered_map>"])
+    if web_request_handlers:
+        generated.append("#include <Geode/utils/web.hpp>")
     if imgui_handlers:
         generated.append("#include <imgui-cocos.hpp>")
     if keybind_handlers:
@@ -808,44 +812,6 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         if header:
             generated.append("#include <" + header + ">")
     generated.extend(["using namespace geode::prelude;", ""])
-    if index_proxy_used:
-        generated.extend([
-            "static std::unordered_map<std::string, std::string> gpyIndexSources;",
-            "static std::string gpyActiveIndex;",
-            "static std::string gpyFirstIndex;",
-            "static geode::ListenerHandle gpyIndexProxyListener;",
-            "static void gpy_register_index(std::string const& id, std::string const& origin) {",
-            "    if (!id.empty() && !origin.empty()) { if (gpyFirstIndex.empty()) gpyFirstIndex = id; gpyIndexSources[id] = origin; }",
-            "}",
-            "static bool gpy_set_active_index(std::string const& id) {",
-            "    if (gpyIndexSources.find(id) == gpyIndexSources.end()) { log::warn(\"Unknown GeodePy index ID: {}\", id); return false; }",
-            "    gpyActiveIndex = id;",
-            "    Mod::get()->setSavedValue<std::string>(\"gpy-active-index\", id);",
-            "    return true;",
-            "}",
-            "static std::string gpy_get_active_index() { return gpyActiveIndex; }",
-            "static void gpy_init_index_proxy() {",
-            "    auto saved = Mod::get()->getSavedValue<std::string>(\"gpy-active-index\");",
-            "    if (gpyIndexSources.find(saved) != gpyIndexSources.end()) gpyActiveIndex = saved;",
-            "    else if (!gpyFirstIndex.empty()) {",
-            "        gpyActiveIndex = gpyFirstIndex;",
-            "        Mod::get()->setSavedValue<std::string>(\"gpy-active-index\", gpyActiveIndex);",
-            "    }",
-            "    gpyIndexProxyListener = web::WebRequestInterceptEvent().listen([](std::string_view eventID, web::WebRequest& req) {",
-            "        (void)eventID;",
-            "        auto source = gpyIndexSources.find(gpyActiveIndex);",
-            "        if (source == gpyIndexSources.end()) return ListenerResult::Propagate;",
-            "        std::string url = req.getUrl();",
-            "        req.header(\"X-Upstream-Url\", url);",
-            "        const std::string officialOrigin = \"https://api.geode-sdk.org\";",
-            "        auto position = url.find(officialOrigin);",
-            "        if (position != std::string::npos) { url.replace(position, officialOrigin.size(), source->second); req.url(url); }",
-            "        return ListenerResult::Propagate;",
-            "    }, Priority::Stub);",
-            "}",
-            ""
-        ])
-
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request_ex")
            for function in functions for node in ast.walk(function)):
         generated.append("static std::unordered_map<std::string, geode::async::TaskHolder<geode::utils::web::WebResponse>> gpyWebTasks;")
@@ -912,6 +878,9 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     for handler in web_response_handlers:
         callback_name = "gpy_web_response_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string body, int status);", handler.lineno)
+    for handler in web_request_handlers:
+        callback_name = "gpy_web_request_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static std::string " + callback_name + "(std::string " + handler.args.args[0].arg + ");", handler.lineno)
     for handler in text_change_handlers:
         callback_name = "gpy_text_change_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
         append_mapped("static void " + callback_name + "(std::string const& value) {", handler.lineno)
@@ -935,6 +904,15 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         for line in compile_function_body(handler, filename, base_indent=1,
                                           parameters=((handler.args.args[0].arg, "std::string"),
                                                       (handler.args.args[1].arg, "int")),
+                                          known_functions=frozenset(helper_signatures)):
+            append_mapped(line, handler.lineno)
+        append_mapped("}")
+    for handler in web_request_handlers:
+        callback_name = "gpy_web_request_" + re.sub(r"[^A-Za-z0-9_]", "_", handler.name)
+        append_mapped("static std::string " + callback_name + "(std::string " + handler.args.args[0].arg + ") {", handler.lineno)
+        for line in compile_function_body(handler, filename, base_indent=1,
+                                          parameters=((handler.args.args[0].arg, "std::string"),),
+                                          return_type="std::string",
                                           known_functions=frozenset(helper_signatures)):
             append_mapped(line, handler.lineno)
         append_mapped("}")
@@ -1324,8 +1302,15 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     for line in compile_function_body(load_handlers[0], filename, base_indent=1,
                                       node_id_aliases=node_id_aliases, known_functions=frozenset(helper_signatures)):
         append_mapped(line, load_handlers[0].lineno)
-    if index_proxy_used:
-        append_mapped("    gpy_init_index_proxy();")
+    if web_request_handlers:
+        append_mapped("    gpyWebRequestListener = web::WebRequestInterceptEvent().listen([](std::string_view eventID, web::WebRequest& request) {")
+        append_mapped("        (void)eventID;")
+        handler_name = "gpy_web_request_" + re.sub(r"[^A-Za-z0-9_]", "_", web_request_handlers[0].name)
+        append_mapped("        auto currentURL = request.getUrl();")
+        append_mapped("        auto rewrittenURL = " + handler_name + "(currentURL);")
+        append_mapped("        if (rewrittenURL != currentURL) request.url(rewrittenURL);")
+        append_mapped("        return ListenerResult::Propagate;")
+        append_mapped("    }, Priority::Stub);")
     if imgui_handlers:
         append_mapped("    ImGuiCocos::get().setup([] {}).draw([] {")
         for handler in imgui_handlers:
