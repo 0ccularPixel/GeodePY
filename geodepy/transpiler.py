@@ -125,7 +125,7 @@ class FunctionTranspiler:
                 return "long long"
             if node.func.attr in {"json_get_bool", "json_has"}:
                 return "bool"
-            if node.func.attr in {"window_width", "window_height", "random_float"}:
+            if node.func.attr in {"window_width", "window_height", "mouse_x", "mouse_y", "random_float"}:
                 return "double"
             if node.func.attr == "random_int":
                 return "long long"
@@ -955,6 +955,11 @@ class FunctionTranspiler:
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls, compiled helper functions and node handle methods are allowed in callbacks.", node, code="GPY1004")
         name = call.func.attr
+        if name == "set_mouse_position":
+            if len(call.args) != 2 or call.keywords:
+                self.fail("geodepy.set_mouse_position expects x and y coordinates.", node)
+            x, y = (self.expression(value) for value in call.args)
+            return [indent + f"geode::cocos::setMousePos(CCPointMake({x}, {y}));"]
         if name in {"json_set", "json_set_string", "json_set_int", "json_set_number", "json_set_bool"}:
             if len(call.args) != 3 or call.keywords or not isinstance(call.args[1], ast.Constant) or not isinstance(call.args[1].value, str):
                 self.fail(f"geodepy.{name} expects a JSON object, literal key and value.", node)
