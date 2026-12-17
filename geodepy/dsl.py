@@ -804,8 +804,3 @@ def on_slider_change(function: F) -> F:
 def slider_node(minimum: float, maximum: float, value: float, callback: F, alt: bool = False):
     """Create a native Geode SliderNode and bind its drag callback."""
     raise RuntimeError("GeodePy slider creation is compiled into native Geode code.")
-
- 
-def geode_button(text: str, font: str = "bigFont.fnt"):
-    """Create a native Geode Button with a label; configure callbacks on the returned node."""
-    raise RuntimeError("GeodePy Geode Button creation is compiled into native Geode code.")
