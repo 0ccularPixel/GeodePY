@@ -738,6 +738,10 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "notify")
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/ui/Notification.hpp>")
+    if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"get_mod_name", "get_mod_version", "get_mod_description", "get_mod_developers", "get_game_version", "get_geode_version", "get_all_mods_count", "get_launch_flag"}
+           for function in functions for node in ast.walk(function)):
+        generated.append("#include <Geode/loader/Loader.hpp>")
+        generated.append("#include <Geode/loader/Mod.hpp>")
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "button_node")
            for function in functions for node in ast.walk(function)):
         generated.append("#include <Geode/ui/Button.hpp>")
