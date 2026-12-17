@@ -173,6 +173,8 @@ class FunctionTranspiler:
             return "std::string"
         if isinstance(node, ast.Call) and self._is_node_id_get(node):
             return "std::string"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "get_node_id":
+            return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
             return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr in {"node", "nine_slice", "text_input", "scroll_layer", "loading_spinner", "container", "label_node", "sprite_node", "scene_node", "sprite_file", "panel", "search_field", "list_view", "native_list_view", "selector", "slider_node", "button_node"}:
@@ -856,6 +858,13 @@ class FunctionTranspiler:
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.get_launch_flag expects one literal launch flag name.", node)
                 return "Loader::get()->getLaunchFlag(" + _cpp_string(node.args[0].value) + ")"
+            if name == "get_node_id":
+                if len(node.args) != 2 or node.keywords or not all(isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in node.args):
+                    self.fail("geodepy.get_node_id expects literal layer and node-name strings.", node)
+                try:
+                    return _cpp_string(_NODE_IDS.get(node.args[0].value, node.args[1].value))
+                except KeyError as error:
+                    self.fail(str(error), node, "GPY1400")
             if name == "is_mod_loaded":
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.is_mod_loaded expects one literal Geode mod ID.", node)
