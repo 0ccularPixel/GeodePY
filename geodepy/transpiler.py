@@ -136,7 +136,7 @@ class FunctionTranspiler:
             if node.func.attr in {"is_mod_loaded", "is_mod_installed", "imgui_begin", "imgui_button", "imgui_checkbox",
                                   "imgui_slider_float", "imgui_slider_int", "imgui_collapsing_header",
                                   "imgui_begin_child", "imgui_input_text", "imgui_combo", "imgui_begin_tab_bar",
-                                  "imgui_begin_tab_item", "imgui_begin_table"}:
+                                  "imgui_begin_tab_item", "imgui_begin_table", "imgui_input_text_hint", "imgui_selectable", "imgui_radio_button", "imgui_color_edit3"}:
                 return "bool"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             name = node.func.id
@@ -722,6 +722,48 @@ class FunctionTranspiler:
                 return ("([&]() -> bool { char gpyBuffer[1024]{}; std::snprintf(gpyBuffer, sizeof(gpyBuffer), \"%s\", " +
                         variable + ".c_str()); bool gpyChanged = ImGui::InputText(" + _cpp_string(node.args[0].value) +
                         ", gpyBuffer, sizeof(gpyBuffer)); if (gpyChanged) " + variable + " = gpyBuffer; return gpyChanged; }())")
+            if name == "imgui_input_text_hint":
+                if len(node.args) != 3 or node.keywords or not all(isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in node.args[:2]):
+                    self.fail("imgui_input_text_hint expects literal label, literal hint and an existing local string variable.", node)
+                value_node = node.args[2]
+                if not isinstance(value_node, ast.Name) or self.infer_type(value_node) != "std::string":
+                    self.fail("imgui_input_text_hint value must be an existing local string variable.", node)
+                variable = self.expression(value_node)
+                return ("([&]() -> bool { char gpyBuffer[1024]{}; std::snprintf(gpyBuffer, sizeof(gpyBuffer), \"%s\", " +
+                        variable + ".c_str()); bool gpyChanged = ImGui::InputTextWithHint(" + _cpp_string(node.args[0].value) +
+                        ", " + _cpp_string(node.args[1].value) + ", gpyBuffer, sizeof(gpyBuffer)); if (gpyChanged) " +
+                        variable + " = gpyBuffer; return gpyChanged; }())")
+            if name == "imgui_selectable":
+                if len(node.args) not in {1, 2} or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("imgui_selectable expects a literal label and optional selected-state expression.", node)
+                selected = self.expression(node.args[1]) if len(node.args) == 2 else "false"
+                return "ImGui::Selectable(" + _cpp_string(node.args[0].value) + ", " + selected + ")"
+            if name == "imgui_radio_button":
+                if len(node.args) != 3 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("imgui_radio_button expects a literal label, selected-index variable and option value.", node)
+                selected = node.args[1]
+                if not isinstance(selected, ast.Name) or self.infer_type(selected) != "long long":
+                    self.fail("imgui_radio_button selected index must be an existing integer local variable.", selected)
+                variable = self.expression(selected)
+                value = self.expression(node.args[2])
+                return ("([&]() -> bool { int gpySelected = static_cast<int>(" + variable +
+                        "); bool gpyChanged = ImGui::RadioButton(" + _cpp_string(node.args[0].value) +
+                        ", &gpySelected, static_cast<int>(" + value + ")); if (gpyChanged) " +
+                        variable + " = gpySelected; return gpyChanged; }())")
+            if name == "imgui_color_edit3":
+                if len(node.args) != 4 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("imgui_color_edit3 expects a literal label and three existing local float variables.", node)
+                variables = []
+                for value_node in node.args[1:]:
+                    if not isinstance(value_node, ast.Name) or self.infer_type(value_node) != "double":
+                        self.fail("imgui_color_edit3 RGB values must be existing local float variables.", value_node)
+                    variables.append(self.expression(value_node))
+                r, g, b = variables
+                return ("([&]() -> bool { float gpyColor[3] = {static_cast<float>(" + r +
+                        "), static_cast<float>(" + g + "), static_cast<float>(" + b +
+                        ")}; bool gpyChanged = ImGui::ColorEdit3(" + _cpp_string(node.args[0].value) +
+                        ", gpyColor); if (gpyChanged) { " + r + " = gpyColor[0]; " + g +
+                        " = gpyColor[1]; " + b + " = gpyColor[2]; } return gpyChanged; }())")
             if name == "imgui_combo":
                 if len(node.args) != 3 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("imgui_combo expects a literal label, selected-index variable and local string list.", node)
@@ -788,6 +830,23 @@ class FunctionTranspiler:
                     self.fail(f"geodepy.{name} expects x and y.", node)
                 method = "SetNextWindowPos" if name == "imgui_set_next_window_pos" else "SetCursorPos"
                 return "ImGui::" + method + "(ImVec2(static_cast<float>(" + self.expression(node.args[0]) + "), static_cast<float>(" + self.expression(node.args[1]) + ")))"
+            if name == "imgui_set_next_window_size_constraints":
+                if len(node.args) != 4 or node.keywords:
+                    self.fail("imgui_set_next_window_size_constraints expects min width/height and max width/height.", node)
+                values = [self.expression(arg) for arg in node.args]
+                return "ImGui::SetNextWindowSizeConstraints(ImVec2(static_cast<float>(" + values[0] + "), static_cast<float>(" + values[1] + ")), ImVec2(static_cast<float>(" + values[2] + "), static_cast<float>(" + values[3] + ")))"
+            if name == "imgui_begin_disabled":
+                if len(node.args) > 1 or node.keywords:
+                    self.fail("imgui_begin_disabled accepts an optional bool.", node)
+                enabled = self.expression(node.args[0]) if node.args else "true"
+                return "ImGui::BeginDisabled(" + enabled + ")"
+            if name == "imgui_push_id":
+                if len(node.args) != 1 or node.keywords:
+                    self.fail("imgui_push_id expects one string value.", node)
+                value = self.expression(node.args[0])
+                if self.infer_type(node.args[0]) == "std::string" and not (isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+                    value += ".c_str()"
+                return "ImGui::PushID(" + value + ")"
             if name == "imgui_set_next_window_bg_alpha":
                 if len(node.args) != 1 or node.keywords:
                     self.fail("geodepy.imgui_set_next_window_bg_alpha expects one alpha value.", node)
@@ -1504,23 +1563,23 @@ class FunctionTranspiler:
                     "imgui_table_next_column", "imgui_end_table", "imgui_text_disabled", "imgui_dummy",
                     "imgui_push_style_color", "imgui_pop_style_color", "imgui_push_style_var",
                     "imgui_push_style_var_vec2", "imgui_pop_style_var", "imgui_set_next_window_pos",
-                    "imgui_set_next_window_bg_alpha", "imgui_text_colored", "imgui_spacing",
-                    "imgui_indent", "imgui_unindent", "imgui_bullet_text", "imgui_set_cursor_pos"}:
+                    "imgui_set_next_window_bg_alpha", "imgui_set_next_window_size_constraints", "imgui_begin_disabled", "imgui_push_id", "imgui_text_colored", "imgui_spacing",
+                    "imgui_indent", "imgui_unindent", "imgui_bullet_text", "imgui_set_cursor_pos", "imgui_end_disabled", "imgui_pop_id"}:
             if name in {"imgui_push_style_color", "imgui_pop_style_color", "imgui_push_style_var",
                         "imgui_push_style_var_vec2", "imgui_pop_style_var", "imgui_set_next_window_pos",
-                        "imgui_set_next_window_bg_alpha", "imgui_text_colored", "imgui_spacing",
-                        "imgui_indent", "imgui_unindent", "imgui_bullet_text", "imgui_set_cursor_pos"}:
+                        "imgui_set_next_window_bg_alpha", "imgui_set_next_window_size_constraints", "imgui_begin_disabled", "imgui_push_id", "imgui_text_colored", "imgui_spacing",
+                        "imgui_indent", "imgui_unindent", "imgui_bullet_text", "imgui_set_cursor_pos", "imgui_end_disabled", "imgui_pop_id"}:
                 cpp_call = self.expression(call)
             elif name in {"imgui_end", "imgui_separator", "imgui_same_line", "imgui_end_child",
                          "imgui_end_tab_item", "imgui_end_tab_bar", "imgui_table_next_row",
-                         "imgui_table_next_column", "imgui_end_table"}:
+                         "imgui_table_next_column", "imgui_end_table", "imgui_end_disabled", "imgui_pop_id"}:
                 if call.args or call.keywords:
                     self.fail(f"geodepy.{name} expects no arguments.", node)
                 methods = {"imgui_end": "End", "imgui_separator": "Separator",
                            "imgui_same_line": "SameLine", "imgui_end_child": "EndChild",
                            "imgui_end_tab_item": "EndTabItem", "imgui_end_tab_bar": "EndTabBar",
                            "imgui_table_next_row": "TableNextRow", "imgui_table_next_column": "TableNextColumn",
-                           "imgui_end_table": "EndTable"}
+                           "imgui_end_table": "EndTable", "imgui_end_disabled": "EndDisabled", "imgui_pop_id": "PopID"}
                 cpp_call = "ImGui::" + methods[name] + "()"
             elif name in {"imgui_set_tooltip", "imgui_text_disabled"}:
                 if len(call.args) != 1 or call.keywords:
