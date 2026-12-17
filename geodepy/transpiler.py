@@ -1568,7 +1568,7 @@ class FunctionTranspiler:
             if name in {"imgui_push_style_color", "imgui_pop_style_color", "imgui_push_style_var",
                         "imgui_push_style_var_vec2", "imgui_pop_style_var", "imgui_set_next_window_pos",
                         "imgui_set_next_window_bg_alpha", "imgui_set_next_window_size_constraints", "imgui_begin_disabled", "imgui_push_id", "imgui_text_colored", "imgui_spacing",
-                        "imgui_indent", "imgui_unindent", "imgui_bullet_text", "imgui_set_cursor_pos", "imgui_end_disabled", "imgui_pop_id"}:
+                        "imgui_indent", "imgui_unindent", "imgui_bullet_text", "imgui_set_cursor_pos"}:
                 cpp_call = self.expression(call)
             elif name in {"imgui_end", "imgui_separator", "imgui_same_line", "imgui_end_child",
                          "imgui_end_tab_item", "imgui_end_tab_bar", "imgui_table_next_row",
