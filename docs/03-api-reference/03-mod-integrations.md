@@ -54,7 +54,7 @@ main_menu_bottom = geodepy.MenuLayer.bottom_menu
 play_button_id = geodepy.get_node_id("PauseLayer", "play_button")
 ~~~
 
-This is shorthand for the existing `geodepy.node_ids` catalog. It is a compile-time string catalog, not a runtime guarantee that the node exists in the current scene. Check the scene node before using it, and keep the target GD version in mind.
+This is shorthand for the existing `geodepy.node_ids` catalog. `get_node_id(layer, key)` accepts either the attribute-style catalog key (`play_button`) or the raw ID (`play-button`). Both forms resolve at compile time to a string literal; they do not check whether the node exists in the current scene. Check the scene node before using it, and keep the target GD version in mind.
 
 ---
 
