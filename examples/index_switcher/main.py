@@ -1,35 +1,32 @@
 import geodepy
 
-geodepy.name = "Index Switcher Example"
-geodepy.id = "example.index-switcher"
-geodepy.desc = "Switch Geode's mod API between registered indexes."
-geodepy.version = "v1.0.0"
-geodepy.developer = "GeodePy Examples"
-
+geodepy.name = "Request Router"
+geodepy.id = "example.request-router"
+geodepy.desc = "Demonstrates generic request interception and persistent settings."
+geodepy.version = "1.0.0"
+geodepy.developer = "OccularPixel"
+geodepy.geode = "6.1.0"
 
 @geodepy.on_load
 def on_load():
-    # Register each API origin before enabling the request interceptor.
-    geodepy.register_index("official", "https://api.geode-sdk.org")
-    geodepy.register_index("open-geode", "https://open-geode.ir")
-    # The compiler restores the saved active ID after this handler returns.
+    geodepy.set_saved("api-source", geodepy.get_saved("api-source", "official"))
 
+@geodepy.on_web_request
+def route_api_requests(url: str) -> str:
+    source = geodepy.get_saved("api-source", "official")
+    if source == "community":
+        return url.replace("https://api.geode-sdk.org", "https://open-geode.ir")
+    return url
 
-@geodepy.on_imgui
-def draw_index_switcher():
-    active = geodepy.get_active_index()
-    geodepy.imgui_text("GEODE INDEX")
+@geodepy.on_menu
+def menu():
+    geodepy.button("Use Official API", on_click=use_official)
+    geodepy.button("Use Community API", on_click=use_community)
 
-    if active == "official":
-        geodepy.imgui_text_disabled("IN USE  •  Official Geode Index")
-    elif geodepy.imgui_selectable("Use  •  Official Geode Index", False):
-        if geodepy.set_active_index("official"):
-            geodepy.notify("Switched to Official Geode Index", "success")
+@geodepy.on_click
+def use_official():
+    geodepy.set_saved("api-source", "official")
 
-    if active == "open-geode":
-        geodepy.imgui_text_disabled("IN USE  •  Open Geode Index")
-    elif geodepy.imgui_selectable("Use  •  Open Geode Index", False):
-        if geodepy.set_active_index("open-geode"):
-            geodepy.notify("Switched to Open Geode Index", "success")
-
-    geodepy.imgui_text_disabled("Applies to Geode API requests intercepted after switching.")
+@geodepy.on_click
+def use_community():
+    geodepy.set_saved("api-source", "community")
