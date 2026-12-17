@@ -111,10 +111,6 @@ class FunctionTranspiler:
                 return "long long"
             return "const char*"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
-            if node.func.attr == "get_active_index":
-                return "std::string"
-            if node.func.attr == "set_active_index":
-                return "bool"
             if node.func.attr in {"read_file", "clipboard_read"}:
                 return "std::string"
             if node.func.attr in {"write_file", "clipboard_write"}:
@@ -624,17 +620,6 @@ class FunctionTranspiler:
                     self.fail("geodepy.sprite_file expects one literal image path.", node)
                 image_path = node.args[0].value.removeprefix("resources/")
                 return "CCSprite::create(" + _cpp_string(image_path) + "_spr)"
-            if name == "get_active_index":
-                if node.args or node.keywords:
-                    self.fail("geodepy.get_active_index expects no arguments.", node)
-                return "gpy_get_active_index()"
-            if name == "set_active_index":
-                if len(node.args) != 1 or node.keywords:
-                    self.fail("geodepy.set_active_index expects one index ID.", node)
-                value = self.expression(node.args[0])
-                if self.infer_type(node.args[0]) == "std::string" and not (isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
-                    value += ".c_str()"
-                return "gpy_set_active_index(" + value + ")"
             if name == "sprite_node":
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.sprite_node expects one literal sprite-frame name.", node)
