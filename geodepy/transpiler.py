@@ -125,10 +125,14 @@ class FunctionTranspiler:
                 return "long long"
             if node.func.attr in {"json_get_bool", "json_has"}:
                 return "bool"
-            if node.func.attr in {"window_width", "window_height", "mouse_x", "mouse_y", "random_float"}:
+            if node.func.attr in {"window_width", "window_height", "mouse_x", "mouse_y", "random_float", "center_x", "center_y", "clamp", "lerp", "distance"}:
                 return "double"
             if node.func.attr == "random_int":
                 return "long long"
+            if node.func.attr in {"random_chance"}:
+                return "bool"
+            if node.func.attr == "random_choice":
+                return "std::string"
             if node.func.attr in {"is_mod_loaded", "is_mod_installed", "imgui_begin", "imgui_button", "imgui_checkbox",
                                   "imgui_slider_float", "imgui_slider_int", "imgui_collapsing_header"}:
                 return "bool"
@@ -627,6 +631,36 @@ class FunctionTranspiler:
                 if name == "random_int":
                     return f"({minimum} + (std::rand() % (({maximum}) - ({minimum}) + 1)))"
                 return f"({minimum} + (static_cast<double>(std::rand()) / static_cast<double>(RAND_MAX)) * (({maximum}) - ({minimum})))"
+            if name in {"center_x", "center_y"}:
+                if node.args or node.keywords:
+                    self.fail(f"geodepy.{name} expects no arguments.", node)
+                dimension = "width" if name == "center_x" else "height"
+                return f"(CCDirector::sharedDirector()->getWinSize().{dimension} / 2.0f)"
+            if name in {"clamp", "lerp"}:
+                if len(node.args) != 3 or node.keywords:
+                    self.fail(f"geodepy.{name} expects exactly three numeric arguments.", node)
+                a, b, c = (f"static_cast<double>({self.expression(arg)})" for arg in node.args)
+                if name == "clamp":
+                    return f"std::clamp({a}, {b}, {c})"
+                return f"({a} + ({b} - {a}) * {c})"
+            if name == "distance":
+                if len(node.args) != 4 or node.keywords:
+                    self.fail("geodepy.distance expects x1, y1, x2 and y2.", node)
+                x1, y1, x2, y2 = (f"static_cast<double>({self.expression(arg)})" for arg in node.args)
+                return f"std::hypot(({x2}) - ({x1}), ({y2}) - ({y1}))"
+            if name == "random_chance":
+                if len(node.args) != 1 or node.keywords:
+                    self.fail("geodepy.random_chance expects one percentage from 0 to 100.", node)
+                percent = self.expression(node.args[0])
+                return f"(static_cast<double>(std::rand()) / (static_cast<double>(RAND_MAX) + 1.0) * 100.0 < std::clamp(static_cast<double>({percent}), 0.0, 100.0))"
+            if name == "random_choice":
+                if len(node.args) != 1 or node.keywords:
+                    self.fail("geodepy.random_choice expects one local string list.", node)
+                value = node.args[0]
+                if not isinstance(value, ast.Name) or self.locals.get(value.id + "__type") != "std::vector<std::string>":
+                    self.fail("geodepy.random_choice expects a local list containing strings.", node)
+                vector = self.expression(value)
+                return f"([&]() -> std::string {{ if ({vector}.empty()) return std::string{{}}; return {vector}[static_cast<std::size_t>(std::rand()) % {vector}.size()]; }}())"
             if name == "is_mod_loaded":
                 if len(node.args) != 1 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.is_mod_loaded expects one literal Geode mod ID.", node)
