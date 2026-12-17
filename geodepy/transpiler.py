@@ -586,6 +586,10 @@ class FunctionTranspiler:
                 if node.args or node.keywords:
                     self.fail("geodepy.clipboard_read expects no arguments.", node)
                 return "geode::utils::clipboard::read()"
+            if name == "clipboard_write":
+                if len(node.args) != 1 or node.keywords:
+                    self.fail("geodepy.clipboard_write expects one text argument.", node)
+                return "geode::utils::clipboard::write(" + self.expression(node.args[0]) + ")"
             if name in {"window_width", "window_height"}:
                 if node.args or node.keywords:
                     self.fail(f"geodepy.{name} expects no arguments.", node)
