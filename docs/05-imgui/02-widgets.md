@@ -101,7 +101,7 @@ The extended input API includes placeholder search fields, selectable rows, radi
 
 ~~~python
 query = "mods"
-active_index = 0
+active_index = geodepy.get_saved("selected-index", 0)
 accent_red = 0.42
 accent_green = 0.25
 accent_blue = 0.62
