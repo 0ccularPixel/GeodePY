@@ -1066,3 +1066,31 @@ def on_load():
                      "getInsetTop", "getInsetRight", "getInsetBottom",
                      "getInsetLeft", "getRepeatCenter"):
         assert expected in cpp
+
+ 
+def test_textinput_cursor_selection_and_focus_api_compile():
+    source = '''
+import geodepy
+geodepy.name = "TextInput Selection"
+geodepy.id = "test.textinput-selection"
+@geodepy.on_menu
+def menu():
+    geodepy.button("Run", on_click=run)
+@geodepy.on_click
+def run():
+    field = geodepy.text_input(240, "Search")
+    field.set_string("Geometry Dash")
+    field.set_cursor_pos(4)
+    field.set_selection(0, 8)
+    cursor = field.cursor_pos()
+    selected = field.selected_text()
+    focused = field.is_focused()
+    geodepy.log(f"{cursor} {selected} {focused}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    for expected in ("setCursorPos", "setSelection", "getCursorPos",
+                     "getSelectedText", "isFocused"):
+        assert expected in cpp
