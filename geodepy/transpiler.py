@@ -162,6 +162,15 @@ class FunctionTranspiler:
             return self.infer_type(node.args[1])
         if isinstance(node, ast.Attribute) and self._node_id_value(node) is not None:
             return "std::string"
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and self.infer_type(node.func.value) == "std::string"
+                and node.func.attr == "replace"):
+            if len(node.args) != 2 or node.keywords:
+                self.fail("String replace() expects exactly (old, new).", node)
+            source = self.expression(node.func.value)
+            old_value = self.expression(node.args[0])
+            new_value = self.expression(node.args[1])
+            return "([&]() { auto gpyText = " + source + "; auto gpyOld = " + old_value + "; auto gpyNew = " + new_value + "; if (!gpyOld.empty()) { std::size_t gpyPos = 0; while ((gpyPos = gpyText.find(gpyOld, gpyPos)) != std::string::npos) { gpyText.replace(gpyPos, gpyOld.size(), gpyNew); gpyPos += gpyNew.size(); } } return gpyText; }())"
         if isinstance(node, ast.Call) and self._is_node_id_get(node):
             return "std::string"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy" and node.func.attr == "is_toggled":
