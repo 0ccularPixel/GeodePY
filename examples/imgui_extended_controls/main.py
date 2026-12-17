@@ -63,7 +63,8 @@ def draw_controls():
         geodepy.imgui_separator()
         geodepy.imgui_text("Disabled state")
         geodepy.imgui_begin_disabled(True)
-        geodepy.imgui_button("Unavailable action")
+        if geodepy.imgui_button("Unavailable action"):
+            geodepy.log("unavailable action pressed")
         geodepy.imgui_end_disabled()
 
         geodepy.imgui_spacing()
