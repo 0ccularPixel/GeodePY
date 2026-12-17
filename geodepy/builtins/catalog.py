@@ -348,3 +348,20 @@ BUILTIN_APIS.update({
     "geodepy.node.set_user_object": {"kind": "method", "cpp": "CCNode::setUserObject", "signature": "node.set_user_object(key: str, value: node)", "description": "Store a keyed Cocos node user object.", "supported_by_prototype": True},
     "geodepy.node.get_user_object": {"kind": "method", "cpp": "CCNode::getUserObject", "signature": "node.get_user_object(key: str) -> node", "description": "Retrieve a keyed Cocos node user object.", "supported_by_prototype": True},
 })
+
+ 
+# Geode 6.1.0 SliderNode bindings.
+BUILTIN_APIS.update({
+    "geodepy.slider_node": {"kind": "factory", "cpp": "geode::SliderNode::create", "signature": "slider_node(minimum, maximum, value, callback, alt=False)", "description": "Create a native Geode slider with a Python callback.", "supported_by_prototype": True},
+    "geodepy.on_slider_change": {"kind": "event", "cpp": "geode::SliderNode::SliderCallback", "signature": "@on_slider_change(value)", "description": "Receive native slider values as they change.", "supported_by_prototype": True},
+    "geodepy.node.slider_min": {"kind": "method", "cpp": "geode::SliderNode::getMin", "signature": "node.slider_min() -> float", "description": "Read the slider minimum.", "supported_by_prototype": True},
+    "geodepy.node.slider_max": {"kind": "method", "cpp": "geode::SliderNode::getMax", "signature": "node.slider_max() -> float", "description": "Read the slider maximum.", "supported_by_prototype": True},
+    "geodepy.node.slider_value": {"kind": "method", "cpp": "geode::SliderNode::getValue", "signature": "node.slider_value() -> float", "description": "Read the current slider value.", "supported_by_prototype": True},
+    "geodepy.node.slider_percent": {"kind": "method", "cpp": "geode::SliderNode::getPercent", "signature": "node.slider_percent() -> float", "description": "Read the slider's normalized percentage.", "supported_by_prototype": True},
+    "geodepy.node.slider_snap_step": {"kind": "method", "cpp": "geode::SliderNode::getSnapStep", "signature": "node.slider_snap_step() -> float", "description": "Read the slider snap interval.", "supported_by_prototype": True},
+    "geodepy.node.set_slider_min": {"kind": "method", "cpp": "geode::SliderNode::setMin", "signature": "node.set_slider_min(value)", "description": "Set the slider minimum.", "supported_by_prototype": True},
+    "geodepy.node.set_slider_max": {"kind": "method", "cpp": "geode::SliderNode::setMax", "signature": "node.set_slider_max(value)", "description": "Set the slider maximum.", "supported_by_prototype": True},
+    "geodepy.node.set_slider_value": {"kind": "method", "cpp": "geode::SliderNode::setValue", "signature": "node.set_slider_value(value)", "description": "Set the current slider value.", "supported_by_prototype": True},
+    "geodepy.node.set_slider_percent": {"kind": "method", "cpp": "geode::SliderNode::setPercent", "signature": "node.set_slider_percent(value)", "description": "Set the slider's normalized percentage.", "supported_by_prototype": True},
+    "geodepy.node.set_slider_snap_step": {"kind": "method", "cpp": "geode::SliderNode::setSnapStep", "signature": "node.set_slider_snap_step(value)", "description": "Set the slider snap interval.", "supported_by_prototype": True},
+})
