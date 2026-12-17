@@ -186,6 +186,35 @@ def random_float(minimum: float, maximum: float) -> float:
     """Return a pseudo-random floating-point value in the given range."""
     raise RuntimeError("GeodePy random helpers are compiled into native Geode code.")
 
+
+def center_x() -> float:
+    """Return the horizontal center of the current game window."""
+    raise RuntimeError("GeodePy geometry helpers are compiled into native Geode code.")
+
+def center_y() -> float:
+    """Return the vertical center of the current game window."""
+    raise RuntimeError("GeodePy geometry helpers are compiled into native Geode code.")
+
+def clamp(value: float, minimum: float, maximum: float) -> float:
+    """Clamp a number between a minimum and maximum."""
+    raise RuntimeError("GeodePy math helpers are compiled into native Geode code.")
+
+def lerp(start: float, end: float, amount: float) -> float:
+    """Linearly interpolate between start and end; amount is usually 0.0 to 1.0."""
+    raise RuntimeError("GeodePy math helpers are compiled into native Geode code.")
+
+def distance(x1: float, y1: float, x2: float, y2: float) -> float:
+    """Return the straight-line distance between two points."""
+    raise RuntimeError("GeodePy math helpers are compiled into native Geode code.")
+
+def random_chance(percent: float) -> bool:
+    """Return True with the given percentage chance (0 to 100)."""
+    raise RuntimeError("GeodePy random helpers are compiled into native Geode code.")
+
+def random_choice(values: list[str]) -> str:
+    """Pick a random string from a local string list; returns an empty string for an empty list."""
+    raise RuntimeError("GeodePy random helpers are compiled into native Geode code.")
+
 def set_anchor(id: str, x: float, y: float) -> None:
     """Set a declared UI node's normalized anchor point."""
     raise RuntimeError("GeodePy UI state calls are compiled into native C++.")
