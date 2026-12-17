@@ -813,6 +813,32 @@ def on_load():
     assert '"play-button"' in cpp
 
 
+def test_native_loader_and_mod_metadata_apis_compile():
+    source = '''
+import geodepy
+geodepy.name = "Loader API"
+geodepy.id = "test.loader-api"
+@geodepy.on_load
+def on_load():
+    name = geodepy.get_mod_name("geode.loader")
+    version = geodepy.get_mod_version("geode.loader")
+    description = geodepy.get_mod_description("geode.loader")
+    developers = geodepy.get_mod_developers("geode.loader")
+    game = geodepy.get_game_version()
+    geode = geodepy.get_geode_version()
+    count = geodepy.get_all_mods_count()
+    flag = geodepy.get_launch_flag("safe-mode")
+    geodepy.log(f"{name} {version} {description} {game} {geode} {count} {flag}")
+'''
+    cpp = compile_source(source, "loader_api.py")["cpp"]
+    assert "Loader::get()->getInstalledMod" in cpp
+    assert "mod->getVersion().toVString()" in cpp
+    assert "Loader::get()->getGameVersion()" in cpp
+    assert "Loader::get()->getVersion().toVString()" in cpp
+    assert "Loader::get()->getAllMods().size()" in cpp
+    assert "Loader::get()->getLaunchFlag" in cpp
+
+
 def test_imgui_extended_controls_example_compiles():
     from pathlib import Path
     example = Path(__file__).parents[1] / "examples" / "imgui_extended_controls" / "main.py"
