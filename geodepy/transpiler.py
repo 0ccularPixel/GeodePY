@@ -171,9 +171,9 @@ class FunctionTranspiler:
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in self.node_handles):
-            if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector", "parent"}:
+            if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector", "parent", "get_stencil"}:
                 return "CCNode*"
-            if node.func.attr in {"has_ancestor", "get_user_flag", "is_ignore_anchor_point_for_position"}:
+            if node.func.attr in {"has_ancestor", "get_user_flag", "is_ignore_anchor_point_for_position", "is_stealing_touches", "has_touch_clipping", "has_scroll_clipping"}:
                 return "bool"
             if node.func.attr == "vertex_z":
                 return "double"
@@ -188,9 +188,9 @@ class FunctionTranspiler:
             if node.func.attr in {"position_x", "position_y", "scale", "scale_x", "scale_y",
                                   "rotation", "rotation_x", "rotation_y", "skew_x", "skew_y",
                                   "content_width", "content_height", "anchor_x", "anchor_y",
-                                  "font_scale", "placeholder_scale"}:
+                                  "font_scale", "placeholder_scale", "scroll_from_top", "cancel_touch_limit"}:
                 return "double"
-            if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count", "max_char_count"}:
+            if node.func.attr in {"z_order", "opacity", "tag", "children_count", "get_child_count", "max_char_count", "alignment", "overflow_mode"}:
                 return "long long"
             if node.func.attr in {"color_red", "color_green", "color_blue"}:
                 return "long long"
@@ -406,6 +406,15 @@ class FunctionTranspiler:
                 "font_scale": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getFontScale() : 1.f; }}())",
                 "placeholder_scale": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getPlaceholderScale() : 1.f; }}())",
                 "max_char_count": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? static_cast<long long>(gpyInput->getMaxCharCount()) : 0LL; }}())",
+                "get_filter": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? gpyInput->getFilter() : std::string(); }}())",
+                "alignment": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? static_cast<long long>(gpyInput->getAlignment()) : 0LL; }}())",
+                "overflow_mode": f"([&]() {{ auto gpyInput = typeinfo_cast<geode::TextInput*>({variable}); return gpyInput ? static_cast<long long>(gpyInput->getOverflowMode()) : 0LL; }}())",
+                "scroll_from_top": f"([&]() {{ auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable}); return gpyScroll ? gpyScroll->getScrollFromTop() : 0.f; }}())",
+                "cancel_touch_limit": f"([&]() {{ auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable}); return gpyScroll ? gpyScroll->getCancelTouchLimit() : 0.f; }}())",
+                "is_stealing_touches": f"([&]() {{ auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable}); return gpyScroll && gpyScroll->isStealingTouches(); }}())",
+                "has_touch_clipping": f"([&]() {{ auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable}); return gpyScroll && gpyScroll->hasTouchClipping(); }}())",
+                "has_scroll_clipping": f"([&]() {{ auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable}); return gpyScroll && gpyScroll->hasScrollClipping(); }}())",
+                "get_stencil": f"([&]() -> CCNode* {{ auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable}); return gpyScroll ? gpyScroll->getStencil() : nullptr; }}())",
             }
             if node.func.attr in {"child_by_id", "child_by_id_recursive", "child_by_tag", "child_at", "child_by_index", "query_selector"}:
                 if len(node.args) != 1 or node.keywords:
@@ -1077,6 +1086,7 @@ class FunctionTranspiler:
                         "set_padding": 2, "set_caret_width": 1,
                         "set_alignment": 1, "set_common_filter": 1,
                         "set_placeholder": 1, "set_label": 1, "set_numeric_mode": 1,
+                        "set_overflow_mode": 1, "set_stencil": 1,
                         "set_multiline": 1, "set_wrap": 1, "set_password_mode": 1,
                         "set_display_emojis": 1, "set_placeholder_scale": 1,
                         "set_scale_multiplier": 1, "enable_touch_clipping": 1,
@@ -1303,6 +1313,14 @@ class FunctionTranspiler:
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setCommonFilter(geode::CommonFilter::{filters[filter_node.value]});"
             elif method == "hide_background":
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->hideBG();"
+            elif method == "set_overflow_mode":
+                mode_node = call.args[0]
+                modes = {"clip": "Clip", "scale": "Scale"}
+                if not isinstance(mode_node, ast.Constant) or mode_node.value not in modes:
+                    self.fail("node.set_overflow_mode() expects 'clip' or 'scale'.", node)
+                code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setOverflowMode(geode::TextInput::OverflowMode::{modes[mode_node.value]});"
+            elif method == "set_stencil":
+                code = f"if (auto gpyScroll = typeinfo_cast<geode::ScrollLayer*>({variable})) gpyScroll->setStencil({args[0]});"
             elif method == "set_placeholder":
                 value = args[0] + (".c_str()" if self.infer_type(call.args[0]) == "std::string" else "")
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setPlaceholder({value});"
