@@ -1307,7 +1307,7 @@ class FunctionTranspiler:
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setAlignment(geode::Label::Alignment::{alignments[alignment_node.value]});"
             elif method == "set_common_filter":
                 filter_node = call.args[0]
-                filters = {"none": "None", "uint": "Uint", "int": "Int", "ufloat": "UFloat", "float": "Float", "hex": "Hex", "alphabetic": "Alphabetic", "alphanumeric": "Alphanumeric", "id": "ID", "name": "Name", "text": "Text", "any": "Any"}
+                filters = {"none": "None", "uint": "Uint", "lowercase": "Lowercase", "uppercase": "Uppercase", "latin": "Latin", "cyrillic": "Cyrillic", "greek": "Greek", "emoji": "Emoji", "hex": "Hex", "hyphen": "Hyphen", "dot": "Dot", "underscore": "Underscore", "space": "Space", "plus": "Plus", "slash": "Slash", "equals": "Equals", "printable": "Printable", "printable_ext": "PrintableExt", "int": "Int", "ufloat": "UFloat", "float": "Float", "alphabetic": "Alphabetic", "alphanumeric": "Alphanumeric", "id": "ID", "name": "Name", "base64_normal": "Base64Normal", "base64_url": "Base64URL", "text": "Text", "text_emojis": "TextEmojis", "any": "Any"}
                 if not isinstance(filter_node, ast.Constant) or filter_node.value not in filters:
                     self.fail("node.set_common_filter() expects a supported filter name such as 'text', 'int', or 'alphanumeric'.", node)
                 code = f"if (auto gpyInput = typeinfo_cast<geode::TextInput*>({variable})) gpyInput->setCommonFilter(geode::CommonFilter::{filters[filter_node.value]});"
