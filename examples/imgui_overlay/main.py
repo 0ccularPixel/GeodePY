@@ -13,9 +13,21 @@ geodepy.settings = [
 
 @geodepy.on_imgui
 def draw_overlay():
-    geodepy.imgui_set_next_window_size(440, 300)
+    # Amethyst theme inspired by the Shatter menu reference.
+    geodepy.imgui_push_style_color("window_bg", 0.10, 0.075, 0.15, 0.98)
+    geodepy.imgui_push_style_color("title_bg", 0.16, 0.11, 0.23)
+    geodepy.imgui_push_style_color("title_bg_active", 0.22, 0.14, 0.32)
+    geodepy.imgui_push_style_color("button", 0.30, 0.18, 0.46)
+    geodepy.imgui_push_style_color("button_hovered", 0.46, 0.28, 0.68)
+    geodepy.imgui_push_style_color("frame_bg", 0.16, 0.12, 0.22)
+    geodepy.imgui_push_style_var("window_rounding", 14)
+    geodepy.imgui_push_style_var("frame_rounding", 7)
+    geodepy.imgui_push_style_var("grab_rounding", 7)
+    geodepy.imgui_set_next_window_size(440, 340)
     if geodepy.imgui_begin("GeodePy ImGui Example"):
+        geodepy.imgui_text_colored("SHATTER-STYLE UI", 0.82, 0.68, 1.0)
         geodepy.imgui_text("Dear ImGui is running inside Geometry Dash.")
+        geodepy.imgui_spacing()
         geodepy.imgui_separator()
 
         if geodepy.imgui_button("Show native Geode alert"):
@@ -33,6 +45,8 @@ def draw_overlay():
             "The draw callback runs every frame. Keep expensive work out of it."
         )
     geodepy.imgui_end()
+    geodepy.imgui_pop_style_var(3)
+    geodepy.imgui_pop_style_color(6)
 
 
 @geodepy.on_load
