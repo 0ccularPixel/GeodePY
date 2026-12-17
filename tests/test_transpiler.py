@@ -823,3 +823,39 @@ def on_load():
     assert "CCScaleBy::create" in cpp
     assert "CCFadeIn::create" in cpp
     assert "CCFadeOut::create" in cpp
+
+
+def test_geode_widget_specific_node_methods_are_lowered():
+    source = '''
+import geodepy
+geodepy.name = "Widget API"
+geodepy.id = "test.widget-api"
+@geodepy.on_menu
+def menu():
+    field = geodepy.text_input(220, "Search")
+    field.set_placeholder("Find mods")
+    field.set_label("MOD SEARCH")
+    field.set_numeric_mode(False)
+    field.set_multiline(True)
+    field.set_wrap(True)
+    field.set_password_mode(False)
+    field.set_display_emojis(True)
+    field.set_placeholder_scale(0.8)
+    numeric = field.is_numeric()
+    font = field.font_scale()
+    scroll = geodepy.scroll_layer(300, 200)
+    scroll.enable_touch_clipping(True)
+    scroll.enable_scroll_clipping(True)
+    scroll.set_stealing_touches(True)
+    scroll.set_cancel_touch_limit(8.0)
+    geodepy.log(f"{numeric} {font}")
+@geodepy.on_load
+def on_load():
+    pass
+'''
+    cpp = compile_source(source)["cpp"]
+    for expected in ("setPlaceholder", "setLabel", "setNumericMode", "setMultiline",
+                     "setWrap", "setPasswordMode", "setDisplayEmojis",
+                     "setPlaceholderScale", "enableTouchClipping",
+                     "enableScrollClipping", "setStealingTouches", "setCancelTouchLimit"):
+        assert expected in cpp
