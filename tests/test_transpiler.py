@@ -1349,3 +1349,41 @@ def on_load():
                      "setLabelPrecision", "setTouchPriority", "getTextInputPrecision",
                      "getLabelPrecision", "unlinkTextInput", "unlinkLabel"):
         assert expected in cpp
+
+
+def test_len_supports_strings_and_native_list_types():
+    source = '''
+import geodepy
+geodepy.name = "Length Helpers"
+geodepy.id = "test.length-helpers"
+@geodepy.on_load
+def on_load():
+    title = "GeodePy"
+    names = ["Quotes", "SHATTER", "Toolkit"]
+    nodes = [geodepy.container(), geodepy.container()]
+    title_length = len(title)
+    name_count = len(names)
+    node_count = len(nodes)
+    geodepy.log(f"{title_length}:{name_count}:{node_count}")
+'''
+    cpp = compile_source(source)["cpp"]
+    assert "std::string(\"GeodePy\").size()" in cpp
+    assert "gpy_names.size()" in cpp
+    assert "gpy_nodes.size()" in cpp
+
+
+def test_len_rejects_unsupported_native_values_with_specific_error():
+    source = '''
+import geodepy
+geodepy.name = "Bad Length"
+geodepy.id = "test.bad-length"
+@geodepy.on_load
+def on_load():
+    value = len(123)
+'''
+    try:
+        compile_source(source)
+    except GeodePyError as error:
+        assert "len() currently supports strings and GeodePy string/node lists" in str(error)
+    else:
+        raise AssertionError("Expected len() on an integer to be rejected")
