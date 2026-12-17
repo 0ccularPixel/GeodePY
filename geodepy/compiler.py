@@ -30,7 +30,7 @@ def _write_if_changed(path: Path, content: str) -> bool:
 
 METADATA_FIELDS = {"name", "id", "desc", "description", "version", "developer",
     "developers", "geode", "gd", "repository", "issues", "incompatibilities",
-    "tags", "settings", "resources", "early_load", "api", "links"}
+    "tags", "settings", "resources", "early_load", "api", "links", "icon"}
 
 
 def _literal(node: ast.expr, filename: str, line: int):
@@ -266,6 +266,11 @@ def _cpp_number(value: float) -> str:
     return str(float(value)) + "f"
 
 
+def _sprite_literal(path: str) -> str:
+    relative = path.removeprefix("resources/")
+    return json.dumps(relative, ensure_ascii=True) + "_spr"
+
+
 def _ui_declarations(function: ast.FunctionDef, filename: str):
     elements = []
     for statement in function.body:
@@ -287,8 +292,8 @@ def _ui_declarations(function: ast.FunctionDef, filename: str):
                       else _literal(call.args[0], filename, statement.lineno))
         if not isinstance(text_value, str):
             raise GeodePyError("UI text or sprite path must be a literal string.", filename=filename, line=statement.lineno, code="GPY1102")
-        if call.func.attr in {"sprite", "image_button"} and (text_value.startswith("/") or "\\" in text_value or any(part == ".." for part in text_value.split("/")) or Path(text_value).suffix.lower() not in {".png", ".jpg", ".jpeg"}):
-            raise GeodePyError("Sprites must use a relative PNG/JPG path inside the resources directory.", filename=filename, line=statement.lineno, code="GPY1106")
+        if call.func.attr in {"sprite", "image_button"} and (text_value.startswith("/") or "\\" in text_value or any(part == ".." for part in text_value.split("/")) or Path(text_value).suffix.lower() != ".png"):
+            raise GeodePyError("Sprites must use a relative PNG path inside resources/ (or relative to resources/).", filename=filename, line=statement.lineno, code="GPY1106")
         kwargs = {kw.arg: kw.value for kw in call.keywords if kw.arg}
         allowed = {"position", "id", "scale", "parent", "parent_id", "relative", "page_layer_id", "page_layer_class"}
         if call.func.attr == "info_button":
@@ -1021,7 +1026,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                 append_mapped("            }")
             elif element["kind"] == "image_button":
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
-                append_mapped("        auto gpyImageButtonSprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
+                append_mapped("        auto gpyImageButtonSprite" + str(index) + " = CCSprite::create(" + _sprite_literal(element["text"]) + ");", element["line"])
                 append_mapped("        if (gpyImageButtonSprite" + str(index) + ") {")
                 append_mapped("            auto gpyImageButton" + str(index) + " = CCMenuItemSpriteExtra::create(gpyImageButtonSprite" + str(index) + ", this, menu_selector(" + page_hook + "::" + callback_method + "));")
                 if element["id"]:
@@ -1063,7 +1068,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                 append_mapped("        gpyToggle" + str(index) + "->setPosition(CCPointMake(" + position_var + ".x - gpyToggleGroupWidth" + str(index) + " / 2.f + gpyToggleWidth" + str(index) + " / 2.f, " + position_var + ".y));")
                 append_mapped("        gpyToggleLabel" + str(index) + "->setPosition(CCPointMake(" + position_var + ".x - gpyToggleGroupWidth" + str(index) + " / 2.f + gpyToggleWidth" + str(index) + " + gpyToggleGap" + str(index) + ", " + position_var + ".y));")
             elif element["kind"] in {"sprite", "image_button"}:
-                append_mapped("        auto gpySprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"], ensure_ascii=True) + ");", element["line"])
+                append_mapped("        auto gpySprite" + str(index) + " = CCSprite::create(" + _sprite_literal(element["text"]) + ");", element["line"])
                 append_mapped("        if (gpySprite" + str(index) + ") {")
                 if element["id"]:
                     append_mapped("            gpySprite" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
@@ -1136,12 +1141,12 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
             elif element["kind"] in {"button", "info_button", "image_button"}:
                 callback_method = "gpy_click_" + re.sub(r"[^A-Za-z0-9_]", "_", element["callback"])
                 if element["kind"] == "image_button":
-                    append_mapped("        auto gpyPageButtonSprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"]) + ");")
+                    append_mapped("        auto gpyPageButtonSprite" + str(index) + " = CCSprite::create(" + _sprite_literal(element["text"]) + ");")
                 elif element["kind"] == "info_button":
                     append_mapped("        auto gpyPageButtonLabel" + str(index) + " = CCLabelBMFont::create(" + json.dumps(element["text"]) + ', "bigFont.fnt");')
                     append_mapped("        auto gpyPageButtonSprite" + str(index) + " = CircleButtonSprite::create(gpyPageButtonLabel" + str(index) + ", CircleBaseColor::Green, CircleBaseSize::MediumAlt);")
                 else:
-                    append_mapped("        auto gpyPageButtonSprite" + str(index) + " = ButtonSprite::create(" + json.dumps(element["text"]) + ");")
+                    append_mapped("        auto gpyPageButtonSprite" + str(index) + " = ButtonSprite::create(" + _sprite_literal(element["text"]) + ");")
                 append_mapped("        if (!gpyPageButtonSprite" + str(index) + ") return false;")
                 append_mapped("        auto gpyPageButton" + str(index) + " = CCMenuItemSpriteExtra::create(gpyPageButtonSprite" + str(index) + ", this, menu_selector(" + page_class + "::" + callback_method + "));")
                 if element["id"]:
@@ -1167,7 +1172,7 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                 append_mapped("            " + parent_var + "->addChild(gpyPageToggleLabel" + str(index) + ");")
                 append_mapped("        }")
             elif element["kind"] == "sprite":
-                append_mapped("        auto gpyPageSprite" + str(index) + " = CCSprite::create(" + json.dumps(element["text"]) + ");")
+                append_mapped("        auto gpyPageSprite" + str(index) + " = CCSprite::create(" + _sprite_literal(element["text"]) + ");")
                 if element["id"]:
                     append_mapped("        gpyPageSprite" + str(index) + "->setID(" + json.dumps(element["id"]) + ");")
                 append_mapped("        " + parent_var + "->addChild(gpyPageSprite" + str(index) + ");")
@@ -1336,14 +1341,31 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
     modules = _load_project_python_modules(project, source_path)
     result = compile_source(source_path.read_text(encoding="utf-8-sig"), filename=source_path.name,
                             additional_sources=modules)
+    resources_root = (project / "resources").resolve()
+    image_assets: list[tuple[str, int | None]] = []
     for element in [*result["ui"], *result.get("page_ui", [])]:
         if element["kind"] in {"sprite", "image_button"}:
-            asset = (project / "resources" / element["text"]).resolve()
-            resources_root = (project / "resources").resolve()
-            if resources_root not in asset.parents or not asset.is_file():
-                raise GeodePyError(
-                    f"Sprite resource not found: resources/{element['text']}",
-                    filename=source_path.name, line=element["line"], code="GPY1107")
+            image_assets.append((element["text"], element["line"]))
+    for module_name, module_source in {"main": source_path.read_text(encoding="utf-8-sig"), **modules}.items():
+        try:
+            module_tree = ast.parse(module_source, filename=module_name)
+        except SyntaxError:
+            continue
+        for call in ast.walk(module_tree):
+            if (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                    and isinstance(call.func.value, ast.Name) and call.func.value.id == "geodepy"
+                    and call.func.attr == "sprite_file" and len(call.args) == 1
+                    and isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str)):
+                image_assets.append((call.args[0].value, getattr(call, "lineno", None)))
+    registered_sprites: list[str] = []
+    for image_path, line in image_assets:
+        relative = image_path.removeprefix("resources/")
+        asset = (resources_root / relative).resolve()
+        if resources_root not in asset.parents or not asset.is_file() or asset.suffix.lower() != ".png":
+            raise GeodePyError(
+                f"Sprite resource not found or unsupported (PNG required): resources/{relative}",
+                filename=source_path.name, line=line, code="GPY1107")
+        registered_sprites.append("resources/" + relative.replace("\\\\", "/"))
     if resolved_dependencies:
         for resolved in resolved_dependencies:
             for header in resolved.discovered_headers:
@@ -1391,8 +1413,17 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
         raise GeodePyError(f"Could not read mod.json: {error}", filename=str(manifest_path), code="GPY2003") from error
     if not isinstance(manifest, dict):
         raise GeodePyError("mod.json root must be an object.", filename=str(manifest_path), code="GPY2003")
+    icon_path = result["metadata"].get("icon")
+    if icon_path is not None:
+        if not isinstance(icon_path, str) or icon_path.startswith("/") or "\\" in icon_path or any(part == ".." for part in icon_path.split("/")):
+            raise GeodePyError("geodepy.icon must be a relative path such as 'resources/icon.png'.", filename=source_path.name, code="GPY2012")
+        icon_source = (project / icon_path).resolve()
+        if resources_root not in icon_source.parents or not icon_source.is_file() or icon_source.suffix.lower() != ".png":
+            raise GeodePyError("Mod icon must point to an existing PNG inside resources/.", filename=source_path.name, code="GPY2012")
+        import shutil
+        shutil.copy2(icon_source, project / "logo.png")
     for key, value in result["metadata"].items():
-        if value is None:
+        if key == "icon" or value is None:
             continue
         if key == "settings" and isinstance(value, list):
             # Python authoring uses a convenient list with an explicit "id"
@@ -1418,6 +1449,15 @@ def compile_project(project_path: str | Path, python_file: str = "main.py",
             manifest[key] = settings_object
         else:
             manifest[key] = value
+    resource_config = manifest.setdefault("resources", {})
+    if not isinstance(resource_config, dict):
+        raise GeodePyError("mod.json resources must be an object.", filename=str(manifest_path), code="GPY2013")
+    sprite_entries = resource_config.setdefault("sprites", [])
+    if not isinstance(sprite_entries, list):
+        raise GeodePyError("mod.json resources.sprites must be a list.", filename=str(manifest_path), code="GPY2013")
+    for sprite_path in registered_sprites:
+        if sprite_path not in sprite_entries:
+            sprite_entries.append(sprite_path)
     dep_map = manifest.setdefault("dependencies", {})
     if not isinstance(dep_map, dict):
         raise GeodePyError("mod.json dependencies must be an object.", filename=str(manifest_path), code="GPY2004")
