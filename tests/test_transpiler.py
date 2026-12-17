@@ -733,3 +733,32 @@ def test_imgui_extended_controls_example_compiles():
     assert "ImGui::RadioButton" in cpp
     assert "ImGui::ColorEdit3" in cpp
     assert "ImGui::BeginDisabled(true)" in cpp
+
+
+
+def test_geode_index_proxy_registers_persists_and_rewrites_requests():
+    source = '''
+import geodepy
+geodepy.name = "Index Switcher"
+geodepy.id = "test.index-switcher"
+
+@geodepy.on_click
+def use_alternative():
+    if geodepy.set_active_index("alternative"):
+        geodepy.log(geodepy.get_active_index())
+
+@geodepy.on_load
+def on_load():
+    geodepy.register_index("official", "https://api.geode-sdk.org")
+    geodepy.register_index("alternative", "https://open-geode.ir")
+    geodepy.set_active_index("official")
+'''
+    cpp = compile_source(source)["cpp"]
+    assert '#include <Geode/utils/web.hpp>' in cpp
+    assert 'gpy_register_index("alternative", "https://open-geode.ir");' in cpp
+    assert 'gpy_set_active_index("official");' in cpp
+    assert 'gpy_get_active_index()' in cpp
+    assert 'WebRequestInterceptEvent().listen' in cpp
+    assert 'setSavedValue<std::string>("gpy-active-index"' in cpp
+    assert 'url.replace(position, officialOrigin.size(), source->second)' in cpp
+    assert 'gpy_init_index_proxy();' in cpp
