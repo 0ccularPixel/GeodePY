@@ -31,3 +31,15 @@ is_mod_installed lowers to Loader::isModInstalled; is_mod_loaded lowers to Loade
 
 | [Prev Page](02-state-and-settings.md) | 3.3 - Mod Integrations | [Next Page](../api-reference.md) |
 |:---|:---:|---:|
+
+ 
+## Generic outgoing request interception
+
+GeodePy exposes request interception as a general-purpose event hook rather than a Geode Index-specific API:
+
+- Decorate one function with @geodepy.on_web_request.
+- The handler must accept one URL string and declare -> str.
+- Return the original URL to leave it unchanged, or return a modified URL to rewrite the outgoing request.
+- Use geodepy.get_saved(key, default) and geodepy.set_saved(key, value) for persistent user preferences.
+
+This can implement API routing, mirrors, compatibility shims, or other URL transformations. The callback runs for Geode web requests, so keep it fast and avoid performing network requests from inside it. Only one request-interception handler is currently supported per mod.
