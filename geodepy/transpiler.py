@@ -735,7 +735,7 @@ class FunctionTranspiler:
             if name == "imgui_push_style_color":
                 if len(node.args) not in {4, 5} or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
                     self.fail("geodepy.imgui_push_style_color expects a color name and RGB(A) values.", node)
-                colors = {"text":"Text","text_disabled":"TextDisabled","window_bg":"WindowBg","child_bg":"ChildBg","popup_bg":"PopupBg","border":"Border","frame_bg":"FrameBg","frame_bg_hovered":"FrameBgHovered","frame_bg_active":"FrameBgActive","title_bg":"TitleBg","title_bg_active":"TitleBgActive","button":"Button","button_hovered":"ButtonHovered","button_active":"ButtonActive","header":"Header","header_hovered":"HeaderHovered","header_active":"HeaderActive","check_mark":"CheckMark","slider_grab":"SliderGrab","slider_grab_active":"SliderGrabActive","separator":"Separator","scrollbar_bg":"ScrollbarBg","scrollbar_grab":"ScrollbarGrab"}
+                colors = {"text":"Text","text_disabled":"TextDisabled","window_bg":"WindowBg","child_bg":"ChildBg","popup_bg":"PopupBg","border":"Border","frame_bg":"FrameBg","frame_bg_hovered":"FrameBgHovered","frame_bg_active":"FrameBgActive","title_bg":"TitleBg","title_bg_active":"TitleBgActive","button":"Button","button_hovered":"ButtonHovered","button_active":"ButtonActive","header":"Header","header_hovered":"HeaderHovered","header_active":"HeaderActive","check_mark":"CheckMark","slider_grab":"SliderGrab","slider_grab_active":"SliderGrabActive","separator":"Separator","scrollbar_bg":"ScrollbarBg","scrollbar_grab":"ScrollbarGrab","table_header_bg":"TableHeaderBg","table_border_strong":"TableBorderStrong","table_border_light":"TableBorderLight","table_row_bg":"TableRowBg","table_row_bg_alt":"TableRowBgAlt","nav_highlight":"NavHighlight","modal_window_dim_bg":"ModalWindowDimBg"}
                 color = colors.get(node.args[0].value)
                 if not color:
                     self.fail("Unknown ImGui color. Use names such as 'window_bg', 'text', 'button' or 'header_hovered'.", node)
@@ -755,6 +755,17 @@ class FunctionTranspiler:
                 if not variable:
                     self.fail("Unknown scalar ImGui style variable. See the GeodePy ImGui theming docs.", node)
                 return "ImGui::PushStyleVar(ImGuiStyleVar_" + variable + ", static_cast<float>(" + self.expression(node.args[1]) + "))"
+            if name == "imgui_push_style_var_vec2":
+                if len(node.args) != 3 or node.keywords or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    self.fail("geodepy.imgui_push_style_var_vec2 expects a style name and X/Y values.", node)
+                variables = {"window_padding":"WindowPadding", "frame_padding":"FramePadding",
+                             "item_spacing":"ItemSpacing", "item_inner_spacing":"ItemInnerSpacing",
+                             "cell_padding":"CellPadding", "touch_extra_padding":"TouchExtraPadding",
+                             "button_text_align":"ButtonTextAlign", "selectable_text_align":"SelectableTextAlign"}
+                variable = variables.get(node.args[0].value)
+                if not variable:
+                    self.fail("Unknown two-dimensional ImGui style variable. See the GeodePy ImGui theming docs.", node)
+                return "ImGui::PushStyleVar(ImGuiStyleVar_" + variable + ", ImVec2(static_cast<float>(" + self.expression(node.args[1]) + "), static_cast<float>(" + self.expression(node.args[2]) + ")))"
             if name == "imgui_pop_style_var":
                 if len(node.args) > 1 or node.keywords:
                     self.fail("geodepy.imgui_pop_style_var accepts an optional count.", node)
