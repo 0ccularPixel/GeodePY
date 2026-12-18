@@ -1668,7 +1668,7 @@ This mod was authored and built using GeodePy, an experimental Python toolkit th
 GeodePy is experimental, and mods made with it may contain bugs or unexpected behaviour.
 
 For more information, visit:
-https://github.com/OccularPixel-zac/GeodePY
+https://github.com/OccularPixel-zac/GeodePY .
 
 Thank you."""
     if about_path.is_file():
