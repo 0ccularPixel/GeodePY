@@ -1271,6 +1271,37 @@ class FunctionTranspiler:
         self.fail(f"Expression {type(node).__name__} is not supported by the native compiler.", node)
 
     def _call(self, call: ast.Call, indent: str, node: ast.AST) -> list[str]:
+        # Allow direct chained handles such as geodepy.node("toggle-id").set_toggled(False).
+        # The node-handle emitter below intentionally operates on named handles, so
+        # materialize the lookup into a unique local and reuse that same code path.
+        if (isinstance(call.func, ast.Attribute)
+                and isinstance(call.func.value, ast.Call)
+                and isinstance(call.func.value.func, ast.Attribute)
+                and isinstance(call.func.value.func.value, ast.Name)
+                and call.func.value.func.value.id == "geodepy"
+                and call.func.value.func.attr == "node"):
+            lookup = call.func.value
+            if (len(lookup.args) != 1 or lookup.keywords
+                    or not isinstance(lookup.args[0], ast.Constant)
+                    or not isinstance(lookup.args[0].value, str)):
+                self.fail("geodepy.node expects one literal node ID.", lookup)
+            handle_name = f"gpyDirectNode_{getattr(node, 'lineno', 0)}"
+            suffix = 2
+            while handle_name in self.locals:
+                handle_name = f"gpyDirectNode_{getattr(node, 'lineno', 0)}_{suffix}"
+                suffix += 1
+            self.locals[handle_name] = handle_name
+            self.node_handles.add(handle_name)
+            original_value = call.func.value
+            call.func.value = ast.copy_location(ast.Name(id=handle_name, ctx=ast.Load()), original_value)
+            try:
+                emitted = self._call(call, indent, node)
+            finally:
+                call.func.value = original_value
+                self.node_handles.discard(handle_name)
+                self.locals.pop(handle_name, None)
+            node_id = _cpp_string(lookup.args[0].value)
+            return [indent + f"auto* {handle_name} = this->getChildByIDRecursive({node_id});", *emitted]
         if (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)
                 and call.func.value.id in self.node_handles):
             variable = self.locals[call.func.value.id]
