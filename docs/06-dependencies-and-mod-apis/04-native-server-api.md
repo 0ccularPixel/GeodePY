@@ -34,7 +34,7 @@ geodepy.id = "example.server-switcher"
 def add_server():
     server_id = geodepy.servers.register(
         "Example GDPS",
-        "https://example.com/database/",
+        "https://example.com/",
         "example"
     )
     if server_id >= 0:
@@ -74,8 +74,8 @@ live login, search, account, download and save flows on Geometry Dash 2.2091.
 ## Safety and compatibility
 
 - Never point a server URL at a third-party host unless it is a GDPS you trust.
-- The server URL should be the GDPS database endpoint root, normally ending
-  in `/database/`.
+- The server URL should be the GDPS root URL, normally ending in `/`. The runtime
+  maps the official `/database/` request prefix onto that root.
 - Save directory keys accept only letters, digits, underscores and hyphens.
 - Removing a server record does not remove its files. Editing a server's save-directory key moves its existing folder only when the destination does not already exist.
 - The old Server API implementation uses hard-coded executable offsets for
