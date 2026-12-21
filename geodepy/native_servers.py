@@ -23,6 +23,7 @@ static bool validURL(std::string const& value) {
     auto hostEnd = value.find('/', hostStart);
     auto host = value.substr(hostStart, hostEnd == std::string::npos ? std::string::npos : hostEnd - hostStart);
     if (host.empty() || host.find('@') != std::string::npos || host.find_first_of(" \\t\\r\\n?#") != std::string::npos) return false;
+    if (value.find_first_of("?#") != std::string::npos) return false;
     return true;
 }
 static bool validSaveDir(std::string const& value) {
@@ -64,7 +65,7 @@ static Record const* find(int id) {
 }
 static int registerServer(std::string name, std::string url, std::string saveDir) {
     load();
-    if (name.empty() || !validURL(url)) return -1;
+    if (name.find_first_not_of(" \\t\\r\\n") == std::string::npos || !validURL(url)) return -1;
     auto store = prefs();
     int id = store->getIntegerForKey("geodepy-next-server-id", 0);
     while (find(id)) ++id;
@@ -80,7 +81,7 @@ static int registerServer(std::string name, std::string url, std::string saveDir
 static bool updateServer(int id, std::string name, std::string url, std::string saveDir) {
     load();
     auto it = std::find_if(records.begin(), records.end(), [id](Record const& r) { return r.id == id; });
-    if (it == records.end() || name.empty() || !validURL(url)) return false;
+    if (it == records.end() || name.find_first_not_of(" \\t\\r\\n") == std::string::npos || !validURL(url)) return false;
     if (saveDir.empty()) saveDir = it->saveDir;
     if (!validSaveDir(saveDir)) return false;
     if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return r.id != id && r.saveDir == saveDir; })) return false;
