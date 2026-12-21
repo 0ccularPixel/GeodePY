@@ -68,6 +68,7 @@ static int registerServer(std::string name, std::string url, std::string saveDir
     for (auto const& r : records) id = std::max(id, r.id + 1);
     if (saveDir.empty()) saveDir = std::to_string(id);
     if (!validSaveDir(saveDir)) return -1;
+    if (url.back() != '/') url += '/';
     records.push_back({id, std::move(name), std::move(url), std::move(saveDir)});
     persist();
     return id;
@@ -78,6 +79,7 @@ static bool updateServer(int id, std::string name, std::string url, std::string 
     if (it == records.end() || name.empty() || !validURL(url)) return false;
     if (saveDir.empty()) saveDir = it->saveDir;
     if (!validSaveDir(saveDir)) return false;
+    if (url.back() != '/') url += '/';
     it->name = std::move(name); it->url = std::move(url); it->saveDir = std::move(saveDir);
     persist(); return true;
 }
@@ -121,7 +123,9 @@ class $modify(GeodePyServerHttpClient, CCHttpClient) {
             auto original = std::string(request->getUrl());
             static std::vector<std::string> const roots = {
                 "http://www.boomlings.com/database/",
-                "https://www.boomlings.com/database/"
+                "https://www.boomlings.com/database/",
+                "http://www.boomlings.com/",
+                "https://www.boomlings.com/"
             };
             for (auto const& root : roots) {
                 if (gpy_servers::startsWith(original, root)) {
@@ -148,7 +152,11 @@ class $modify(GeodePyServerGManager, GManager) {
                 log::error("GeodePy server save directory could not be created: {}", ec.message());
                 return;
             }
+#ifdef GEODE_IS_IOS
+            m_fileName = fmt::format("save/gdpses/{}/{}", saveDir, m_fileName);
+#else
             m_fileName = fmt::format("gdpses/{}/{}", saveDir, m_fileName);
+#endif
         }
         GManager::setup();
     }
