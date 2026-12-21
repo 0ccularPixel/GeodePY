@@ -90,7 +90,7 @@ static bool updateServer(int id, std::string name, std::string url, std::string 
 }
 static bool removeServer(int id) {
     load();
-    if (id == geode::Mod::get()->getSavedValue<int>("gpy-current-server", -1)) return false;
+    if (id == prefs()->getIntegerForKey("geodepy-current-server", -1)) return false;
     auto old = records.size();
     records.erase(std::remove_if(records.begin(), records.end(), [id](Record const& r) { return r.id == id; }), records.end());
     if (records.size() == old) return false;
