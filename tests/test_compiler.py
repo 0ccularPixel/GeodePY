@@ -1433,7 +1433,7 @@ def on_load():
     assert "sameSaveDir" in cpp
     assert "bool save(bool async)" in cpp
     assert "pathToString" not in cpp
-    assert 'm_urlInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!    assert "sameSaveDir" in cpp
+    assert """m_urlInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!$&'()*+,;=%")""" in cpp
     assert "bool save(bool async)" in cpp\'()*+,;=%")' in cpp
 
 
