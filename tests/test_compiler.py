@@ -1425,8 +1425,9 @@ def on_load():
     assert "geodepy-servers-count" in cpp
     assert "sessionMatches()" in cpp
     assert "DONT_CHANGE_DIR" in cpp
-    assert "std::filesystem::rename(oldPath, newPath, pathError)" in cpp
+    assert "std::filesystem::rename(std::filesystem::path(oldPath.string()), std::filesystem::path(newPath.string()), pathError)" in cpp
     assert "sameSaveDir" in cpp
+    assert "bool save(bool async)" in cpp
 
 
 def test_native_server_api_rejects_unknown_methods_and_wrong_arity():
