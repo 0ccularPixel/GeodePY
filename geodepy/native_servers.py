@@ -410,9 +410,6 @@ bool GPYServerEditorPopup::init(int serverID) {
     m_urlInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!$&'()*+,;=%");
     m_urlInput->setPosition({160.f, 112.f});
     m_mainLayer->addChild(m_urlInput);
-    m_saveInput->setString(saveDir);'()*+,;=%");
-    m_urlInput->setPosition({160.f, 112.f});
-    m_mainLayer->addChild(m_urlInput);
     m_saveInput->setString(saveDir);
     m_saveInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_");
     m_saveInput->setPosition({160.f, 64.f});
