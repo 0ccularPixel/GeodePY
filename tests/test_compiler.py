@@ -1384,3 +1384,50 @@ def on_load():
     cpp = compile_source(source, "http_no_progress.py")["cpp"]
     assert '.send("HEAD"' in cpp
     assert ".onProgress(" not in cpp
+
+
+def test_native_server_api_compiles_registry_routing_and_save_hooks():
+    source = """
+import geodepy
+geodepy.name = "Server API"
+geodepy.id = "test.server-api"
+@geodepy.on_click
+def add_server():
+    server_id = geodepy.servers.register("Example", "https://example.test/database/", "example")
+    geodepy.servers.switch_to(server_id)
+    geodepy.log(geodepy.servers.name(server_id))
+    geodepy.log(geodepy.servers.url(server_id))
+    geodepy.log(geodepy.servers.save_dir(server_id))
+    geodepy.log(geodepy.servers.count())
+    geodepy.log(geodepy.servers.id_at(0))
+    geodepy.log(geodepy.servers.current_id())
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "server_api.py")["cpp"]
+    assert "gpy_servers::registerServer(" in cpp
+    assert "gpy_servers::switchTo(" in cpp
+    assert "gpy_servers::field(" in cpp
+    assert "gpy_servers::currentID()" in cpp
+    assert "class $modify(GeodePyServerHttpClient, CCHttpClient)" in cpp
+    assert "class $modify(GeodePyServerGManager, GManager)" in cpp
+    assert "class $modify(GeodePyServerMusicDownloadManager, MusicDownloadManager)" in cpp
+    assert "gdpses/{}/{}" in cpp
+    assert "www.boomlings.com/database/" in cpp
+
+
+def test_native_server_api_rejects_unknown_methods_and_wrong_arity():
+    source = """
+import geodepy
+geodepy.name = "Bad Server API"
+geodepy.id = "test.bad-server-api"
+@geodepy.on_click
+def pressed():
+    geodepy.servers.register("Only two args", "https://example.test/database/")
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="expects 3 positional arguments"):
+        compile_source(source, "bad_server_api.py")
