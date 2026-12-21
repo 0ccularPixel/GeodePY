@@ -119,7 +119,8 @@ class FunctionTranspiler:
                 and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "geodepy"):
             return {"register": "long long", "update": "bool", "remove": "bool", "switch_to": "bool",
                     "count": "long long", "id_at": "long long", "current_id": "long long",
-                    "name": "std::string", "url": "std::string", "save_dir": "std::string"}.get(node.func.attr, "long long")
+                    "name": "std::string", "url": "std::string", "save_dir": "std::string",
+                    "audio_fix": "bool", "set_audio_fix": "void"}.get(node.func.attr, "long long")
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
             if node.func.attr in {"read_file", "clipboard_read"}:
                 return "std::string"
@@ -607,7 +608,8 @@ class FunctionTranspiler:
                 and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "geodepy"):
             name = node.func.attr
             arities = {"register": 3, "update": 4, "remove": 1, "switch_to": 1,
-                       "count": 0, "id_at": 1, "current_id": 0, "name": 1, "url": 1, "save_dir": 1}
+                       "count": 0, "id_at": 1, "current_id": 0, "name": 1, "url": 1, "save_dir": 1,
+                       "audio_fix": 0, "set_audio_fix": 1}
             if name not in arities:
                 self.fail("Unknown geodepy.servers API. Supported: register, update, remove, switch_to, count, id_at, current_id, name, url, save_dir.", node)
             if len(node.args) != arities[name] or node.keywords:
@@ -626,6 +628,11 @@ class FunctionTranspiler:
             if name == "remove": return "gpy_servers::removeServer(" + values[0] + ")"
             if name == "switch_to": return "gpy_servers::switchTo(" + values[0] + ")"
             if name == "count": return "gpy_servers::count()"
+            if name == "audio_fix": return "gpy_servers::audioFix()"
+            if name == "set_audio_fix":
+                if self.infer_type(node.args[0]) != "bool":
+                    self.fail("geodepy.servers.set_audio_fix expects a boolean.", node.args[0])
+                return "gpy_servers::setAudioFix(" + values[0] + ")"
             if name == "id_at": return "gpy_servers::idAt(" + values[0] + ")"
             if name == "current_id": return "gpy_servers::currentID()"
             field = {"name": 0, "url": 1, "save_dir": 2}[name]
