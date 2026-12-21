@@ -187,6 +187,10 @@ class $modify(GeodePyServerHttpClient, CCHttpClient) {
 
 class $modify(GeodePyServerGManager, GManager) {
     void setup() {
+        if (getUserObject("DONT_CHANGE_DIR"_spr)) {
+            GManager::setup();
+            return;
+        }
         if (!gpy_servers::sessionMatches()) {
             GManager::setup();
             return;
