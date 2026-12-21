@@ -244,7 +244,7 @@ class $modify(GeodePyServerMusicDownloadManager, MusicDownloadManager) {
     std::string pathForSongFolder(int id) {
         auto saveDir = gpy_servers::currentSaveDir();
         if (saveDir.empty()) return MusicDownloadManager::pathForSongFolder(id);
-        return geode::utils::string::pathToString(geode::dirs::getSaveDir() / "gdpses" / saveDir / "");
+        return (geode::dirs::getSaveDir() / "gdpses" / saveDir / "").string();
     }
 };
 
@@ -407,18 +407,9 @@ bool GPYServerEditorPopup::init(int serverID) {
     m_nameInput->setPosition({160.f, 160.f});
     m_mainLayer->addChild(m_nameInput);
     m_urlInput->setString(url);
-    m_urlInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!    m_nameInput = TextInput::create(270.f, "Server Name");
-    m_nameInput->setString(name);
-    m_nameInput->setCommonFilter(CommonFilter::Text);
-    m_nameInput->setPosition({160.f, 160.f});
-    m_mainLayer->addChild(m_nameInput);
-    m_urlInput = TextInput::create(270.f, "https://server.example/");
-    m_urlInput->setString(url);
     m_urlInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!$&'()*+,;=%");
     m_urlInput->setPosition({160.f, 112.f});
     m_mainLayer->addChild(m_urlInput);
-    m_saveInput = TextInput::create(270.f, "Save directory (optional)");
-    if (!m_nameInput || !m_urlInput || !m_saveInput) return false;
     m_saveInput->setString(saveDir);'()*+,;=%");
     m_urlInput->setPosition({160.f, 112.f});
     m_mainLayer->addChild(m_urlInput);
