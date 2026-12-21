@@ -39,10 +39,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e .
-      - run: geodepy compile examples/native-server-fixture
+      - run: geodepy compile examples/gdps-switcher
       - uses: geode-sdk/build-geode-mod@main
+        id: build
         with:
-          path: examples/native-server-fixture
+          path: examples/gdps-switcher
           target: Win64
           sdk: given
           ccache-variant: ""
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geodepy-gdps-switcher-win64
+          path: ${{ steps.build.outputs.build-output }}/*.geode
