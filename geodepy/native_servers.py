@@ -374,8 +374,16 @@ void GPYServerEditorPopup::onSave(CCObject*) {
             "OK", nullptr);
         return;
     }
+    bool changedActiveServer = m_serverID >= 0 && m_serverID == gpy_servers::currentID();
     this->onClose(nullptr);
     GPYServerListPopup::create()->show();
+    if (changedActiveServer) {
+        geode::createQuickPopup("Restart required",
+            "The active server settings changed. Restart Geometry Dash before saving again.",
+            "Later", "Restart", [](FLAlertLayer*, bool restart) {
+                if (restart) geode::utils::game::restart(true);
+            });
+    }
 }
 
 class $modify(GeodePyServerMenuLayer, MenuLayer) {
