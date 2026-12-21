@@ -10,14 +10,14 @@ geodepy.gd = {"win": "2.2091"}
 def exercise_server_api():
     server_id = geodepy.servers.register(
         "Fixture GDPS",
-        "https://example.invalid/database/",
+        "https://example.invalid/",
         "fixture"
     )
     if server_id >= 0:
         geodepy.servers.update(
             server_id,
             "Fixture GDPS Updated",
-            "https://example.invalid/database/",
+            "https://example.invalid/",
             "fixture"
         )
         geodepy.log(geodepy.servers.name(server_id))
