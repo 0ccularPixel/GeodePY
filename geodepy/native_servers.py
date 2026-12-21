@@ -399,7 +399,7 @@ bool GPYServerEditorPopup::init(int serverID) {
     std::string url = serverID < 0 ? "" : gpy_servers::field(serverID, 1);
     std::string saveDir = serverID < 0 ? "" : gpy_servers::field(serverID, 2);
     m_nameInput = TextInput::create(270.f, "Server Name");
-    m_urlInput = TextInput::create(270.f, "https://server.example/database/");
+    m_urlInput = TextInput::create(270.f, "https://server.example/");
     m_saveInput = TextInput::create(270.f, "Save directory (optional)");
     if (!m_nameInput || !m_urlInput || !m_saveInput) return false;
     m_nameInput->setString(name);
@@ -412,7 +412,7 @@ bool GPYServerEditorPopup::init(int serverID) {
     m_nameInput->setCommonFilter(CommonFilter::Text);
     m_nameInput->setPosition({160.f, 160.f});
     m_mainLayer->addChild(m_nameInput);
-    m_urlInput = TextInput::create(270.f, "https://server.example/database/");
+    m_urlInput = TextInput::create(270.f, "https://server.example/");
     m_urlInput->setString(url);
     m_urlInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!$&'()*+,;=%");
     m_urlInput->setPosition({160.f, 112.f});
