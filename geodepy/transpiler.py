@@ -611,7 +611,7 @@ class FunctionTranspiler:
                        "count": 0, "id_at": 1, "current_id": 0, "name": 1, "url": 1, "save_dir": 1,
                        "audio_fix": 0, "set_audio_fix": 1}
             if name not in arities:
-                self.fail("Unknown geodepy.servers API. Supported: register, update, remove, switch_to, count, id_at, current_id, name, url, save_dir.", node)
+                self.fail("Unknown geodepy.servers API. Supported: register, update, remove, switch_to, count, id_at, current_id, name, url, save_dir, audio_fix, set_audio_fix.", node)
             if len(node.args) != arities[name] or node.keywords:
                 self.fail(f"geodepy.servers.{name} expects {arities[name]} positional arguments.", node)
             values = [self.expression(arg) for arg in node.args]
