@@ -2,6 +2,7 @@ NATIVE_SERVERS_CPP = r"""
 #include <Geode/modify/CCHttpClient.hpp>
 #include <Geode/modify/GManager.hpp>
 #include <Geode/modify/MusicDownloadManager.hpp>
+#include <Geode/cocos/support/user_default/CCUserDefault.h>
 #include <filesystem>
 #include <vector>
 #include <string>
@@ -11,7 +12,7 @@ NATIVE_SERVERS_CPP = r"""
 namespace gpy_servers {
 struct Record { int id; std::string name; std::string url; std::string saveDir; };
 static std::vector<Record> records;
-static bool loaded = false;
+static CCUserDefault* prefs() { return CCUserDefault::sharedUserDefault(); }
 
 static bool validURL(std::string const& value) {
     auto scheme = value.find("://");
@@ -31,30 +32,30 @@ static bool validSaveDir(std::string const& value) {
     });
 }
 static void load() {
-    if (loaded) return;
-    loaded = true;
-    auto mod = geode::Mod::get();
-    int count = mod->getSavedValue<int>("gpy-servers-count", 0);
+    records.clear();
+    auto store = prefs();
+    int count = store->getIntegerForKey("geodepy-servers-count", 0);
     for (int i = 0; i < count; ++i) {
         auto key = std::to_string(i);
         Record r;
-        r.id = mod->getSavedValue<int>("gpy-server-" + key + "-id", -1);
-        r.name = mod->getSavedValue<std::string>("gpy-server-" + key + "-name", "");
-        r.url = mod->getSavedValue<std::string>("gpy-server-" + key + "-url", "");
-        r.saveDir = mod->getSavedValue<std::string>("gpy-server-" + key + "-save", "");
+        r.id = store->getIntegerForKey(("geodepy-server-" + key + "-id").c_str(), -1);
+        r.name = store->getStringForKey(("geodepy-server-" + key + "-name").c_str(), "");
+        r.url = store->getStringForKey(("geodepy-server-" + key + "-url").c_str(), "");
+        r.saveDir = store->getStringForKey(("geodepy-server-" + key + "-save").c_str(), "");
         if (r.id >= 0 && validURL(r.url) && validSaveDir(r.saveDir)) records.push_back(std::move(r));
     }
 }
 static void persist() {
-    auto mod = geode::Mod::get();
-    mod->setSavedValue("gpy-servers-count", static_cast<int>(records.size()));
+    auto store = prefs();
+    store->setIntegerForKey("geodepy-servers-count", static_cast<int>(records.size()));
     for (std::size_t i = 0; i < records.size(); ++i) {
         auto key = std::to_string(i);
-        mod->setSavedValue("gpy-server-" + key + "-id", records[i].id);
-        mod->setSavedValue("gpy-server-" + key + "-name", records[i].name);
-        mod->setSavedValue("gpy-server-" + key + "-url", records[i].url);
-        mod->setSavedValue("gpy-server-" + key + "-save", records[i].saveDir);
+        store->setIntegerForKey(("geodepy-server-" + key + "-id").c_str(), records[i].id);
+        store->setStringForKey(("geodepy-server-" + key + "-name").c_str(), records[i].name);
+        store->setStringForKey(("geodepy-server-" + key + "-url").c_str(), records[i].url);
+        store->setStringForKey(("geodepy-server-" + key + "-save").c_str(), records[i].saveDir);
     }
+    store->flush();
 }
 static Record const* find(int id) {
     load();
@@ -64,14 +65,14 @@ static Record const* find(int id) {
 static int registerServer(std::string name, std::string url, std::string saveDir) {
     load();
     if (name.empty() || !validURL(url)) return -1;
-    auto mod = geode::Mod::get();
-    int id = mod->getSavedValue<int>("gpy-next-server-id", 0);
+    auto store = prefs();
+    int id = store->getIntegerForKey("geodepy-next-server-id", 0);
     while (find(id)) ++id;
     if (saveDir.empty()) saveDir = std::to_string(id);
     if (!validSaveDir(saveDir)) return -1;
     if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return r.saveDir == saveDir; })) return -1;
     if (url.back() != '/') url += '/';
-    mod->setSavedValue("gpy-next-server-id", id + 1);
+    store->setIntegerForKey("geodepy-next-server-id", id + 1);
     records.push_back({id, std::move(name), std::move(url), std::move(saveDir)});
     persist();
     return id;
@@ -97,10 +98,11 @@ static bool removeServer(int id) {
 }
 static long long count() { load(); return static_cast<long long>(records.size()); }
 static int idAt(long long index) { load(); return index >= 0 && static_cast<std::size_t>(index) < records.size() ? records[static_cast<std::size_t>(index)].id : -1; }
-static int currentID() { return geode::Mod::get()->getSavedValue<int>("gpy-current-server", -1); }
+static int currentID() { return prefs()->getIntegerForKey("geodepy-current-server", -1); }
 static bool switchTo(int id) {
     if (id != -1 && !find(id)) return false;
-    geode::Mod::get()->setSavedValue("gpy-current-server", id);
+    prefs()->setIntegerForKey("geodepy-current-server", id);
+    prefs()->flush();
     return true;
 }
 static std::string field(int id, int which) {
@@ -170,9 +172,11 @@ class $modify(GeodePyServerGManager, GManager) {
                 return;
             }
 #ifdef GEODE_IS_IOS
-            m_fileName = fmt::format("save/gdpses/{}/{}", saveDir, m_fileName);
+            auto prefix = fmt::format("save/gdpses/{}/", saveDir);
+            if (!gpy_servers::startsWith(m_fileName, prefix)) m_fileName = prefix + m_fileName;
 #else
-            m_fileName = fmt::format("gdpses/{}/{}", saveDir, m_fileName);
+            auto prefix = fmt::format("gdpses/{}/", saveDir);
+            if (!gpy_servers::startsWith(m_fileName, prefix)) m_fileName = prefix + m_fileName;
 #endif
         }
         GManager::setup();
