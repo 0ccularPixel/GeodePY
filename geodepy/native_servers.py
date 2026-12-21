@@ -76,6 +76,9 @@ static int registerServer(std::string name, std::string url, std::string saveDir
     if (saveDir.empty()) saveDir = std::to_string(id);
     if (!validSaveDir(saveDir)) return -1;
     if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return r.saveDir == saveDir; })) return -1;
+    std::error_code pathError;
+    auto savePath = geode::dirs::getSaveDir() / "gdpses" / saveDir;
+    if (std::filesystem::exists(savePath, pathError) || pathError) return -1;
     if (url.back() != '/') url += '/';
     store->setIntegerForKey("geodepy-next-server-id", id + 1);
     records.push_back({id, std::move(name), std::move(url), std::move(saveDir)});
@@ -89,6 +92,20 @@ static bool updateServer(int id, std::string name, std::string url, std::string 
     if (saveDir.empty()) saveDir = it->saveDir;
     if (!validSaveDir(saveDir)) return false;
     if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return r.id != id && r.saveDir == saveDir; })) return false;
+    if (saveDir != it->saveDir) {
+        auto oldPath = geode::dirs::getSaveDir() / "gdpses" / it->saveDir;
+        auto newPath = geode::dirs::getSaveDir() / "gdpses" / saveDir;
+        std::error_code pathError;
+        if (std::filesystem::exists(newPath, pathError) || pathError) return false;
+        pathError.clear();
+        if (std::filesystem::exists(oldPath, pathError)) {
+            if (pathError) return false;
+            std::filesystem::rename(oldPath, newPath, pathError);
+            if (pathError) return false;
+        } else if (pathError) {
+            return false;
+        }
+    }
     if (url.back() != '/') url += '/';
     it->name = std::move(name); it->url = std::move(url); it->saveDir = std::move(saveDir);
     persist(); return true;
