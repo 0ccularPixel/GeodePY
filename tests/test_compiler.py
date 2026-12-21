@@ -1401,6 +1401,9 @@ def add_server():
     geodepy.log(geodepy.servers.count())
     geodepy.log(geodepy.servers.id_at(0))
     geodepy.log(geodepy.servers.current_id())
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open", on_click=add_server)
 @geodepy.on_load
 def on_load():
     pass
@@ -1425,6 +1428,9 @@ geodepy.id = "test.bad-server-api"
 @geodepy.on_click
 def pressed():
     geodepy.servers.register("Only two args", "https://example.test/database/")
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open", on_click=pressed)
 @geodepy.on_load
 def on_load():
     pass
