@@ -58,11 +58,12 @@ The native runtime currently provides:
 - Per-server music/SFX download folder isolation.
 - Selection persistence shared across GeodePy mods; the selected server is applied to save managers on the next game startup.
 - Idempotent save-path prefixing so multiple GeodePy mods using the API do not nest the same server directory.
+- A native home-menu button and server manager popup with add, edit, select and remove actions. Removing a record keeps its save files.
 
 The routing hook does not read executable memory or reuse the 2.2081 offsets
 from the old Server API. It matches known request URL prefixes instead.
 It currently does not expose the old API's trust levels, server metadata
-(MOTD/icon), change events, or UI. It also has not yet been validated against
+(MOTD/icon), change events, server reordering, or the original theme options. It also has not yet been validated against
 live login, search, account, download and save flows on Geometry Dash 2.2091.
 
 ## Safety and compatibility
