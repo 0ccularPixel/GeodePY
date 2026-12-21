@@ -268,6 +268,7 @@ bool GPYServerListPopup::init() {
     if (!Popup::init(340.f, 285.f, "geode.loader/GE_square03.png")) return false;
     this->setTitle("GDPS Switcher");
     auto scroll = ScrollLayer::create({300.f, 175.f});
+    if (!scroll) return false;
     scroll->setPosition({20.f, 55.f});
     m_mainLayer->addChild(scroll);
     auto content = scroll->m_contentLayer;
@@ -380,6 +381,7 @@ bool GPYServerEditorPopup::init(int serverID) {
     m_urlInput->setPosition({160.f, 112.f});
     m_mainLayer->addChild(m_urlInput);
     m_saveInput = TextInput::create(270.f, "Save directory (optional)");
+    if (!m_nameInput || !m_urlInput || !m_saveInput) return false;
     m_saveInput->setString(saveDir);
     m_saveInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_");
     m_saveInput->setPosition({160.f, 64.f});
