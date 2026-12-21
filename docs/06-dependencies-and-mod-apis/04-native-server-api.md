@@ -49,7 +49,7 @@ def menu():
 
 @geodepy.on_load
 def on_load():
-    geodepy.log(f"Registered GDPS servers: {geodepy.servers.count()}")
+    geodepy.log("Registered GDPS servers are available in the home-menu switcher.")
 ```
 
 A minimal working switcher project is included at `examples/gdps-switcher`. It compiles the native menu button and manager UI without registering a placeholder server.
