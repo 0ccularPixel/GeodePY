@@ -254,16 +254,16 @@ bool GPYServerListPopup::init() {
         label->setScale(.42f);
         label->setAnchorPoint({0.f, .5f});
         label->setPosition({8.f, y + 9.f});
-        label->limitLabelWidth(275.f, .42f, 0.f);
+        label->limitLabelWidth(130.f, .42f, 0.f);
         content->addChild(label);
         auto urlLabel = CCLabelBMFont::create(serverURL.c_str(), "chatFont.fnt");
         urlLabel->setScale(.38f);
         urlLabel->setAnchorPoint({0.f, .5f});
         urlLabel->setPosition({8.f, y - 9.f});
-        urlLabel->limitLabelWidth(275.f, .38f, 0.f);
+        urlLabel->limitLabelWidth(130.f, .38f, 0.f);
         content->addChild(urlLabel);
         auto menu = CCMenu::create();
-        menu->setPosition({258.f, y});
+        menu->setPosition({230.f, y});
         content->addChild(menu);
         auto useLabel = CCLabelBMFont::create(serverID == gpy_servers::currentID() ? "In Use" : "Use", "bigFont.fnt");
         useLabel->setScale(.42f);
@@ -283,6 +283,7 @@ bool GPYServerListPopup::init() {
             deleteLabel->setScale(.42f);
             auto deleteButton = CCMenuItemSpriteExtra::create(deleteLabel, this, menu_selector(GPYServerListPopup::onDelete));
             deleteButton->setTag(serverID);
+            deleteButton->setEnabled(serverID != gpy_servers::currentID());
             menu->addChild(deleteButton);
             deleteButton->setPosition({62.f, 0.f});
         }
