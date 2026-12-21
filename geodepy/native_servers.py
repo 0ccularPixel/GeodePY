@@ -133,7 +133,7 @@ class $modify(GeodePyServerHttpClient, CCHttpClient) {
                 }
             }
         }
-        GeodePyServerHttpClient::send(request);
+        CCHttpClient::send(request);
     }
 };
 
@@ -150,19 +150,19 @@ class $modify(GeodePyServerGManager, GManager) {
             }
             m_fileName = fmt::format("gdpses/{}/{}", saveDir, m_fileName);
         }
-        GeodePyServerGManager::setup();
+        GManager::setup();
     }
 };
 
 class $modify(GeodePyServerMusicDownloadManager, MusicDownloadManager) {
     std::string pathForSFXFolder(int id) {
         auto saveDir = gpy_servers::currentSaveDir();
-        if (saveDir.empty()) return GeodePyServerMusicDownloadManager::pathForSFXFolder(id);
+        if (saveDir.empty()) return MusicDownloadManager::pathForSFXFolder(id);
         return geode::utils::string::pathToString(geode::dirs::getSaveDir() / "gdpses" / saveDir / "");
     }
     std::string pathForSongFolder(int id) {
         auto saveDir = gpy_servers::currentSaveDir();
-        if (saveDir.empty()) return GeodePyServerMusicDownloadManager::pathForSongFolder(id);
+        if (saveDir.empty()) return MusicDownloadManager::pathForSongFolder(id);
         return geode::utils::string::pathToString(geode::dirs::getSaveDir() / "gdpses" / saveDir / "");
     }
 };
