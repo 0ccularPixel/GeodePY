@@ -1,0 +1,11 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091"
+  },
+  "id": "geodepy.gdps-switcher",
+  "name": "GeodePy GDPS Switcher",
+  "version": "v1.0.0",
+  "developer": "GeodePy",
+  "description": "Native Geometry Dash private server switcher."
+}

@@ -114,6 +114,13 @@ class FunctionTranspiler:
             if node.func.attr == "size":
                 return "long long"
             return "const char*"
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "servers"
+                and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "geodepy"):
+            return {"register": "long long", "update": "bool", "remove": "bool", "switch_to": "bool",
+                    "count": "long long", "id_at": "long long", "current_id": "long long",
+                    "name": "std::string", "url": "std::string", "save_dir": "std::string",
+                    "audio_fix": "bool", "set_audio_fix": "void"}.get(node.func.attr, "long long")
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
             if node.func.attr in {"read_file", "clipboard_read"}:
                 return "std::string"
@@ -596,6 +603,40 @@ class FunctionTranspiler:
             if node.func.attr == "size":
                 return "static_cast<long long>(" + value + ".size())"
             return value + ".empty()"
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "servers"
+                and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "geodepy"):
+            name = node.func.attr
+            arities = {"register": 3, "update": 4, "remove": 1, "switch_to": 1,
+                       "count": 0, "id_at": 1, "current_id": 0, "name": 1, "url": 1, "save_dir": 1,
+                       "audio_fix": 0, "set_audio_fix": 1}
+            if name not in arities:
+                self.fail("Unknown geodepy.servers API. Supported: register, update, remove, switch_to, count, id_at, current_id, name, url, save_dir, audio_fix, set_audio_fix.", node)
+            if len(node.args) != arities[name] or node.keywords:
+                self.fail(f"geodepy.servers.{name} expects {arities[name]} positional arguments.", node)
+            values = [self.expression(arg) for arg in node.args]
+            for index, arg in enumerate(node.args):
+                value_type = self.infer_type(arg)
+                if name == "register" and value_type != "std::string":
+                    self.fail("geodepy.servers.register name, URL and save directory arguments must be strings.", arg)
+                if name == "update" and index > 0 and value_type != "std::string":
+                    self.fail("geodepy.servers.update name, URL and save directory arguments must be strings.", arg)
+                if name in {"update", "remove", "switch_to", "id_at", "name", "url", "save_dir"} and index == 0 and value_type != "long long":
+                    self.fail(f"geodepy.servers.{name} ID/index must be an integer.", arg)
+            if name == "register": return "gpy_servers::registerServer(" + ", ".join(values) + ")"
+            if name == "update": return "gpy_servers::updateServer(" + ", ".join(values) + ")"
+            if name == "remove": return "gpy_servers::removeServer(" + values[0] + ")"
+            if name == "switch_to": return "gpy_servers::switchTo(" + values[0] + ")"
+            if name == "count": return "gpy_servers::count()"
+            if name == "audio_fix": return "gpy_servers::audioFix()"
+            if name == "set_audio_fix":
+                if self.infer_type(node.args[0]) != "bool":
+                    self.fail("geodepy.servers.set_audio_fix expects a boolean.", node.args[0])
+                return "gpy_servers::setAudioFix(" + values[0] + ")"
+            if name == "id_at": return "gpy_servers::idAt(" + values[0] + ")"
+            if name == "current_id": return "gpy_servers::currentID()"
+            field = {"name": 0, "url": 1, "save_dir": 2}[name]
+            return "gpy_servers::field(" + values[0] + ", " + str(field) + ")"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "geodepy":
             name = node.func.attr
             if name == "read_file":
@@ -1680,6 +1721,10 @@ class FunctionTranspiler:
                 self.fail(f"node.{method}() is not a supported Cocos2d operation.", node)
             return [indent + f"if ({variable}) {{ {code} }}"]
         if isinstance(call.func, ast.Name) and call.func.id in self.known_functions:
+            return [indent + self.expression(call) + ";"]
+        if (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Attribute)
+                and call.func.value.attr == "servers" and isinstance(call.func.value.value, ast.Name)
+                and call.func.value.value.id == "geodepy"):
             return [indent + self.expression(call) + ";"]
         if not isinstance(call.func, ast.Attribute) or not isinstance(call.func.value, ast.Name) or call.func.value.id != "geodepy":
             self.fail("Only supported GeodePy API calls, compiled helper functions and node handle methods are allowed in callbacks.", node, code="GPY1004")

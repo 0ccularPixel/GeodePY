@@ -105,9 +105,16 @@ def _copy_built_geode(project: Path) -> Path | None:
 
 
 def _enable_ansi() -> None:
-    """Enable ANSI escape sequences in modern Windows terminals."""
+    """Enable ANSI escape sequences and UTF-8 output in modern Windows terminals."""
     if os.name != "nt":
         return
+    # PowerShell and CI runners may still expose a legacy cp1252 stream even
+    # when the terminal supports Unicode. Progress output uses Unicode glyphs.
+    try:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (OSError, ValueError):
+        pass
     try:
         import ctypes
         kernel32 = ctypes.windll.kernel32

@@ -1384,3 +1384,91 @@ def on_load():
     cpp = compile_source(source, "http_no_progress.py")["cpp"]
     assert '.send("HEAD"' in cpp
     assert ".onProgress(" not in cpp
+
+
+def test_native_server_api_compiles_registry_routing_and_save_hooks():
+    source = """
+import geodepy
+geodepy.name = "Server API"
+geodepy.id = "test.server-api"
+@geodepy.on_click
+def add_server():
+    server_id = geodepy.servers.register("Example", "https://example.test/", "example")
+    geodepy.servers.switch_to(server_id)
+    geodepy.log(geodepy.servers.name(server_id))
+    geodepy.log(geodepy.servers.url(server_id))
+    geodepy.log(geodepy.servers.save_dir(server_id))
+    geodepy.log(geodepy.servers.count())
+    geodepy.log(geodepy.servers.id_at(0))
+    geodepy.log(geodepy.servers.current_id())
+    if geodepy.servers.audio_fix():
+        geodepy.servers.set_audio_fix(False)
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open", on_click=add_server)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    cpp = compile_source(source, "server_api.py")["cpp"]
+    assert "gpy_servers::registerServer(" in cpp
+    assert "gpy_servers::switchTo(" in cpp
+    assert "gpy_servers::field(" in cpp
+    assert "gpy_servers::currentID()" in cpp
+    assert "gpy_servers::audioFix()" in cpp
+    assert "gpy_servers::setAudioFix(false)" in cpp
+    assert "class $modify(GeodePyServerHttpClient, CCHttpClient)" in cpp
+    assert "class $modify(GeodePyServerGManager, GManager)" in cpp
+    assert "class $modify(GeodePyServerMusicDownloadManager, MusicDownloadManager)" in cpp
+    assert "class $modify(GeodePyServerMenuLayer, MenuLayer)" in cpp
+    assert "class GPYServerListPopup : public Popup" in cpp
+    assert "class GPYServerEditorPopup : public Popup" in cpp
+    assert 'fmt::format("gdpses/{}/", saveDir)' in cpp
+    assert "www.boomlings.com/database/" in cpp
+    assert "cocos2d::CCUserDefault::sharedUserDefault()" in cpp
+    assert "geodepy-servers-count" in cpp
+    assert "sessionMatches()" in cpp
+    assert "DONT_CHANGE_DIR" in cpp
+    assert "std::filesystem::rename(std::filesystem::path(oldPath.string()), std::filesystem::path(newPath.string()), pathError)" in cpp
+    assert "sameSaveDir" in cpp
+    assert "bool save(bool async)" in cpp
+    assert "pathToString" not in cpp
+    assert """m_urlInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!$&'()*+,;=%")""" in cpp
+
+
+def test_native_server_api_rejects_unknown_methods_and_wrong_arity():
+    source = """
+import geodepy
+geodepy.name = "Bad Server API"
+geodepy.id = "test.bad-server-api"
+@geodepy.on_click
+def pressed():
+    geodepy.servers.register("Only two args", "https://example.test/")
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open", on_click=pressed)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="expects 3 positional arguments"):
+        compile_source(source, "bad_server_api.py")
+
+
+def test_native_server_api_rejects_non_integer_server_ids():
+    source = """
+import geodepy
+geodepy.name = "Bad Server ID"
+geodepy.id = "test.bad-server-id"
+@geodepy.on_click
+def pressed():
+    geodepy.servers.switch_to("not-an-id")
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open", on_click=pressed)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="ID/index must be an integer"):
+        compile_source(source, "bad_server_id.py")
