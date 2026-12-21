@@ -2,6 +2,10 @@ NATIVE_SERVERS_CPP = r"""
 #include <Geode/modify/CCHttpClient.hpp>
 #include <Geode/modify/GManager.hpp>
 #include <Geode/modify/MusicDownloadManager.hpp>
+#include <Geode/modify/MenuLayer.hpp>
+#include <Geode/ui/Popup.hpp>
+#include <Geode/ui/TextInput.hpp>
+#include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/cocos/support/user_default/CCUserDefault.h>
 #include <filesystem>
 #include <vector>
@@ -199,4 +203,201 @@ class $modify(GeodePyServerMusicDownloadManager, MusicDownloadManager) {
         return geode::utils::string::pathToString(geode::dirs::getSaveDir() / "gdpses" / saveDir / "");
     }
 };
+
+class GPYServerEditorPopup;
+class GPYServerListPopup : public Popup {
+protected:
+    bool init();
+public:
+    static GPYServerListPopup* create();
+    void onAdd(CCObject* sender);
+    void onUse(CCObject* sender);
+    void onEdit(CCObject* sender);
+    void onDelete(CCObject* sender);
+};
+
+class GPYServerEditorPopup : public Popup {
+protected:
+    int m_serverID = -1;
+    TextInput* m_nameInput = nullptr;
+    TextInput* m_urlInput = nullptr;
+    TextInput* m_saveInput = nullptr;
+    bool init(int serverID);
+public:
+    static GPYServerEditorPopup* create(int serverID = -1);
+    void onSave(CCObject* sender);
+};
+
+GPYServerListPopup* GPYServerListPopup::create() {
+    auto ret = new GPYServerListPopup();
+    if (ret && ret->init()) { ret->autorelease(); return ret; }
+    CC_SAFE_DELETE(ret);
+    return nullptr;
+}
+
+bool GPYServerListPopup::init() {
+    if (!Popup::init(340.f, 285.f, "geode.loader/GE_square03.png")) return false;
+    this->setTitle("GDPS Switcher");
+    auto scroll = ScrollLayer::create({300.f, 175.f});
+    scroll->setPosition({20.f, 55.f});
+    m_mainLayer->addChild(scroll);
+    auto content = scroll->m_contentLayer;
+    int rows = static_cast<int>(gpy_servers::count()) + 1;
+    float contentHeight = std::max(175.f, static_cast<float>(rows) * 48.f);
+    content->setContentSize({300.f, contentHeight});
+    for (int index = 0; index < rows; ++index) {
+        int serverID = index == 0 ? -1 : gpy_servers::idAt(index - 1);
+        std::string serverName = serverID == -1 ? "RobTop (Official)" : gpy_servers::field(serverID, 0);
+        std::string serverURL = serverID == -1 ? "www.boomlings.com" : gpy_servers::field(serverID, 1);
+        float y = contentHeight - 24.f - static_cast<float>(index) * 48.f;
+        auto label = CCLabelBMFont::create(serverName.c_str(), "bigFont.fnt");
+        label->setScale(.42f);
+        label->setAnchorPoint({0.f, .5f});
+        label->setPosition({8.f, y + 9.f});
+        label->limitLabelWidth(275.f, .42f, 0.f);
+        content->addChild(label);
+        auto urlLabel = CCLabelBMFont::create(serverURL.c_str(), "chatFont.fnt");
+        urlLabel->setScale(.38f);
+        urlLabel->setAnchorPoint({0.f, .5f});
+        urlLabel->setPosition({8.f, y - 9.f});
+        urlLabel->limitLabelWidth(275.f, .38f, 0.f);
+        content->addChild(urlLabel);
+        auto menu = CCMenu::create();
+        menu->setPosition({258.f, y});
+        content->addChild(menu);
+        auto useLabel = CCLabelBMFont::create(serverID == gpy_servers::currentID() ? "In Use" : "Use", "bigFont.fnt");
+        useLabel->setScale(.42f);
+        auto useButton = CCMenuItemSpriteExtra::create(useLabel, this, menu_selector(GPYServerListPopup::onUse));
+        useButton->setTag(serverID);
+        useButton->setEnabled(serverID != gpy_servers::currentID());
+        menu->addChild(useButton);
+        useButton->setPosition({-62.f, 0.f});
+        if (serverID >= 0) {
+            auto editLabel = CCLabelBMFont::create("Edit", "bigFont.fnt");
+            editLabel->setScale(.42f);
+            auto editButton = CCMenuItemSpriteExtra::create(editLabel, this, menu_selector(GPYServerListPopup::onEdit));
+            editButton->setTag(serverID);
+            menu->addChild(editButton);
+            editButton->setPosition({0.f, 0.f});
+            auto deleteLabel = CCLabelBMFont::create("Delete", "bigFont.fnt");
+            deleteLabel->setScale(.42f);
+            auto deleteButton = CCMenuItemSpriteExtra::create(deleteLabel, this, menu_selector(GPYServerListPopup::onDelete));
+            deleteButton->setTag(serverID);
+            menu->addChild(deleteButton);
+            deleteButton->setPosition({62.f, 0.f});
+        }
+    }
+    auto addLabel = CCLabelBMFont::create("Add Server", "bigFont.fnt");
+    addLabel->setScale(.55f);
+    auto addButton = CCMenuItemSpriteExtra::create(addLabel, this, menu_selector(GPYServerListPopup::onAdd));
+    m_buttonMenu->addChildAtPosition(addButton, Anchor::Bottom, {0.f, 8.f});
+    scroll->scrollToTop();
+    return true;
+}
+
+void GPYServerListPopup::onAdd(CCObject*) {
+    this->onClose(nullptr);
+    GPYServerEditorPopup::create()->show();
+}
+void GPYServerListPopup::onUse(CCObject* sender) {
+    int id = sender->getTag();
+    if (!gpy_servers::switchTo(id)) return;
+    geode::createQuickPopup("Restart required",
+        "The server selection has been saved. Restart Geometry Dash to apply the new save directory safely.",
+        "Later", "Restart", [](FLAlertLayer*, bool restart) {
+            if (restart) geode::utils::game::restart(true);
+        });
+}
+void GPYServerListPopup::onEdit(CCObject* sender) {
+    int id = sender->getTag();
+    this->onClose(nullptr);
+    GPYServerEditorPopup::create(id)->show();
+}
+void GPYServerListPopup::onDelete(CCObject* sender) {
+    int id = sender->getTag();
+    geode::createQuickPopup("Remove server?",
+        "This removes the server entry only. Its save files are kept.",
+        "Cancel", "Remove", [this, id](FLAlertLayer*, bool remove) {
+            if (remove) {
+                gpy_servers::removeServer(id);
+                this->onClose(nullptr);
+                GPYServerListPopup::create()->show();
+            }
+        });
+}
+
+GPYServerEditorPopup* GPYServerEditorPopup::create(int serverID) {
+    auto ret = new GPYServerEditorPopup();
+    if (ret && ret->init(serverID)) { ret->autorelease(); return ret; }
+    CC_SAFE_DELETE(ret);
+    return nullptr;
+}
+bool GPYServerEditorPopup::init(int serverID) {
+    if (!Popup::init(320.f, 230.f, "geode.loader/GE_square03.png")) return false;
+    m_serverID = serverID;
+    this->setTitle(serverID < 0 ? "Add Server" : "Edit Server");
+    std::string name = serverID < 0 ? "" : gpy_servers::field(serverID, 0);
+    std::string url = serverID < 0 ? "" : gpy_servers::field(serverID, 1);
+    std::string saveDir = serverID < 0 ? "" : gpy_servers::field(serverID, 2);
+    m_nameInput = TextInput::create(270.f, "Server Name");
+    m_nameInput->setString(name);
+    m_nameInput->setCommonFilter(CommonFilter::Text);
+    m_nameInput->setPosition({160.f, 160.f});
+    m_mainLayer->addChild(m_nameInput);
+    m_urlInput = TextInput::create(270.f, "https://server.example/database/");
+    m_urlInput->setString(url);
+    m_urlInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!$&'()*+,;=%");
+    m_urlInput->setPosition({160.f, 112.f});
+    m_mainLayer->addChild(m_urlInput);
+    m_saveInput = TextInput::create(270.f, "Save directory (optional)");
+    m_saveInput->setString(saveDir);
+    m_saveInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_");
+    m_saveInput->setPosition({160.f, 64.f});
+    m_mainLayer->addChild(m_saveInput);
+    auto saveLabel = CCLabelBMFont::create("Save", "bigFont.fnt");
+    saveLabel->setScale(.6f);
+    auto saveButton = CCMenuItemSpriteExtra::create(saveLabel, this, menu_selector(GPYServerEditorPopup::onSave));
+    m_buttonMenu->addChildAtPosition(saveButton, Anchor::Bottom, {0.f, 8.f});
+    return true;
+}
+void GPYServerEditorPopup::onSave(CCObject*) {
+    auto name = m_nameInput->getString();
+    auto url = m_urlInput->getString();
+    auto saveDir = m_saveInput->getString();
+    bool success = m_serverID < 0
+        ? gpy_servers::registerServer(name, url, saveDir) >= 0
+        : gpy_servers::updateServer(m_serverID, name, url, saveDir);
+    if (!success) {
+        geode::createQuickPopup("Invalid server",
+            "Check that the name and HTTP(S) database URL are valid and that the save directory is unique.",
+            "OK", nullptr);
+        return;
+    }
+    this->onClose(nullptr);
+    GPYServerListPopup::create()->show();
+}
+
+class $modify(GeodePyServerMenuLayer, MenuLayer) {
+    bool init() {
+        if (!MenuLayer::init()) return false;
+        if (auto menu = this->getChildByID("bottom-menu")) {
+            if (!menu->getChildByID("geodepy-server-switcher")) {
+                auto sprite = CircleButtonSprite::createWithSpriteFrameName(
+                    "GJ_optionsBtn_001.png", 1.f, CircleBaseColor::Green, CircleBaseSize::MediumAlt
+                );
+                auto button = CCMenuItemSpriteExtra::create(
+                    sprite, this, menu_selector(GeodePyServerMenuLayer::openServerList)
+                );
+                button->setID("geodepy-server-switcher");
+                menu->addChild(button);
+                menu->updateLayout();
+            }
+        }
+        return true;
+    }
+    void openServerList(CCObject*) {
+        GPYServerListPopup::create()->show();
+    }
+};
+
 """
