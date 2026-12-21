@@ -1418,6 +1418,9 @@ def on_load():
     assert "class $modify(GeodePyServerMusicDownloadManager, MusicDownloadManager)" in cpp
     assert "gdpses/{}/{}" in cpp
     assert "www.boomlings.com/database/" in cpp
+    assert "cocos2d::CCUserDefault::sharedUserDefault()" in cpp
+    assert "geodepy-servers-count" in cpp
+    assert "sessionMatches()" in cpp
 
 
 def test_native_server_api_rejects_unknown_methods_and_wrong_arity():
@@ -1437,3 +1440,22 @@ def on_load():
 """
     with pytest.raises(GeodePyError, match="expects 3 positional arguments"):
         compile_source(source, "bad_server_api.py")
+
+
+def test_native_server_api_rejects_non_integer_server_ids():
+    source = """
+import geodepy
+geodepy.name = "Bad Server ID"
+geodepy.id = "test.bad-server-id"
+@geodepy.on_click
+def pressed():
+    geodepy.servers.switch_to("not-an-id")
+@geodepy.on_menu
+def menu():
+    geodepy.button("Open", on_click=pressed)
+@geodepy.on_load
+def on_load():
+    pass
+"""
+    with pytest.raises(GeodePyError, match="ID/index must be an integer"):
+        compile_source(source, "bad_server_id.py")
