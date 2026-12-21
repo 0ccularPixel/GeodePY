@@ -78,7 +78,7 @@ static int registerServer(std::string name, std::string url, std::string saveDir
     load();
     if (name.find_first_not_of(" \\t\\r\\n") == std::string::npos || !validURL(url)) return -1;
     auto store = prefs();
-    int id = store->getIntegerForKey("geodepy-next-server-id", 0);
+    int id = std::max(0, store->getIntegerForKey("geodepy-next-server-id", 0));
     while (find(id)) ++id;
     if (saveDir.empty()) saveDir = std::to_string(id);
     if (!validSaveDir(saveDir)) return -1;
