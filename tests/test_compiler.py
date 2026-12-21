@@ -1416,6 +1416,9 @@ def on_load():
     assert "class $modify(GeodePyServerHttpClient, CCHttpClient)" in cpp
     assert "class $modify(GeodePyServerGManager, GManager)" in cpp
     assert "class $modify(GeodePyServerMusicDownloadManager, MusicDownloadManager)" in cpp
+    assert "class $modify(GeodePyServerMenuLayer, MenuLayer)" in cpp
+    assert "class GPYServerListPopup : public Popup" in cpp
+    assert "class GPYServerEditorPopup : public Popup" in cpp
     assert 'fmt::format("gdpses/{}/", saveDir)' in cpp
     assert "www.boomlings.com/database/" in cpp
     assert "cocos2d::CCUserDefault::sharedUserDefault()" in cpp
