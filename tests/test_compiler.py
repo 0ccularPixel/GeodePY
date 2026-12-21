@@ -1434,7 +1434,6 @@ def on_load():
     assert "bool save(bool async)" in cpp
     assert "pathToString" not in cpp
     assert """m_urlInput->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!$&'()*+,;=%")""" in cpp
-    assert "bool save(bool async)" in cpp\'()*+,;=%")' in cpp
 
 
 def test_native_server_api_rejects_unknown_methods_and_wrong_arity():
