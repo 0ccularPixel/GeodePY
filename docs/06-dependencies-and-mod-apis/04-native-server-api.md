@@ -43,9 +43,13 @@ def add_server():
     else:
         geodepy.alert("Invalid server", "Check the server name and HTTP(S) URL.")
 
+@geodepy.on_menu
+def menu():
+    geodepy.button("Add GDPS", on_click=add_server)
+
 @geodepy.on_load
 def on_load():
-    pass
+    geodepy.log(f"Registered GDPS servers: {geodepy.servers.count()}")
 ```
 
 A minimal working switcher project is included at `examples/gdps-switcher`. It compiles the native menu button and manager UI without registering a placeholder server.
