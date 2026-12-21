@@ -1424,6 +1424,9 @@ def on_load():
     assert "cocos2d::CCUserDefault::sharedUserDefault()" in cpp
     assert "geodepy-servers-count" in cpp
     assert "sessionMatches()" in cpp
+    assert "DONT_CHANGE_DIR" in cpp
+    assert "std::filesystem::rename(oldPath, newPath, pathError)" in cpp
+    assert "sameSaveDir" in cpp
 
 
 def test_native_server_api_rejects_unknown_methods_and_wrong_arity():
