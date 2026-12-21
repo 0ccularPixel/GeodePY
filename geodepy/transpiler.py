@@ -614,9 +614,13 @@ class FunctionTranspiler:
                 self.fail(f"geodepy.servers.{name} expects {arities[name]} positional arguments.", node)
             values = [self.expression(arg) for arg in node.args]
             for index, arg in enumerate(node.args):
-                if name in {"register", "update"} and index >= (1 if name == "update" else 0):
-                    if self.infer_type(arg) != "std::string":
-                        self.fail(f"geodepy.servers.{name} name, URL and save directory arguments must be strings.", arg)
+                value_type = self.infer_type(arg)
+                if name == "register" and value_type != "std::string":
+                    self.fail("geodepy.servers.register name, URL and save directory arguments must be strings.", arg)
+                if name == "update" and index > 0 and value_type != "std::string":
+                    self.fail("geodepy.servers.update name, URL and save directory arguments must be strings.", arg)
+                if name in {"update", "remove", "switch_to", "id_at", "name", "url", "save_dir"} and index == 0 and value_type != "long long":
+                    self.fail(f"geodepy.servers.{name} ID/index must be an integer.", arg)
             if name == "register": return "gpy_servers::registerServer(" + ", ".join(values) + ")"
             if name == "update": return "gpy_servers::updateServer(" + ", ".join(values) + ")"
             if name == "remove": return "gpy_servers::removeServer(" + values[0] + ")"
