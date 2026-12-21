@@ -111,6 +111,11 @@ static std::string currentURL() {
 static std::string currentSaveDir() {
     auto r = find(currentID()); return r ? r->saveDir : std::string();
 }
+static int sessionID() {
+    static int id = currentID();
+    return id;
+}
+static bool sessionMatches() { return currentID() == sessionID(); }
 static bool startsWith(std::string const& value, std::string const& prefix) {
     return value.size() >= prefix.size() && value.compare(0, prefix.size(), prefix) == 0;
 }
@@ -143,6 +148,10 @@ class $modify(GeodePyServerHttpClient, CCHttpClient) {
 
 class $modify(GeodePyServerGManager, GManager) {
     void setup() {
+        if (!gpy_servers::sessionMatches()) {
+            GManager::setup();
+            return;
+        }
         auto saveDir = gpy_servers::currentSaveDir();
         if (!saveDir.empty()) {
             auto root = geode::dirs::getSaveDir() / "gdpses" / saveDir;
@@ -159,6 +168,9 @@ class $modify(GeodePyServerGManager, GManager) {
 #endif
         }
         GManager::setup();
+    }
+    void save() {
+        if (gpy_servers::sessionMatches()) GManager::save();
     }
 };
 
