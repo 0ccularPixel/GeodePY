@@ -85,7 +85,7 @@ static int registerServer(std::string name, std::string url, std::string saveDir
     if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return sameSaveDir(r.saveDir, saveDir); })) return -1;
     std::error_code pathError;
     auto savePath = geode::dirs::getSaveDir() / "gdpses" / saveDir;
-    if (std::filesystem::exists(savePath, pathError) || pathError) return -1;
+    if (std::filesystem::exists(std::filesystem::path(savePath.string()), pathError) || pathError) return -1;
     if (url.back() != '/') url += '/';
     store->setIntegerForKey("geodepy-next-server-id", id + 1);
     records.push_back({id, std::move(name), std::move(url), std::move(saveDir)});
@@ -103,11 +103,11 @@ static bool updateServer(int id, std::string name, std::string url, std::string 
         auto oldPath = geode::dirs::getSaveDir() / "gdpses" / it->saveDir;
         auto newPath = geode::dirs::getSaveDir() / "gdpses" / saveDir;
         std::error_code pathError;
-        if (std::filesystem::exists(newPath, pathError) || pathError) return false;
+        if (std::filesystem::exists(std::filesystem::path(newPath.string()), pathError) || pathError) return false;
         pathError.clear();
-        if (std::filesystem::exists(oldPath, pathError)) {
+        if (std::filesystem::exists(std::filesystem::path(oldPath.string()), pathError)) {
             if (pathError) return false;
-            std::filesystem::rename(oldPath, newPath, pathError);
+            std::filesystem::rename(std::filesystem::path(oldPath.string()), std::filesystem::path(newPath.string()), pathError);
             if (pathError) return false;
         } else if (pathError) {
             return false;
@@ -199,7 +199,7 @@ class $modify(GeodePyServerGManager, GManager) {
         if (!saveDir.empty()) {
             auto root = geode::dirs::getSaveDir() / "gdpses" / saveDir;
             std::error_code ec;
-            std::filesystem::create_directories(root, ec);
+            std::filesystem::create_directories(std::filesystem::path(root.string()), ec);
             if (ec) {
                 log::error("GeodePy server save directory could not be created: {}", ec.message());
                 return;
@@ -214,8 +214,9 @@ class $modify(GeodePyServerGManager, GManager) {
         }
         GManager::setup();
     }
-    void save() {
-        if (gpy_servers::sessionMatches()) GManager::save();
+    bool save(bool async) {
+        if (gpy_servers::sessionMatches()) return GManager::save(async);
+        return false;
     }
 };
 
@@ -223,7 +224,7 @@ class $modify(GeodePyServerMusicDownloadManager, MusicDownloadManager) {
     std::string pathForSFXFolder(int id) {
         auto saveDir = gpy_servers::currentSaveDir();
         if (saveDir.empty()) return MusicDownloadManager::pathForSFXFolder(id);
-        return geode::utils::string::pathToString(geode::dirs::getSaveDir() / "gdpses" / saveDir / "");
+        return (geode::dirs::getSaveDir() / "gdpses" / saveDir / "").string();
     }
     std::string pathForSongFolder(int id) {
         auto saveDir = gpy_servers::currentSaveDir();
