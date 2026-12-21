@@ -19,6 +19,8 @@ Use the `geodepy.servers` namespace:
 | `servers.name(id)` | `str` | Server name, or an empty string if absent. |
 | `servers.url(id)` | `str` | Server URL, or an empty string if absent. |
 | `servers.save_dir(id)` | `str` | Save-directory key, or an empty string if absent. |
+| `servers.audio_fix()` | `bool` | Whether Newgrounds downloads bypass the GDPS `/music/` mirror. |
+| `servers.set_audio_fix(enabled)` | `void` | Enables or disables the direct Newgrounds audio fix.
 
 Example:
 
@@ -58,6 +60,7 @@ The native runtime currently provides:
   `www.boomlings.com/database/` endpoint prefixes.
 - Per-server `GManager` save-file path isolation.
 - Per-server music/SFX download folder isolation.
+- Newgrounds audio downloads are routed through the active GDPS `/music/` mirror by default, with a direct-download toggle in the manager popup and `servers.audio_fix()` / `servers.set_audio_fix()` API.
 - Selection persistence shared across GeodePy mods; the selected server is applied to save managers on the next game startup.
 - Idempotent save-path prefixing so multiple GeodePy mods using the API do not nest the same server directory.
 - A native home-menu button and server manager popup with add, edit, select and remove actions. Removing a record keeps its save files.
