@@ -11,6 +11,7 @@ from geodepy.builtins.node_ids_catalog import render_cpp_header
 from geodepy.dependencies.resolver import DependencyResolver, ResolvedDependency
 from geodepy.dependencies.declarations import DependencySpec
 from geodepy.transpiler import compile_function_body
+from geodepy.native_servers import NATIVE_SERVERS_CPP
 
 def _write_if_changed(path: Path, content: str) -> bool:
     """Write generated text only when its contents actually changed.
@@ -420,6 +421,14 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
                                    filename=filename, line=top_level.lineno, code="GPY1009")
     node_id_aliases = frozenset(node_id_aliases)
     functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
+    uses_servers = any(
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "servers"
+        and isinstance(node.func.value.value, ast.Name) and node.func.value.value.id == "geodepy"
+        for function in functions for node in ast.walk(function)
+    )
+    if uses_servers:
+        global_cpp.append((NATIVE_SERVERS_CPP, 1))
     for node in tree.body:
         if isinstance(node, (ast.ClassDef, ast.AsyncFunctionDef)):
             raise GeodePyError("Python classes and async functions are not supported by the native compiler yet.",
@@ -875,6 +884,12 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         if header:
             generated.append("#include <" + header + ">")
     generated.extend(["using namespace geode::prelude;", ""])
+    if uses_servers:
+        generated.extend([
+            "#include <Geode/binding/GManager.hpp>",
+            "#include <Geode/binding/MusicDownloadManager.hpp>",
+            "#include <Geode/binding/CCHttpClient.hpp>",
+        ])
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request_ex")
            for function in functions for node in ast.walk(function)):
         generated.append("static std::unordered_map<std::string, geode::async::TaskHolder<geode::utils::web::WebResponse>> gpyWebTasks;")
