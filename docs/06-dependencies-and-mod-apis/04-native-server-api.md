@@ -1,68 +1,77 @@
 # Native server API
 
-GeodePy server switching is a native Geode integration, not a dependency on
-`km7dev.server_api`. Python authoring calls are lowered to native C++ and do
-not execute a Python runtime in Geometry Dash.
+GeodePy server support is compiled into the consuming mod as native C++.
+It does not require the separate `km7dev.server_api` dependency.
 
-## Scope
+## Current native API
 
-The API is intended to support GDPS Switcher and other GeodePy mods:
+Use the `geodepy.servers` namespace:
 
-- Register, update, remove and enumerate server records.
-- Select the active server and notify listeners when it changes.
-- Route Geometry Dash's own outgoing game requests to the selected server.
-- Keep Geometry Dash save files and downloaded music isolated per server.
-- Persist server metadata in the owning mod's save container.
-- Preserve the built-in RobTop server as a selectable entry.
+| Call | Return | Behaviour |
+| --- | --- | --- |
+| `servers.register(name, url, save_dir)` | `int` | Registers a persistent server and returns its ID; returns -1 for invalid input. |
+| `servers.update(id, name, url, save_dir)` | `bool` | Updates an existing record. An empty save directory keeps the current one. |
+| `servers.remove(id)` | `bool` | Removes a non-active record. It never deletes its save files. |
+| `servers.switch_to(id)` | `bool` | Persists the selected server. Pass -1 to return to RobTop. |
+| `servers.count()` | `int` | Number of registered custom servers. |
+| `servers.id_at(index)` | `int` | ID at a zero-based index, or -1 when out of range. |
+| `servers.current_id()` | `int` | Selected server ID, or -1 for RobTop. |
+| `servers.name(id)` | `str` | Server name, or an empty string if absent. |
+| `servers.url(id)` | `str` | Server URL, or an empty string if absent. |
+| `servers.save_dir(id)` | `str` | Save-directory key, or an empty string if absent. |
 
-## Authoring surface
+Example:
 
-The planned public surface is `geodepy.servers`:
+```python
+import geodepy
 
-| Call | Contract |
-| --- | --- |
-| `servers.register(name, url, save_dir)` | Create a persistent server record and return its ID. |
-| `servers.update(id, name, url, save_dir)` | Update a record without changing its identity. |
-| `servers.remove(id)` | Remove a non-active custom server. |
-| `servers.get(id)` | Return the record, or an empty result if absent. |
-| `servers.get_all()` | Return all custom server records. |
-| `servers.get_current()` | Return the active server record. |
-| `servers.switch(id)` | Select a server and prepare save routing; restart may be required. |
-| `servers.get_base_url()` | Return the game's detected primary official endpoint. |
-| `servers.get_secondary_url()` | Return the game's detected secondary official endpoint. |
+geodepy.name = "Server Switcher"
+geodepy.id = "example.server-switcher"
 
-The record contains `id`, `name`, `url`, and `save_dir`. Runtime-only
-metadata such as MOTD and icon URL is fetched separately and must not be
-treated as trusted input.
+@geodepy.on_click
+def add_server():
+    server_id = geodepy.servers.register(
+        "Example GDPS",
+        "https://example.com/database/",
+        "example"
+    )
+    if server_id >= 0:
+        geodepy.servers.switch_to(server_id)
+        geodepy.notify("Server selected. Restart to apply save routing.", icon="success")
+    else:
+        geodepy.alert("Invalid server", "Check the server name and HTTP(S) URL.")
 
-## Compatibility and safety requirements
+@geodepy.on_load
+def on_load():
+    pass
+```
 
-The old Server API implementation reads hard-coded executable offsets for
-Geometry Dash 2.2081. Those offsets must not be reused for 2.2091. Endpoint
-discovery must be version-aware and fail closed: if the official endpoints
-cannot be identified safely, routing must remain disabled and the user must
-see a diagnostic rather than having unrelated requests rewritten.
+## Runtime behaviour
 
-Network routing must match the actual official GD endpoints, preserve request
-paths and query strings, and avoid rewriting requests to arbitrary third-party
-hosts. URL validation must reject non-HTTP(S) schemes, credentials, malformed
-hosts and empty endpoints.
+The native runtime currently provides:
 
-Save-directory handling must canonicalize paths and ensure every operation
-stays beneath Geode's save directory. Switching must suppress writes while
-file names are being changed, and must not delete a server's data when a
-record is removed unless the user explicitly confirms data deletion.
+- Persistent server records stored in the owning mod's Geode save data.
+- HTTP(S) URL validation and conservative save-directory validation.
+- Outgoing `CCHttpClient` URL rewriting for the known RobTop
+  `www.boomlings.com/database/` endpoint prefixes.
+- Per-server `GManager` save-file path isolation.
+- Per-server music/SFX download folder isolation.
+- Selection persistence; the selected server is applied on the next game
+  startup so save managers initialise under the correct directory.
 
-## Implementation sequence
+The routing hook does not read executable memory or reuse the 2.2081 offsets
+from the old Server API. It matches known request URL prefixes instead.
+It currently does not expose the old API's trust levels, server metadata
+(MOTD/icon), change events, or UI. It also has not yet been validated against
+live login, search, account, download and save flows on Geometry Dash 2.2091.
 
-1. Add the native server record model and persistent registry.
-2. Add compiler lowering and type checking for the public API.
-3. Implement safe 2.2091 endpoint discovery and outgoing GD request routing.
-4. Add save-file and music-folder isolation hooks.
-5. Add change events and server metadata fetching.
-6. Add compiler tests, native build coverage and a 2.2091 compatibility test.
-7. Port GDPS Switcher's UI and remaining behavior on top of this API.
+## Safety and compatibility
 
-The API is not considered complete until real GD login, level search, account,
-download and save flows have been tested against a test GDPS on the target game
-version. A UI-only server selector is not a successful implementation.
+- Never point a server URL at a third-party host unless it is a GDPS you trust.
+- The server URL should be the GDPS database endpoint root, normally ending
+  in `/database/`.
+- Save directory keys accept only letters, digits, underscores and hyphens.
+- Removing a server record does not remove its files.
+- The old Server API implementation uses hard-coded executable offsets for
+  Geometry Dash 2.2081. Those offsets are deliberately not reused here.
+- Treat this as an in-progress native API until the 2.2091 runtime tests pass.
