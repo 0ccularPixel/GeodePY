@@ -35,7 +35,7 @@ static bool validSaveDir(std::string const& value) {
 static void load() {
     records.clear();
     auto store = prefs();
-    int count = store->getIntegerForKey("geodepy-servers-count", 0);
+    int count = std::clamp(store->getIntegerForKey("geodepy-servers-count", 0), 0, 512);
     for (int i = 0; i < count; ++i) {
         auto key = std::to_string(i);
         Record r;
