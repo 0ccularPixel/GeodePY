@@ -8,4 +8,5 @@ geodepy.gd = {"win": "2.2091"}
 
 @geodepy.on_load
 def on_load():
+    geodepy.servers.count()
     geodepy.log("Native server registry ready.")
