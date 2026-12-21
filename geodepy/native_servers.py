@@ -36,6 +36,13 @@ static bool validSaveDir(std::string const& value) {
         return std::isalnum(c) || c == '_' || c == '-';
     });
 }
+static bool sameSaveDir(std::string const& a, std::string const& b) {
+    if (a.size() != b.size()) return false;
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        if (std::tolower(static_cast<unsigned char>(a[i])) != std::tolower(static_cast<unsigned char>(b[i]))) return false;
+    }
+    return true;
+}
 static void load() {
     records.clear();
     auto store = prefs();
@@ -75,7 +82,7 @@ static int registerServer(std::string name, std::string url, std::string saveDir
     while (find(id)) ++id;
     if (saveDir.empty()) saveDir = std::to_string(id);
     if (!validSaveDir(saveDir)) return -1;
-    if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return r.saveDir == saveDir; })) return -1;
+    if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return sameSaveDir(r.saveDir, saveDir); })) return -1;
     std::error_code pathError;
     auto savePath = geode::dirs::getSaveDir() / "gdpses" / saveDir;
     if (std::filesystem::exists(savePath, pathError) || pathError) return -1;
