@@ -884,12 +884,6 @@ def compile_source(source: str, filename: str = "main.py", additional_sources: d
         if header:
             generated.append("#include <" + header + ">")
     generated.extend(["using namespace geode::prelude;", ""])
-    if uses_servers:
-        generated.extend([
-            "#include <Geode/binding/GManager.hpp>",
-            "#include <Geode/binding/MusicDownloadManager.hpp>",
-            "#include <Geode/binding/CCHttpClient.hpp>",
-        ])
     if any(isinstance(node, ast.Call) and _is_geodepy_call(node, "web_request_ex")
            for function in functions for node in ast.walk(function)):
         generated.append("static std::unordered_map<std::string, geode::async::TaskHolder<geode::utils::web::WebResponse>> gpyWebTasks;")
