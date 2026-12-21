@@ -64,11 +64,14 @@ static Record const* find(int id) {
 static int registerServer(std::string name, std::string url, std::string saveDir) {
     load();
     if (name.empty() || !validURL(url)) return -1;
-    int id = 0;
-    for (auto const& r : records) id = std::max(id, r.id + 1);
+    auto mod = geode::Mod::get();
+    int id = mod->getSavedValue<int>("gpy-next-server-id", 0);
+    while (find(id)) ++id;
     if (saveDir.empty()) saveDir = std::to_string(id);
     if (!validSaveDir(saveDir)) return -1;
+    if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return r.saveDir == saveDir; })) return -1;
     if (url.back() != '/') url += '/';
+    mod->setSavedValue("gpy-next-server-id", id + 1);
     records.push_back({id, std::move(name), std::move(url), std::move(saveDir)});
     persist();
     return id;
@@ -79,6 +82,7 @@ static bool updateServer(int id, std::string name, std::string url, std::string 
     if (it == records.end() || name.empty() || !validURL(url)) return false;
     if (saveDir.empty()) saveDir = it->saveDir;
     if (!validSaveDir(saveDir)) return false;
+    if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return r.id != id && r.saveDir == saveDir; })) return false;
     if (url.back() != '/') url += '/';
     it->name = std::move(name); it->url = std::move(url); it->saveDir = std::move(saveDir);
     persist(); return true;
@@ -115,7 +119,11 @@ static int sessionID() {
     static int id = currentID();
     return id;
 }
-static bool sessionMatches() { return currentID() == sessionID(); }
+static std::string const& sessionSaveDir() {
+    static std::string dir = currentSaveDir();
+    return dir;
+}
+static bool sessionMatches() { return currentID() == sessionID() && currentSaveDir() == sessionSaveDir(); }
 static bool startsWith(std::string const& value, std::string const& prefix) {
     return value.size() >= prefix.size() && value.compare(0, prefix.size(), prefix) == 0;
 }
