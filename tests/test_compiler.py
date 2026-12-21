@@ -1393,7 +1393,7 @@ geodepy.name = "Server API"
 geodepy.id = "test.server-api"
 @geodepy.on_click
 def add_server():
-    server_id = geodepy.servers.register("Example", "https://example.test/database/", "example")
+    server_id = geodepy.servers.register("Example", "https://example.test/", "example")
     geodepy.servers.switch_to(server_id)
     geodepy.log(geodepy.servers.name(server_id))
     geodepy.log(geodepy.servers.url(server_id))
@@ -1441,7 +1441,7 @@ geodepy.name = "Bad Server API"
 geodepy.id = "test.bad-server-api"
 @geodepy.on_click
 def pressed():
-    geodepy.servers.register("Only two args", "https://example.test/database/")
+    geodepy.servers.register("Only two args", "https://example.test/")
 @geodepy.on_menu
 def menu():
     geodepy.button("Open", on_click=pressed)
