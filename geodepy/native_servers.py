@@ -96,9 +96,9 @@ static bool updateServer(int id, std::string name, std::string url, std::string 
     load();
     auto it = std::find_if(records.begin(), records.end(), [id](Record const& r) { return r.id == id; });
     if (it == records.end() || name.find_first_not_of(" \\t\\r\\n") == std::string::npos || !validURL(url)) return false;
-    if (saveDir.empty()) saveDir = it->saveDir;
+    if (saveDir.empty() || sameSaveDir(saveDir, it->saveDir)) saveDir = it->saveDir;
     if (!validSaveDir(saveDir)) return false;
-    if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return r.id != id && r.saveDir == saveDir; })) return false;
+    if (std::any_of(records.begin(), records.end(), [&](Record const& r) { return r.id != id && sameSaveDir(r.saveDir, saveDir); })) return false;
     if (saveDir != it->saveDir) {
         auto oldPath = geode::dirs::getSaveDir() / "gdpses" / it->saveDir;
         auto newPath = geode::dirs::getSaveDir() / "gdpses" / saveDir;
