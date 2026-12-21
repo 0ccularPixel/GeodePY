@@ -74,7 +74,7 @@ live login, search, account, download and save flows on Geometry Dash 2.2091.
 - The server URL should be the GDPS database endpoint root, normally ending
   in `/database/`.
 - Save directory keys accept only letters, digits, underscores and hyphens.
-- Removing a server record does not remove its files.
+- Removing a server record does not remove its files. Editing a server's save-directory key moves its existing folder only when the destination does not already exist.
 - The old Server API implementation uses hard-coded executable offsets for
   Geometry Dash 2.2081. Those offsets are deliberately not reused here.
 - Treat this as an in-progress native API until the 2.2091 runtime tests pass.
