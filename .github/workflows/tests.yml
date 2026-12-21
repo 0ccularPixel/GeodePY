@@ -30,3 +30,19 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[docs]"
       - run: mkdocs build --strict
+
+  native-server-win64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: geodepy compile examples/native-server-fixture
+      - uses: geode-sdk/build-geode-mod@main
+        with:
+          path: examples/native-server-fixture
+          target: Win64
+          sdk: given
+          ccache-variant: ""
