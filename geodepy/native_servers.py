@@ -146,6 +146,11 @@ static std::string currentURL() {
 static std::string currentSaveDir() {
     auto r = find(currentID()); return r ? r->saveDir : std::string();
 }
+static bool audioFix() { return prefs()->getBoolForKey("geodepy-servers-audio-fix", false); }
+static void setAudioFix(bool value) {
+    prefs()->setBoolForKey("geodepy-servers-audio-fix", value);
+    prefs()->flush();
+}
 static int sessionID() {
     static int id = currentID();
     return id;
@@ -165,6 +170,16 @@ class $modify(GeodePyServerHttpClient, CCHttpClient) {
         auto target = gpy_servers::currentURL();
         if (!target.empty() && request) {
             auto original = std::string(request->getUrl());
+            static std::string const musicPrefix = "https://www.newgrounds.com/audio/download/";
+            if (gpy_servers::startsWith(original, musicPrefix) && !gpy_servers::audioFix()) {
+                auto rewritten = target;
+                if (rewritten.back() != '/') rewritten += '/';
+                rewritten += "music/";
+                rewritten += original.substr(musicPrefix.size());
+                request->setUrl(rewritten.c_str());
+                CCHttpClient::send(request);
+                return;
+            }
             static std::vector<std::string> const roots = {
                 "http://www.boomlings.com/database/",
                 "https://www.boomlings.com/database/",
@@ -243,6 +258,7 @@ public:
     void onUse(CCObject* sender);
     void onEdit(CCObject* sender);
     void onDelete(CCObject* sender);
+    void onToggleAudioFix(CCObject* sender);
 };
 
 class GPYServerEditorPopup : public Popup {
@@ -322,6 +338,13 @@ bool GPYServerListPopup::init() {
     addLabel->setScale(.55f);
     auto addButton = CCMenuItemSpriteExtra::create(addLabel, this, menu_selector(GPYServerListPopup::onAdd));
     m_buttonMenu->addChildAtPosition(addButton, Anchor::Bottom, {0.f, 8.f});
+    auto audioLabel = CCLabelBMFont::create(
+        gpy_servers::audioFix() ? "Newgrounds Audio: Direct" : "Newgrounds Audio: GDPS Mirror",
+        "bigFont.fnt"
+    );
+    audioLabel->setScale(.42f);
+    auto audioButton = CCMenuItemSpriteExtra::create(audioLabel, this, menu_selector(GPYServerListPopup::onToggleAudioFix));
+    m_buttonMenu->addChildAtPosition(audioButton, Anchor::Bottom, {0.f, 34.f});
     scroll->scrollToTop();
     return true;
 }
@@ -355,6 +378,11 @@ void GPYServerListPopup::onDelete(CCObject* sender) {
                 GPYServerListPopup::create()->show();
             }
         });
+}
+void GPYServerListPopup::onToggleAudioFix(CCObject*) {
+    gpy_servers::setAudioFix(!gpy_servers::audioFix());
+    this->onClose(nullptr);
+    GPYServerListPopup::create()->show();
 }
 
 GPYServerEditorPopup* GPYServerEditorPopup::create(int serverID) {
