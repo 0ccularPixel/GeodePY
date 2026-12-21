@@ -50,14 +50,14 @@ def on_load():
 
 The native runtime currently provides:
 
-- Persistent server records stored in the owning mod's Geode save data.
+- Persistent server records stored in the shared Cocos user-default store, so separate GeodePy mods see the same registry and active server.
 - HTTP(S) URL validation and conservative save-directory validation.
 - Outgoing `CCHttpClient` URL rewriting for the known RobTop
   `www.boomlings.com/database/` endpoint prefixes.
 - Per-server `GManager` save-file path isolation.
 - Per-server music/SFX download folder isolation.
-- Selection persistence; the selected server is applied on the next game
-  startup so save managers initialise under the correct directory.
+- Selection persistence shared across GeodePy mods; the selected server is applied to save managers on the next game startup.
+- Idempotent save-path prefixing so multiple GeodePy mods using the API do not nest the same server directory.
 
 The routing hook does not read executable memory or reuse the 2.2081 offsets
 from the old Server API. It matches known request URL prefixes instead.
