@@ -1,0 +1,11 @@
+{
+  "geode": "5.3.0",
+  "gd": {
+    "win": "2.2091"
+  },
+  "id": "geodepy.native-server-fixture",
+  "name": "Native Server API Fixture",
+  "version": "v1.0.0",
+  "developer": "GeodePy",
+  "description": "Native server API compile fixture."
+}
