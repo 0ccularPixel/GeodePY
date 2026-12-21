@@ -1401,6 +1401,8 @@ def add_server():
     geodepy.log(geodepy.servers.count())
     geodepy.log(geodepy.servers.id_at(0))
     geodepy.log(geodepy.servers.current_id())
+    if geodepy.servers.audio_fix():
+        geodepy.servers.set_audio_fix(False)
 @geodepy.on_menu
 def menu():
     geodepy.button("Open", on_click=add_server)
@@ -1413,6 +1415,8 @@ def on_load():
     assert "gpy_servers::switchTo(" in cpp
     assert "gpy_servers::field(" in cpp
     assert "gpy_servers::currentID()" in cpp
+    assert "gpy_servers::audioFix()" in cpp
+    assert "gpy_servers::setAudioFix(false)" in cpp
     assert "class $modify(GeodePyServerHttpClient, CCHttpClient)" in cpp
     assert "class $modify(GeodePyServerGManager, GManager)" in cpp
     assert "class $modify(GeodePyServerMusicDownloadManager, MusicDownloadManager)" in cpp
