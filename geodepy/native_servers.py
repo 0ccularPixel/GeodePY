@@ -394,9 +394,11 @@ class $modify(GeodePyServerMenuLayer, MenuLayer) {
                 auto sprite = CircleButtonSprite::createWithSpriteFrameName(
                     "GJ_optionsBtn_001.png", 1.f, CircleBaseColor::Green, CircleBaseSize::MediumAlt
                 );
+                if (!sprite) return true;
                 auto button = CCMenuItemSpriteExtra::create(
                     sprite, this, menu_selector(GeodePyServerMenuLayer::openServerList)
                 );
+                if (!button) return true;
                 button->setID("geodepy-server-switcher");
                 menu->addChild(button);
                 menu->updateLayout();
