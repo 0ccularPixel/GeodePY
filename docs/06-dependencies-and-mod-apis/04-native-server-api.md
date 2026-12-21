@@ -46,6 +46,8 @@ def on_load():
     pass
 ```
 
+A minimal working switcher project is included at `examples/gdps-switcher`. It compiles the native menu button and manager UI without registering a placeholder server.
+
 ## Runtime behaviour
 
 The native runtime currently provides:
