@@ -12,7 +12,7 @@ NATIVE_SERVERS_CPP = r"""
 namespace gpy_servers {
 struct Record { int id; std::string name; std::string url; std::string saveDir; };
 static std::vector<Record> records;
-static CCUserDefault* prefs() { return CCUserDefault::sharedUserDefault(); }
+static cocos2d::CCUserDefault* prefs() { return cocos2d::CCUserDefault::sharedUserDefault(); }
 
 static bool validURL(std::string const& value) {
     auto scheme = value.find("://");
